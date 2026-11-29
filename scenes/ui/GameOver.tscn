@@ -1,0 +1,37 @@
+[gd_scene load_steps=2 format=3 uid="uid://gameover"]
+
+[ext_resource type="Script" path="res://scenes/ui/GameOver.gd" id="1_gameover"]
+
+[node name="GameOver" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_gameover")
+
+[node name="Overlay" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.75)
+
+[node name="VBox" type="VBoxContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.4
+anchor_right = 0.5
+anchor_bottom = 0.4
+offset_left = -150.0
+offset_top = -80.0
+offset_right = 150.0
+offset_bottom = 80.0
+alignment = 1
+
+[node name="WinnerLabel" type="Label" parent="VBox"]
+text = "Player X Wins!"
+horizontal_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="VBox"]
+text = "Scores:"
+horizontal_alignment = 1
+
+[node name="PlayAgainBtn" type="Button" parent="VBox"]
+text = "Play Again"
+
+[node name="MenuBtn" type="Button" parent="VBox"]
+text = "Main Menu"

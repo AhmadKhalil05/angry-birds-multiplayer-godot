@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3 uid="uid://game"]
+
+[ext_resource type="Script" path="res://scenes/game/Game.gd" id="1_game"]
+
+[node name="Game" type="Node2D"]
+script = ExtResource("1_game")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="HUD" parent="." instance=ExtResource("res://scenes/ui/HUD.tscn")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("res://scenes/ui/Pause.tscn")]
+
+[node name="GameOverScreen" parent="." instance=ExtResource("res://scenes/ui/GameOver.tscn")]

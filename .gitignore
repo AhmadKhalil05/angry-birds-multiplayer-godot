@@ -1,0 +1,48 @@
+# ============================================================
+#  Godot 4 — .gitignore
+# ============================================================
+
+# --- Godot editor cache & local metadata (never commit) ---
+.godot/
+
+# --- Export builds ---
+builds/
+export/
+*.exe
+*.x86_64
+*.x86
+*.arm64
+*.universal
+*.apk
+*.aab
+*.ipa
+*.app
+*.pck
+*.zip
+
+# --- Godot-generated import metadata (safe to ignore; regenerated on import) ---
+# Uncomment the line below ONLY if you decide to skip committing .import files.
+# *.import
+
+# --- Editor-local overrides (per-machine, not project-wide) ---
+*.uid
+override.cfg
+
+# --- OS clutter ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# --- JetBrains / VSCode local ---
+.idea/
+.vscode/
+*.suo
+*.user
+
+# --- Python (if any tooling) ---
+__pycache__/
+*.py[cod]
+
+# --- Logs ---
+*.log

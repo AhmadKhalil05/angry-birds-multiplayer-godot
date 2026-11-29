@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3 uid="uid://hud"]
+
+[ext_resource type="Script" path="res://scenes/ui/HUD.gd" id="1_hud"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="ScoreP1" type="Label" parent="."]
+offset_left = 20.0
+offset_top = 10.0
+offset_right = 200.0
+offset_bottom = 40.0
+text = "P1: 0"
+
+[node name="ScoreP2" type="Label" parent="."]
+offset_left = 1080.0
+offset_top = 10.0
+offset_right = 1260.0
+offset_bottom = 40.0
+horizontal_alignment = 2
+text = "P2: 0"
+
+[node name="BirdsLeft" type="Label" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -60.0
+offset_top = 10.0
+offset_right = 60.0
+offset_bottom = 40.0
+horizontal_alignment = 1
+text = "Birds: 3"
+
+[node name="PauseBtn" type="Button" parent="."]
+offset_left = 1230.0
+offset_top = 10.0
+offset_right = 1270.0
+offset_bottom = 40.0
+text = "II"
