@@ -1,0 +1,53 @@
+name: Godot 4.3
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'fix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Download the team's pinned Godot release
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 'https://downloads.godotengine.org/?version=4.3&flavor=stable&slug=linux.x86_64.zip&platform=linux.64' --output "$RUNNER_TEMP/godot-4.3.zip"
+          unzip -q "$RUNNER_TEMP/godot-4.3.zip" -d "$RUNNER_TEMP/godot-4.3"
+          chmod +x "$RUNNER_TEMP/godot-4.3/Godot_v4.3-stable_linux.x86_64"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot-4.3/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Verify project and engine versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, subprocess
+          version = subprocess.check_output([os.environ['GODOT_BIN'], '--version'], text=True).strip()
+          assert version.startswith('4.3.'), version
+          assert 'config/features=PackedStringArray("4.3",' in Path('project.godot').read_text()
+          print('Validated runtime:', version)
+          PY
+      - name: Import a clean checkout with Godot 4.3
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          result = subprocess.run([os.environ['GODOT_BIN'], '--headless', '--editor', '--path', '.', '--import', '--quit'], capture_output=True, text=True, timeout=180)
+          output = result.stdout + result.stderr
+          print(output)
+          assert result.returncode == 0, result.returncode
+          assert not any(marker in output for marker in ['SCRIPT ERROR', 'Parse Error', 'Failed to load', 'Error importing'])
+          PY
+      - name: Lobby, navigation and real two-process networking
+        run: python3 tools/test_lobby.py
+      - name: Independent turn rules and demo
+        run: python3 tools/test_turn_manager.py

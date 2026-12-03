@@ -2,21 +2,24 @@
 """Exercise real Godot peers, including cancellation, reconnection and capacity."""
 from pathlib import Path
 import argparse
-import os
-import shutil
 import socket
 import subprocess
 import tempfile
 import time
+from godot_runtime import resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot")
+    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
     parser.add_argument("--offline", action="store_true", help="Only run scene and state checks, without opening sockets")
     args = parser.parse_args()
+    try:
+        args.godot = resolve_godot(args.godot)
+    except RuntimeError as error:
+        parser.error(str(error))
     children = []
     checks = 0
     with tempfile.TemporaryDirectory(prefix="godot-lobby-") as temp:
@@ -34,8 +37,11 @@ def main():
             output = temp / f"{case}-{role}.txt"
             stream = output.open("w")
             command = [args.godot, "--headless", "--path", str(ROOT), "--max-fps", "120",
-                       "--log-file", str(temp / f"{case}-{role}.log"), "res://debug/LobbySmoke.tscn", "--",
-                       f"--case={case}", f"--role={role}", f"--port={port}"]
+                       "--log-file", str(temp / f"{case}-{role}.log")]
+            if case == "navigation":
+                command += ["res://debug/NavigationTests.tscn"]
+            else:
+                command += ["res://debug/LobbySmoke.tscn", "--", f"--case={case}", f"--role={role}", f"--port={port}"]
             process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT)
             children.append((process, stream, output))
             return process, output
@@ -58,7 +64,7 @@ def main():
             print(next(line for line in text.splitlines() if line.startswith("PASS ")))
 
         try:
-            for case in ["compile", "state", "assets"]:
+            for case in ["compile", "state", "assets", "navigation"]:
                 process, output = launch(case, "host", 17877)
                 finish(process, output)
             if args.offline:
@@ -83,7 +89,7 @@ def main():
             finish(third, third_log)
             finish(guest, guest_log)
             finish(host, host_log)
-            print(f"All lobby integration tests passed ({checks} checks, 10 process runs).")
+            print(f"All lobby integration tests passed ({checks} checks, 11 process runs).")
         finally:
             for process, stream, _output in children:
                 if process.poll() is None:

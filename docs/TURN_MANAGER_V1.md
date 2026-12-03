@@ -96,6 +96,8 @@ The runner copies only the two TurnManager resource files and the core test scri
 
 The existing lobby/assets regression suite is separately available with `python3 tools/test_lobby.py --offline`.
 
+These original 4.7.2 results are historical, not proof of 4.3 compatibility. The team runtime is now pinned to **Godot 4.3** by the launch/test helpers, and the GitHub workflow runs this same suite with 4.3. See [compatibility validation status](GODOT_4_3_COMPATIBILITY.md).
+
 ## Review and merge
 
 Branch: `feature/network/turn-manager-v1`, based on the published lobby commit `7c2cb48`. This change contains only the independent component, its debug scene/tests, launch tools, documentation and a README link. It does not wire the component into production gameplay yet.

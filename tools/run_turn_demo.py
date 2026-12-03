@@ -2,19 +2,20 @@
 """Open the independent, interactive turn-manager demonstration."""
 from pathlib import Path
 import argparse
-import os
-import shutil
 import subprocess
+from godot_runtime import resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot")
+    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
     args = parser.parse_args()
-    if not Path(args.godot).is_file():
-        parser.error("Godot was not found. Supply --godot /path/to/godot.")
+    try:
+        args.godot = resolve_godot(args.godot)
+    except RuntimeError as error:
+        parser.error(str(error))
     logs = ROOT / ".godot/turn-manager-demo"
     logs.mkdir(parents=True, exist_ok=True)
     with (logs / "console.log").open("w") as output:

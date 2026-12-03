@@ -3,7 +3,9 @@
 > **Stack:** Godot 4.3 · GDScript · ENet multiplayer  
 > **Team size:** 4 (see role table below)
 
-**Current local milestone:** the two-player networking lobby and asset catalog are implemented. See [Lobby stage 1](docs/LOBBY_STAGE_1.md) for launch commands, integration details and verification status, and [Assets](assets/README.md) for the organized resource inventory. This working copy uses the existing Godot 4.7 project configuration.
+**Team runtime: Godot 4.3.** Open and save this project with 4.3 so teammates can use the same checkout. The launch/test tools check the engine version; pass `--godot /path/to/Godot4.3` or set `GODOT_BIN` when necessary. See [4.3 compatibility](docs/GODOT_4_3_COMPATIBILITY.md) for the regression fix and validation status.
+
+**Current local milestone:** the two-player networking lobby and asset catalog are implemented. See [Lobby stage 1](docs/LOBBY_STAGE_1.md) for launch commands and integration details, and [Assets](assets/README.md) for the organized resource inventory.
 
 **TurnManager v1:** the independent turn-rules component and interactive test room are ready. See [TurnManager v1](docs/TURN_MANAGER_V1.md) for the demo, 124-check test suite and the API the gameplay scene can call.
 

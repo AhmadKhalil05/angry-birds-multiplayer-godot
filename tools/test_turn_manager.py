@@ -3,18 +3,22 @@
 from pathlib import Path
 import argparse
 import json
-import os
 import shutil
 import subprocess
 import tempfile
+from godot_runtime import resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot")
+    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
     args = parser.parse_args()
+    try:
+        args.godot = resolve_godot(args.godot)
+    except RuntimeError as error:
+        parser.error(str(error))
     total = 0
     with tempfile.TemporaryDirectory(prefix="godot-turn-manager-") as directory:
         # The rules suite must run even without this game's autoloads or assets.

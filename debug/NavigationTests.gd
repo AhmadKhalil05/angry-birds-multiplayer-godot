@@ -1,0 +1,78 @@
+extends Node
+## Regression for the Godot 4.3 Signal API used by SceneNavigation.
+const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
+var checks := 0
+var failed := false
+var forwarded: Array[String] = []
+var _tree: SceneTree
+var current_scene: Node:
+	get: return _tree.current_scene
+
+
+func _ready() -> void:
+	_tree = get_tree()
+	_run.call_deferred()
+
+
+func _run() -> void:
+	# Keep this test service alive while replacing the active game/UI scene.
+	_tree.current_scene = null
+	_tree.change_scene_to_file("res://scenes/ui/MainMenu.tscn")
+	if not await _scene("res://scenes/ui/MainMenu.tscn"):
+		return
+	current_scene.get_node("VBox/LobbyBtn").pressed.emit()
+	if not await _scene("res://scenes/ui/Lobby.tscn"):
+		return
+	_check(current_scene.get_node("%PlayerName").editable, "fresh lobby accepts a player name")
+	current_scene.get_node("%BackBtn").pressed.emit()
+	if not await _scene("res://scenes/ui/MainMenu.tscn"):
+		return
+	current_scene.get_node("VBox/SettingsBtn").pressed.emit()
+	if not await _scene("res://scenes/ui/Settings.tscn"):
+		return
+	current_scene.get_node("VBox/BackBtn").pressed.emit()
+	if not await _scene("res://scenes/ui/MainMenu.tscn"):
+		return
+	EventBus.scene_change_requested.connect(_forward_request)
+	Navigation.go_to(_tree, "res://scenes/ui/Lobby.tscn")
+	if not await _scene("res://scenes/ui/Lobby.tscn"):
+		return
+	_check(forwarded == ["res://scenes/ui/Lobby.tscn"], "existing router receives exactly one request")
+	EventBus.scene_change_requested.disconnect(_forward_request)
+	current_scene.get_node("%BackBtn").pressed.emit()
+	if not await _scene("res://scenes/ui/MainMenu.tscn"):
+		return
+	current_scene.get_node("VBox/PlayBtn").pressed.emit()
+	if not await _scene("res://scenes/game/Game.tscn"):
+		return
+	Navigation.go_to(_tree, "res://scenes/ui/MainMenu.tscn")
+	if not await _scene("res://scenes/ui/MainMenu.tscn"):
+		return
+	_check(EventBus.scene_change_requested.get_connections().is_empty(), "freed game router leaves no stale listener")
+	print("PASS navigation: %d checks" % checks)
+	_tree.quit(1 if failed else 0)
+
+
+func _forward_request(path: String) -> void:
+	forwarded.append(path)
+	_tree.change_scene_to_file.call_deferred(path)
+
+
+func _scene(path: String) -> bool:
+	for _frame in range(60):
+		await _tree.process_frame
+		if current_scene != null and current_scene.scene_file_path == path:
+			await _tree.process_frame
+			_check(true, "opened " + path)
+			return true
+	_check(false, "did not open " + path)
+	_tree.quit(1)
+	return false
+
+
+func _check(condition: bool, message: String) -> void:
+	checks += 1
+	print("CHECK [navigation] " + message)
+	if not condition:
+		failed = true
+		push_error("FAIL [navigation] " + message)
