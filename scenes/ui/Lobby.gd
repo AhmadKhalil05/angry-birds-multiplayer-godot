@@ -1,47 +1,153 @@
-## Lobby.gd
-## ============================================================
-## Multiplayer lobby screen controller
-##
-## Owner: Multiplayer Engineer (host/join logic)
-##        UI/UX Designer     (layout & player-list styling)
-## ============================================================
 extends Control
+## Stage-one lobby. Set game_scene_path when the gameplay scene is ready.
+## All multiplayer authority and RPCs live in NetworkManager, not this screen.
+
+@export_file("*.tscn") var game_scene_path: String = ""
+const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
+const CLICK = preload("res://assets/audio/ui/click_001.ogg")
+const CONFIRM = preload("res://assets/audio/ui/confirmation_001.ogg")
+const ERROR_SOUND = preload("res://assets/audio/ui/error_001.ogg")
+const INK := Color("193447")
+const MUTED := Color("65808f")
+const GREEN := Color("18835d")
+const RED := Color("b73842")
+
+@onready var player_name: LineEdit = %PlayerName
+@onready var host_address: LineEdit = %HostAddress
+@onready var port: SpinBox = %Port
+@onready var ready_button: Button = %ReadyBtn
+@onready var start_button: Button = %StartBtn
+
 
 func _ready() -> void:
-	$VBox/HBox/HostBtn.pressed.connect(_on_host_pressed)
-	$VBox/HBox/JoinBtn.pressed.connect(_on_join_pressed)
-	$VBox/BackBtn.pressed.connect(_on_back_pressed)
-
-	# Listen for peers joining so we can refresh the player list.
-	EventBus.peer_joined.connect(_on_peer_joined)
-	EventBus.peer_left.connect(_on_peer_left)
+	%HostBtn.pressed.connect(_on_host_pressed)
+	%JoinBtn.pressed.connect(_on_join_pressed)
+	%LeaveBtn.pressed.connect(_on_leave_pressed)
+	%BackBtn.pressed.connect(_on_back_pressed)
+	%CopyBtn.pressed.connect(_on_copy_pressed)
+	ready_button.toggled.connect(_on_ready_toggled)
+	start_button.pressed.connect(_on_start_pressed)
+	host_address.text_submitted.connect(func(_value: String): _on_join_pressed())
+	NetworkManager.lobby_changed.connect(_refresh)
 	EventBus.match_started.connect(_on_match_started)
+	_refresh()
 
-# ------------------------------------------------------------------
-# Button callbacks
-# ------------------------------------------------------------------
+
 func _on_host_pressed() -> void:
-	# TODO (Multiplayer Engineer): open an IP/port dialog, then call:
-	# NetworkManager.host_game(port)
-	pass
+	var error := NetworkManager.host_game(player_name.text, int(port.value))
+	_play_sound(CONFIRM if error == OK else ERROR_SOUND)
+
 
 func _on_join_pressed() -> void:
-	# TODO (Multiplayer Engineer): open an IP/port dialog, then call:
-	# NetworkManager.join_game(ip, port)
-	pass
+	if NetworkManager.state != NetworkManager.ConnectionState.DISCONNECTED:
+		return
+	var error := NetworkManager.join_game(host_address.text, player_name.text, int(port.value))
+	_play_sound(CLICK if error == OK else ERROR_SOUND)
+
+
+func _on_ready_toggled(pressed: bool) -> void:
+	NetworkManager.set_ready(pressed)
+	_play_sound(CONFIRM if pressed else CLICK)
+
+
+func _on_start_pressed() -> void:
+	if NetworkManager.match_running:
+		NetworkManager.end_match()
+	else:
+		NetworkManager.start_match()
+	_play_sound(CONFIRM)
+
+
+func _on_leave_pressed() -> void:
+	NetworkManager.leave()
+	_play_sound(CLICK)
+
 
 func _on_back_pressed() -> void:
-	EventBus.scene_change_requested.emit("res://scenes/ui/MainMenu.tscn")
+	NetworkManager.leave(false)
+	Navigation.go_to(get_tree(), "res://scenes/ui/MainMenu.tscn")
 
-# ------------------------------------------------------------------
-# EventBus callbacks
-# ------------------------------------------------------------------
-func _on_peer_joined(peer_id: int, player_name: String) -> void:
-	$VBox/PlayerList.add_item("%s  [id:%d]" % [player_name, peer_id])
 
-func _on_peer_left(peer_id: int) -> void:
-	# Simple rebuild — replace with a proper lookup when names are stored.
-	print("Lobby: peer left → ", peer_id)
+func _on_copy_pressed() -> void:
+	DisplayServer.clipboard_set(NetworkManager.server_address)
+	%RoomAddress.text = "Address copied: %s  |  Port %d" % [NetworkManager.server_address, NetworkManager.server_port]
+	_play_sound(CLICK)
+
 
 func _on_match_started() -> void:
-	EventBus.scene_change_requested.emit("res://scenes/game/Game.tscn")
+	_play_sound(CONFIRM)
+	# EventBus.match_started is already emitted on BOTH peers with the same seed.
+	# Leave the lobby visible for milestone 1 until the team supplies the level.
+	if not game_scene_path.is_empty():
+		Navigation.go_to(get_tree(), game_scene_path)
+
+
+func _refresh() -> void:
+	var connected := NetworkManager.has_session()
+	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING
+	var idle := not connected and not connecting
+	player_name.editable = idle
+	host_address.editable = idle
+	port.editable = idle
+	%HostBtn.disabled = not idle
+	%JoinBtn.disabled = not idle
+	%LeaveBtn.disabled = idle
+	%LeaveBtn.text = "Cancel connection" if connecting else "Leave room"
+	%CopyBtn.visible = NetworkManager.is_host()
+	%RoomAddress.text = "Host: %s   |   Port: %d" % [NetworkManager.server_address, NetworkManager.server_port] if connected else "Two players. One room."
+	%PlayerCount.text = "%d / 2 PLAYERS" % NetworkManager.players.size()
+	%Status.text = NetworkManager.status_text
+	%Status.add_theme_color_override("font_color", RED if NetworkManager.status_is_error else INK)
+
+	var badge := "OFFLINE"
+	if connecting:
+		badge = "CONNECTING..."
+	elif NetworkManager.match_running:
+		badge = "MATCH READY"
+	elif NetworkManager.countdown_remaining > 0:
+		badge = "STARTING IN %d" % NetworkManager.countdown_remaining
+	elif connected:
+		badge = "ROOM OPEN" if NetworkManager.is_host() else "CONNECTED"
+	%SessionBadge.text = badge
+	%SessionBadge.add_theme_color_override("font_color", GREEN if connected else MUTED)
+
+	var ids: Array = NetworkManager.players.keys()
+	ids.sort()
+	_render_slot(0, ids, %HostName, %HostStatus, %HostAvatar)
+	_render_slot(1, ids, %GuestName, %GuestStatus, %GuestAvatar)
+	var local_id := multiplayer.get_unique_id()
+	var local_ready := bool(NetworkManager.players.get(local_id, {}).get("ready", false))
+	ready_button.set_pressed_no_signal(local_ready)
+	ready_button.text = "Ready!" if local_ready else "I'm ready"
+	ready_button.disabled = not connected or NetworkManager.match_running
+	start_button.text = "Reset lobby" if NetworkManager.match_running else "Start match"
+	if not NetworkManager.is_host() and connected:
+		start_button.text = "Host starts match"
+	start_button.disabled = not NetworkManager.can_start_match()
+	if NetworkManager.match_running:
+		start_button.disabled = not NetworkManager.is_host()
+	start_button.tooltip_text = "Both players must be ready. Only the host can start."
+
+
+func _render_slot(index: int, ids: Array, name_label: Label, status_label: Label, avatar: TextureRect) -> void:
+	if index >= ids.size():
+		name_label.text = "Waiting for a friend" if index == 1 else "Your spot"
+		status_label.text = "EMPTY SLOT"
+		status_label.add_theme_color_override("font_color", MUTED)
+		avatar.modulate = Color(1, 1, 1, 0.3)
+		return
+	var peer_id: int = ids[index]
+	var player: Dictionary = NetworkManager.players[peer_id]
+	var role := "HOST" if peer_id == 1 else "GUEST"
+	var you := " / YOU" if peer_id == multiplayer.get_unique_id() else ""
+	name_label.text = str(player["name"])
+	var readiness := "READY" if player["ready"] else "NOT READY"
+	status_label.text = "%s%s  ·  %s" % [role, you, readiness]
+	status_label.add_theme_color_override("font_color", GREEN if player["ready"] else MUTED)
+	avatar.modulate = Color.WHITE
+
+
+func _play_sound(stream: AudioStream) -> void:
+	if DisplayServer.get_name() != "headless":
+		$Feedback.stream = stream
+		$Feedback.play()

@@ -1,0 +1,56 @@
+{
+  "description": "Stable paths for the first single-player milestone and the two-player lobby.",
+  "birds": {
+    "red": "res://assets/characters/birds/red.tres",
+    "blue": "res://assets/characters/birds/blue.tres",
+    "yellow": "res://assets/characters/birds/yellow.tres",
+    "black": "res://assets/characters/birds/black.tres",
+    "white": "res://assets/characters/birds/white.tres"
+  },
+  "pigs": {
+    "small": "res://assets/characters/pigs/small.tres",
+    "helmet": "res://assets/characters/pigs/helmet.tres",
+    "king": "res://assets/characters/pigs/king.tres",
+    "old": "res://assets/characters/pigs/old.tres"
+  },
+  "slingshot": {
+    "body": "res://assets/slingshot/body.tres"
+  },
+  "backgrounds": {
+    "grass": "res://assets/backgrounds/colored_grass.png"
+  },
+  "audio": {
+    "click": "res://assets/audio/ui/click_001.ogg",
+    "ready": "res://assets/audio/ui/confirmation_001.ogg",
+    "back": "res://assets/audio/ui/back_001.ogg",
+    "error": "res://assets/audio/ui/error_001.ogg"
+  },
+  "materials": {
+    "wood": "res://assets/tiles/wood",
+    "stone": "res://assets/tiles/stone",
+    "glass": "res://assets/tiles/glass",
+    "metal": "res://assets/tiles/metal",
+    "explosives": "res://assets/tiles/explosives"
+  },
+  "notes": [
+    "Bird and pig images are existing team-provided static previews, not animation sheets.",
+    "The original assets/ui paths are preserved. Kenney aliens are optional alternative targets.",
+    "Physics, collisions and three playable levels are separate gameplay tasks."
+  ],
+  "gameplay_audio": {
+    "launch": "res://assets/audio/gameplay/launch.wav",
+    "stretch": "res://assets/audio/gameplay/stretch.wav",
+    "wood_hit": "res://assets/audio/gameplay/wood_hit.wav",
+    "stone_hit": "res://assets/audio/gameplay/stone_hit.wav",
+    "glass_break": "res://assets/audio/gameplay/glass_break.wav",
+    "pig_pop": "res://assets/audio/gameplay/pig_pop.wav",
+    "victory": "res://assets/audio/gameplay/victory.wav",
+    "defeat": "res://assets/audio/gameplay/defeat.wav"
+  },
+  "terrain": {
+    "grass": "res://assets/props/grass.png",
+    "dirt": "res://assets/props/dirt.png",
+    "sand": "res://assets/props/sand.png",
+    "snow": "res://assets/props/snow.png"
+  }
+}

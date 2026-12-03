@@ -7,6 +7,8 @@
 ## ============================================================
 extends Control
 
+const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
+
 const SAVE_PATH := "user://settings.cfg"
 var _config := ConfigFile.new()
 
@@ -46,7 +48,7 @@ func _on_fullscreen_toggled(pressed: bool) -> void:
 	_save_settings()
 
 func _on_back_pressed() -> void:
-	EventBus.scene_change_requested.emit("res://scenes/ui/MainMenu.tscn")
+	Navigation.go_to(get_tree(), "res://scenes/ui/MainMenu.tscn")
 
 func _apply_fullscreen(enabled: bool) -> void:
 	if enabled:
