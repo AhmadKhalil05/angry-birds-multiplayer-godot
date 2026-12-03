@@ -6,7 +6,7 @@ import json
 import shutil
 import subprocess
 import tempfile
-from godot_runtime import resolve_godot
+from godot_runtime import report_ci_error, resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +32,7 @@ def main():
         for suite in ["TurnManagerTests", "TurnManagerDemoTests"]:
             project = isolated if suite == "TurnManagerTests" else ROOT
             result = subprocess.run([
-                args.godot, "--headless", "--max-fps", "120", "--path", str(project),
+                args.godot, "--headless", "--resolution", "1280x720", "--max-fps", "120", "--path", str(project),
                 "--log-file", str(Path(directory) / f"{suite}.log"),
                 "--script", f"res://debug/{suite}.gd",
             ], capture_output=True, text=True, timeout=30)
@@ -40,10 +40,12 @@ def main():
             marker = "TURN_TEST_RESULT:"
             summaries = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
             if result.returncode or not summaries or "SCRIPT ERROR" in output:
+                report_ci_error(output)
                 print(output)
                 raise SystemExit(result.returncode or 1)
             summary = json.loads(summaries[-1])
             if summary["failures"]:
+                report_ci_error(output)
                 print(output)
                 raise SystemExit(1)
             total += summary["checks"]

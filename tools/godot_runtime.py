@@ -6,6 +6,19 @@ import shutil
 import subprocess
 
 
+def report_ci_error(output):
+    """Expose the first engine/test failure in public GitHub job annotations."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    markers = ("SCRIPT ERROR", "FAIL [", "TURN FAIL", "TURN DEMO FAIL")
+    issue = next(
+        (line for line in output.splitlines() if any(marker in line for marker in markers)),
+        "Godot test failed; inspect the job log.",
+    )
+    escaped = issue.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print("::error title=Godot test failure::" + escaped, flush=True)
+
+
 def resolve_godot(explicit=None):
     requested = explicit or os.environ.get("GODOT_BIN")
     candidates = [requested] if requested else [

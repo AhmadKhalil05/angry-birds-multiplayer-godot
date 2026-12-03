@@ -9,6 +9,7 @@ The team project targets **Godot 4.3**. Earlier local validation used 4.7.2, and
 - `tools/godot_runtime.py` selects and verifies a 4.3 runtime. The four launch/test commands use it before opening a project, preventing an accidental 4.7 test from being reported as a 4.3 result.
 - `debug/NavigationTests.tscn` actually presses the scene buttons and checks menu-to-Lobby, back, Settings, a pre-existing router, and Game's scene-change listener. Loading scenes alone would not exercise every route.
 - `.github/workflows/godot-4.3.yml` downloads the official 4.3 Linux release, verifies its version and the project target, imports a clean checkout, and runs the full Lobby/network and TurnManager suites.
+- The first actual 4.3 CI run imported the project, then found that the Lobby's content exceeded the viewport height. The Lobby and turn-demo panels now scroll internally when needed, keeping the external status/actions/footer in view. Test windows explicitly request 1280×720, and failed layout checks include the measured dimensions.
 
 No changes to the team's selected engine version are required. Use the 4.3 editor for this project, and point the command-line helpers at that same executable:
 
@@ -27,7 +28,9 @@ On macOS an app bundle path such as `/Applications/Godot-4.3.app` is also accept
 | Existing Lobby/assets regression suite after the navigation fix | 26 checks passed on 4.7.2 |
 | Existing TurnManager/core/demo suite after the navigation fix | 124 checks passed on 4.7.2 |
 | New navigation regression | 12 checks passed on 4.7.2 |
-| Actual Godot 4.3 engine run | Pending GitHub CI; local 4.3 macOS runtime could not start |
+| First actual Godot 4.3 CI run | Clean import passed; Lobby layout overflow stopped the test suite |
+| Responsive-panel regression | Scene loading, footer bounds, 12 navigation checks, and 21 demo checks passed on 4.7.2 |
+| Complete actual Godot 4.3 suites | Pending the rerun after the responsive-panel correction |
 
 The official 4.3 macOS download was tried in a temporary test location. It aborted before returning `--version` in the execution environment, so no successful local 4.3 test is claimed. The installed newer editor's passing results do not replace the target-version run.
 

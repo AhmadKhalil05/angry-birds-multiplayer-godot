@@ -6,7 +6,7 @@ import socket
 import subprocess
 import tempfile
 import time
-from godot_runtime import resolve_godot
+from godot_runtime import report_ci_error, resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,7 +36,7 @@ def main():
         def launch(case, role, port):
             output = temp / f"{case}-{role}.txt"
             stream = output.open("w")
-            command = [args.godot, "--headless", "--path", str(ROOT), "--max-fps", "120",
+            command = [args.godot, "--headless", "--resolution", "1280x720", "--path", str(ROOT), "--max-fps", "120",
                        "--log-file", str(temp / f"{case}-{role}.log")]
             if case == "navigation":
                 command += ["res://debug/NavigationTests.tscn"]
@@ -59,6 +59,7 @@ def main():
             code = process.wait(timeout=timeout)
             text = output.read_text()
             if code or "SCRIPT ERROR" in text or "FAIL [" in text or "PASS " not in text:
+                report_ci_error(text)
                 raise RuntimeError(text)
             checks += text.count("CHECK [")
             print(next(line for line in text.splitlines() if line.startswith("PASS ")))

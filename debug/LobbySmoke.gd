@@ -39,9 +39,15 @@ func _run() -> void:
 			if path == "scenes/ui/Lobby":
 				await get_tree().process_frame
 				var footer := instance.get_node("Margin/Page/Footer") as Control
-				_check(footer.get_global_rect().end.y <= get_viewport().get_visible_rect().size.y, "lobby footer fits viewport")
+				var bottom: float = footer.get_global_rect().end.y
+				var height: float = get_viewport().get_visible_rect().size.y
+				if not _check(bottom <= height, "lobby footer fits viewport (bottom %.0f, height %.0f)" % [bottom, height]):
+					instance.free()
+					return
 				var join_button := instance.get_node("%JoinBtn") as Control
-				_check(join_button.get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "connection actions fit viewport")
+				if not _check(join_button.get_global_rect().end.x <= get_viewport().get_visible_rect().size.x, "connection actions fit viewport"):
+					instance.free()
+					return
 			instance.free()
 		_pass()
 	elif scenario == "assets":

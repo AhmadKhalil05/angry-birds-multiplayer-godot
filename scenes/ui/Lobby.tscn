@@ -89,43 +89,51 @@ text = "Main menu"
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Columns" type="HBoxContainer" parent="Margin/Page/Board"]
+[node name="BodyScroll" type="ScrollContainer" parent="Margin/Page/Board"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Columns" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 40
 
-[node name="Connection" type="VBoxContainer" parent="Margin/Page/Board/Columns"]
+[node name="Connection" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns"]
 custom_minimum_size = Vector2(425, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 9
 
-[node name="Heading" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+[node name="Heading" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 text = "Let's make a room."
 
-[node name="NameLabel" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+[node name="NameLabel" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "YOUR NAME"
 
-[node name="PlayerName" type="LineEdit" parent="Margin/Page/Board/Columns/Connection"]
+[node name="PlayerName" type="LineEdit" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 placeholder_text = "Player"
 max_length = 16
 
-[node name="AddressLabel" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+[node name="AddressLabel" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "HOST ADDRESS / PORT"
 
-[node name="AddressRow" type="HBoxContainer" parent="Margin/Page/Board/Columns/Connection"]
+[node name="AddressRow" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HostAddress" type="LineEdit" parent="Margin/Page/Board/Columns/Connection/AddressRow"]
+[node name="HostAddress" type="LineEdit" parent="Margin/Page/Board/BodyScroll/Columns/Connection/AddressRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
@@ -134,7 +142,7 @@ text = "127.0.0.1"
 placeholder_text = "192.168.1.10"
 max_length = 253
 
-[node name="Port" type="SpinBox" parent="Margin/Page/Board/Columns/Connection/AddressRow"]
+[node name="Port" type="SpinBox" parent="Margin/Page/Board/BodyScroll/Columns/Connection/AddressRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
@@ -142,59 +150,59 @@ min_value = 1024.0
 max_value = 65535.0
 value = 7777.0
 
-[node name="ConnectButtons" type="HBoxContainer" parent="Margin/Page/Board/Columns/Connection"]
+[node name="ConnectButtons" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HostBtn" type="Button" parent="Margin/Page/Board/Columns/Connection/ConnectButtons"]
+[node name="HostBtn" type="Button" parent="Margin/Page/Board/BodyScroll/Columns/Connection/ConnectButtons"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Create room"
 
-[node name="JoinBtn" type="Button" parent="Margin/Page/Board/Columns/Connection/ConnectButtons"]
+[node name="JoinBtn" type="Button" parent="Margin/Page/Board/BodyScroll/Columns/Connection/ConnectButtons"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Join room"
 
-[node name="Help" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+[node name="Help" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Connection"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.39, 0.49, 0.56, 1)
 theme_override_font_sizes/font_size = 15
 text = "Create a room to host, or enter your friend's address to join."
 autowrap_mode = 2
 
-[node name="Room" type="VBoxContainer" parent="Margin/Page/Board/Columns"]
+[node name="Room" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="RoomHeader" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room"]
+[node name="RoomHeader" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room"]
 layout_mode = 2
 
-[node name="PlayerCount" type="Label" parent="Margin/Page/Board/Columns/Room/RoomHeader"]
+[node name="PlayerCount" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/RoomHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 text = "0 / 2 PLAYERS"
 
-[node name="SessionBadge" type="Label" parent="Margin/Page/Board/Columns/Room/RoomHeader"]
+[node name="SessionBadge" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/RoomHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "OFFLINE"
 
-[node name="HostCard" type="PanelContainer" parent="Margin/Page/Board/Columns/Room"]
+[node name="HostCard" type="PanelContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room"]
 layout_mode = 2
 theme_type_variation = &"PlayerCard"
 
-[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room/HostCard"]
+[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room/HostCard"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="HostAvatar" type="TextureRect" parent="Margin/Page/Board/Columns/Room/HostCard/Row"]
+[node name="HostAvatar" type="TextureRect" parent="Margin/Page/Board/BodyScroll/Columns/Room/HostCard/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
@@ -202,33 +210,33 @@ texture = ExtResource("4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Text" type="VBoxContainer" parent="Margin/Page/Board/Columns/Room/HostCard/Row"]
+[node name="Text" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room/HostCard/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="HostName" type="Label" parent="Margin/Page/Board/Columns/Room/HostCard/Row/Text"]
+[node name="HostName" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/HostCard/Row/Text"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 23
 text = "Your spot"
 text_overrun_behavior = 3
 
-[node name="HostStatus" type="Label" parent="Margin/Page/Board/Columns/Room/HostCard/Row/Text"]
+[node name="HostStatus" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/HostCard/Row/Text"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "EMPTY SLOT"
 
-[node name="GuestCard" type="PanelContainer" parent="Margin/Page/Board/Columns/Room"]
+[node name="GuestCard" type="PanelContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room"]
 layout_mode = 2
 theme_type_variation = &"PlayerCard"
 
-[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room/GuestCard"]
+[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room/GuestCard"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="GuestAvatar" type="TextureRect" parent="Margin/Page/Board/Columns/Room/GuestCard/Row"]
+[node name="GuestAvatar" type="TextureRect" parent="Margin/Page/Board/BodyScroll/Columns/Room/GuestCard/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
@@ -236,29 +244,29 @@ texture = ExtResource("5")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Text" type="VBoxContainer" parent="Margin/Page/Board/Columns/Room/GuestCard/Row"]
+[node name="Text" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room/GuestCard/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="GuestName" type="Label" parent="Margin/Page/Board/Columns/Room/GuestCard/Row/Text"]
+[node name="GuestName" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/GuestCard/Row/Text"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 23
 text = "Waiting for a friend"
 text_overrun_behavior = 3
 
-[node name="GuestStatus" type="Label" parent="Margin/Page/Board/Columns/Room/GuestCard/Row/Text"]
+[node name="GuestStatus" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/GuestCard/Row/Text"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "EMPTY SLOT"
 
-[node name="AddressFooter" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room"]
+[node name="AddressFooter" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="RoomAddress" type="Label" parent="Margin/Page/Board/Columns/Room/AddressFooter"]
+[node name="RoomAddress" type="Label" parent="Margin/Page/Board/BodyScroll/Columns/Room/AddressFooter"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -267,7 +275,7 @@ theme_override_font_sizes/font_size = 15
 text = "Two players. One room."
 autowrap_mode = 2
 
-[node name="CopyBtn" type="Button" parent="Margin/Page/Board/Columns/Room/AddressFooter"]
+[node name="CopyBtn" type="Button" parent="Margin/Page/Board/BodyScroll/Columns/Room/AddressFooter"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
