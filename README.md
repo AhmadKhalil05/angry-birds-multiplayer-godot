@@ -5,6 +5,8 @@
 
 **Current local milestone:** the two-player networking lobby and asset catalog are implemented. See [Lobby stage 1](docs/LOBBY_STAGE_1.md) for launch commands, integration details and verification status, and [Assets](assets/README.md) for the organized resource inventory. This working copy uses the existing Godot 4.7 project configuration.
 
+**TurnManager v1:** the independent turn-rules component and interactive test room are ready. See [TurnManager v1](docs/TURN_MANAGER_V1.md) for the demo, 124-check test suite and the API the gameplay scene can call.
+
 ---
 
 ## Folder Layout
@@ -148,4 +150,4 @@ git checkout -b feature/<role>/<short-description>
 
 ---
 
-*Current delivery: networking lobby stage 1 and asset preparation. Playable levels, TurnManager and AI integration remain separate tasks.*
+*Current delivery: networking lobby stage 1, asset preparation and standalone TurnManager v1. Playable levels, gameplay wiring and AI integration remain separate tasks.*
