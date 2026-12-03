@@ -3,6 +3,8 @@
 > **Stack:** Godot 4.3 · GDScript · ENet multiplayer  
 > **Team size:** 4 (see role table below)
 
+**Current local milestone:** the two-player networking lobby and asset catalog are implemented. See [Lobby stage 1](docs/LOBBY_STAGE_1.md) for launch commands, integration details and verification status, and [Assets](assets/README.md) for the organized resource inventory. This working copy uses the existing Godot 4.7 project configuration.
+
 ---
 
 ## Folder Layout
@@ -146,4 +148,4 @@ git checkout -b feature/<role>/<short-description>
 
 ---
 
-*Last updated: Base project initialization — no gameplay, networking, or AI logic yet.*
+*Current delivery: networking lobby stage 1 and asset preparation. Playable levels, TurnManager and AI integration remain separate tasks.*

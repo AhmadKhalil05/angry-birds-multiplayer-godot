@@ -7,6 +7,8 @@
 ## ============================================================
 extends Control
 
+const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
+
 func _ready() -> void:
 	# Connect buttons — the actual nodes are wired in MainMenu.tscn.
 	$VBox/PlayBtn.pressed.connect(_on_play_pressed)
@@ -19,13 +21,13 @@ func _ready() -> void:
 # ------------------------------------------------------------------
 func _on_play_pressed() -> void:
 	# TODO: load a local single-session game directly.
-	EventBus.scene_change_requested.emit("res://scenes/game/Game.tscn")
+	Navigation.go_to(get_tree(), "res://scenes/game/Game.tscn")
 
 func _on_lobby_pressed() -> void:
-	EventBus.scene_change_requested.emit("res://scenes/ui/Lobby.tscn")
+	Navigation.go_to(get_tree(), "res://scenes/ui/Lobby.tscn")
 
 func _on_settings_pressed() -> void:
-	EventBus.scene_change_requested.emit("res://scenes/ui/Settings.tscn")
+	Navigation.go_to(get_tree(), "res://scenes/ui/Settings.tscn")
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()

@@ -1,0 +1,2884 @@
+{
+  "imported_assets": [
+    {
+      "path": "res://assets/characters/aliens/alienBeige_round.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e7bdae06a0b13c643bebade4438d484337ca0ff17b666b6ce411c08277e622c1"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienBeige_square.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "bfda7db5d912888aa1b5e74244eaa9b602e0014cadb80af657fcad511422b282"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienBeige_suit.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "43b4f3c70134dabea501e7266c6a6d2eb595835e104dbabed7c49535142a155c"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienBlue_round.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5f304106d6045a227cf9c9b090c4c1e38c2eaa4910657ec5da9c01adf63bacac"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienBlue_square.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "16c72db5fb43517c7c0149808af4015d7600d711c13e293774a512123b27700c"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienBlue_suit.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c7da04331b280d63a001f27f11d83ce73bc8c695b1ff93a1fa675b637b33b7ca"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienGreen_round.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "90f924d5771f2f049389a60ab6a1840e693073c859dabfe3e00e2958d9bcb87d"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienGreen_square.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5e02b68356a60a26b14f8ae9fd588b3c99f2757af95bfd084aebf1d481bf16ec"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienGreen_suit.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "790024882342519b85c9ef298f47a9e1784ca80495364c46b26ec6e596e811b3"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienPink_round.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ff61282f7d6319d1887c45435282028689a49d7e31c5fe8872797f37c7f9e341"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienPink_square.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6336eb50627568df63b205341aa802f680ef77c033f89844782b94539a7bd3c8"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienPink_suit.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1f2a56b51060643de00240cb78ef556d7d423685fd073c104251835f4277cb40"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienYellow_round.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ce147176d5032297c959d20e5b499683be95bad6727259db0ac42036e1d269e9"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienYellow_square.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d1fe88e0aeaf992ad834e5672b16ee5c02ccf95b3cd70efa78f48c4667595eaf"
+    },
+    {
+      "path": "res://assets/characters/aliens/alienYellow_suit.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5d9c326dd7ce709f0a787dd2c823473e3dc6a4ef46ebb8f6d8788dd67cd09f30"
+    },
+    {
+      "path": "res://assets/backgrounds/blue_desert.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "283b18b8342a244e683634e6da2839f5699298ec6faa606f51e57423e3e4614d"
+    },
+    {
+      "path": "res://assets/backgrounds/blue_grass.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ba5c329d74831c61fe76dd10af4a177078b91fdc5b1aca60551c906f995bc612"
+    },
+    {
+      "path": "res://assets/backgrounds/blue_land.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e3bd4a8e2e0b393095cfeec150a76c866ccae0ab1a2560637e62e5e2e4f68a86"
+    },
+    {
+      "path": "res://assets/backgrounds/blue_shroom.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "36e6e1ed6226a6f57f42068d02f9ff65f815b44f2d06091005b3202a58479dc3"
+    },
+    {
+      "path": "res://assets/backgrounds/colored_desert.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "f5d60f2db0d69e1c3a523ad88d5cb7d39a0a1937520f177c433fb9e9ff8423f3"
+    },
+    {
+      "path": "res://assets/backgrounds/colored_grass.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "633f0952f65f4e487fca0b5488a8f0e82c6f404bd3eccc6939ec413bcf5bff97"
+    },
+    {
+      "path": "res://assets/backgrounds/colored_land.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "35b1824b34d8f90e0f3daa8010bcf35881c0282fe025b5bbf434f508b5b6adfd"
+    },
+    {
+      "path": "res://assets/backgrounds/colored_shroom.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d613422e8c4de1ea186e3d34a6f13ff9b61053a882f242d8943a692a5dfe0911"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisGlass_1.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "aa8d408d5b04253815a3b403e757b50c19805cd62a5129ad3dadf62b6792640c"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisGlass_2.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a72ebf8e0b37153e114428c3c2d877731fed7900b4a9d18f5499ea415baca6b7"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisGlass_3.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fc5a0ca43b66a264b161dee105381b4ce795c6930ecfd12da5056ac4856bea0d"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisStone_1.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "006385354e743a6610628ec54fca4b9d00647edbe17f54a3892d2cc9ef2ed93c"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisStone_2.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d8c889d63d2308cb74a415b66fb1fa02a0e385d544a2d0bb6316474dcd4891f3"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisStone_3.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0b8f13e9e2d66ea7b7f8b991ba102e54934745503f8fe784f53ca1b2be954db2"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisWood_1.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0b6ecc7b893a836b937ffbf0bde4a5b7453ddcd140733a932149a6784db7f776"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisWood_2.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7edd276ad0a36253c3b4c7dd1725b4ca6ef393f984cff02b40fb31fba64ab235"
+    },
+    {
+      "path": "res://assets/particles/debris/debrisWood_3.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4fe2eec6a4d973ffa82680727646fe67c9ecdac09c0cd6197530813d7792f76f"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive000.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b72fd1eb1ed98dc23fcf262a84493afd9682dc27db112fcf661f7a8ec6ecf9c8"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive001.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9ca1535b2a05aa66525dec25e779074469d0f9130295b79556a1d01a699a2897"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive002.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0a7c68e5b5dada8e94877a8e01860bc209379b9d440dc9eb53f07a7917b3ce27"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive003.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "736ae22b2dd2a9d5e76c775a91c73b56b5dbbfded44e48c3245e5085a4b15e1d"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive004.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "02657e1ec6eff134a7e49ffd2c04ef105b1652d15a4f2fd27f4795e949c7cf8d"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive005.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d7b16dc0ae438924281df8533fe19a27f27b9a0d87b8999fc3e1ca3461546c1a"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive006.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "98f2717f951ff6ad321497a79db3eb6fafd07adcb37ff40c4b4b06c142bf2273"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive007.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2a322ca2b4bd7a02b0bd585738e7b5d3069abeec6e5157fd614c690951c0f2ef"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive008.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "357311f4a04fa626214a72c6ef5f6a1b2858a3d6f244a8e75d9b123830742ce4"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive009.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c6ee561c5bd9ece65844ae421b3602a761f4e461247b13505b0617b3f44732e7"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive010.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "488ee0a31b659957688b4b6517eb81631b9f60aa5dafb714e7634550c4c4fcab"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive011.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "31ab279d6c72880ff98b69771501e0f637d1bcde81ac6718c91da2debdb926ed"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive012.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6785644f1cba290c972069e5bcbd9d5c28c438ebf7a9fa916de6c04ce229edbf"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive013.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2ce4d5a26fa6d9ed3d40d5c1c560f808f5eac28b6a6f925ab5725fe2e6d117fa"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive014.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0460defd49cd9546db8f348affc89b314375a08234ad86b61b3dc68a6ecf56b1"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive015.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "32abf5a9dcc81794e10bbee2dfa34df772213db34f49218dacb7d36938a19c97"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive016.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1852eb69584323a453107af8e7d98bcf2c158184333ce6891155f004451a8e37"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive017.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "31a98d65af6a28090df3c7ee34f3c6af65bfb9c5902bb90987b194bf3f8df83d"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive018.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "3fc396dbe1f0aeb2626f17de3937a5d021804661c6a5e2e79b326db8a6e40dfa"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive019.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d987c7f4276a86e84768d6fcb57ae01853366f927235d63dd483559df654bbac"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive020.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "cab4ecf589eab9c406c674a4883f45a1f5935e937b13f440f62f7115ba47db66"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive021.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "574dc2d3ffffd96909ca0ec1332554ffb213654a868a9bf04e26239c2631b7f7"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive022.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "eda1e7f3efcb4df4b1ac400e1ff306d706f08153026165cac24e3a51b18e69fb"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive023.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c03d727ab51aa21fbeb0b37e215afc80df017b7de2e1cf96bcb286e013536b12"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive024.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "bc0f7d8d5c3bbbb427576767f79b5831e26e5f0eef9073561c74a17c81baa97f"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive025.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d3f97d8fb7b52442e79cb232abaf4bae2bea4ce652e5013117aa4956454c694e"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive026.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "49393649d220de43bd7b23f7a964ad5ba3b5c1ac0e80e8abdafcc0c36c7aefa6"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive027.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c0f6295a4d95b06a29ef03da240eb6d4004c54b957a4a99ccf75f29709ad4bf8"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive028.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4c8b7587727d1014f68879a7f547365db28af853b41ad7d2e309d5b904c5af22"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive029.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2dd3f81a48b66461ff765750b4032e6fbbe7d2d155659b34159dfa9ca58ad8b2"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive030.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "cdb12cdf243011d2dcc532e145432f22b1504244fc45f5ab0f408d5c8cfb8809"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive031.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "81ac31e376f227510cd9a0bd9392d9d8d510ed6ac01ab96e9b47eccd5f01e5ca"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive032.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0bd1447baede7d45809f30ebe1869948a95543968c68741f5869d56d500969c9"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive033.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0413a82fd1a2aa78fad5b17ac9811d34d4bf2b14656e3050e1c75dafd667f674"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive034.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d7989e3913180f3eb52af80f4da11ed67639866be62bbc1764127f39a185c9f6"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive035.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "af1f45e189ef2f224ae1bbf7d2aa6af45c3081b7e05dc2045ee8638a5178efba"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive036.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b1956242599c90dad76bef431f17a5424f23f43c17cc73572ec030a6bf5a4ea8"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive037.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "91d64ad5c200461317cb0ebd124c04e1a2501b0c0d70127fd3cc08c048f3d052"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive038.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2104146eb4a5485368b92b529adee1c2a2f3ef9e9243d93053d9f101fadafa20"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive039.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b47071f3e545edddf1f69d3e0a13033e54502e59773cfea2d02556ba250a9421"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive040.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c5dd5717af52e44b8dbb4f61395701f051248362ddf78aa363162431f34d400f"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive041.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "da486ebf650f0d45a44962dbc5cb7ca893813a4a16804f583c50eeb84ef19dbe"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive042.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e1ccc67fc22664be145c9cba2dd572c7906343e5a7d903d13722bc3d23a796ef"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive043.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a327ef7501030dae53bdebe38ef3b73a889b4e44a344abf817699b77caf0258f"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive044.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "89bfc93b6b2f877b6020243c6c9ea885075a61da0f5fb9e08b83c702defb6ac9"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive045.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7c44862cd2f5eae664f547a821cbd306e853694ae7ecd10982da4521678cbcfa"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive046.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "23309aeb60684c41ef210804309ae79a654820958b680fb8a491f8deb61eee6a"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive047.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "499b98daf592186c1ddf2d9422445e6d86e23c27195964a860a77615bf5439c2"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive048.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c0361e336efb31e87b7ce51b7901458b989b14fe1a32791bc13256da09563450"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive049.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8d100ca59c305205821056864be1e640104847a49eac582f1056cccd5ef622a3"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive050.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fb58e2647b8437b37aa259b79c5026c87f3e58e169710ddb4a49aa48683ac1cc"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive051.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6a6f706708cf75483425bb40feda8163653c0c231cd08eada9d525248e33c5c0"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive052.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7ea35f23498d375adf9ad82ce5c17305759749633bd56c812f2f766a820b984c"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive053.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "248f27865e927889673554011a79bf1f5389f2d63fb3a16c9832e811c8b0fd78"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive054.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "48c79dc9af84b0af19a82a8421df53c7051d27e9f55a2df9a4a928f4b1f50e6d"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive055.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "73508efbf0fe1c69015b3642ed989d6de5ebc5e0a7ff0af7e8b1d917e908e4f8"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive056.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5b32f088668a32fe43fc3f0a897844147271272ecc04d88fbbd38634818a5a99"
+    },
+    {
+      "path": "res://assets/tiles/explosives/elementExplosive057.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c196d9fb1ca011c14ec06900be56029bf5686969d821a990feea44d75d417d20"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass000.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c0dada7cdf2a59ac1c505a06a7eaf8027cafaa739e1259e18a084a9c500f90bb"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass001.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1ae763dc46163d1885826d9555bc5ee6d38fc9a2b883629ff2a96ccea719ee02"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass002.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8d20ddf46f8bd70f773935862f0ab1e58edd28a4246aab630c5626607679ee45"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass003.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "09074749e6a5fa38623913d712fed4e7accfd8f5bd56dedc8ce8c2508e2df7f6"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass004.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "43f201233fd15eea768dd3b7a2414046155eaf183a669d152d2de6e6532f4c6d"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass005.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "21d0aeeee896d8aa82be0a07cfa1c47fc1e036360df8d1a608772b08990825d9"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass006.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "df220ae2769ca6e974a1ab299618dfdebdaae5b7358db18be69ce8711a74bfae"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass007.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2125e2e25eacf8cc6dddcf1bc1c8f2db5e26bc0fef6aa1e8b53c1dcc8c05c06d"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass008.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "48074ec22eaca9bf91db4eee47b52cf5e8202a92222f5e15fc7997070b3eb57b"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass009.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7a0748ee7c7b9b9baf5b69c6fc027f18f1fda003502814cd1dfb3a4b7515e519"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass010.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1ebde5d6bec3740fc9833d527ba3d1a7c7f4b58465538ae1860f020f0dacea70"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass011.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6ddefdafe40771bb3ae8e58fa7ab959ef7f314fc1911a0dd456e36e1f763dd9c"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass012.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ca595e286c98b8defc9cf1193b52be3f555ecd6ce70cadec4946864f7baf28a1"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass013.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "90ae1f46d8f7f7b4f5b24d6a581cc1373354170216eb9727e34f68af46497a47"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass014.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e33e10d3559eb0baf77d962cc64d71405205345f7b12163ba77c3f4f4a596463"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass015.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e4297f479adbf6e0e3e7ec0d2ec19e98a1508171ae7d859ba9ec722d9a695bbe"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass016.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a992b6823fa3aaeaf7b1befaa329c7465be67a6a9e42507a3d4fe6e3834fe6bd"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass017.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "75f1dd3a75f3e6f859b24d47473810a7fcda06c0a23db129522602da530382b1"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass018.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1debf1683eab03cb40d4f4bd8d798f048cb1f65b7cd85699ed1c550141cd1036"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass019.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5f1874cb50b77e804d13ec0b1d2bf0ea06e35e9e224d855813bf0dd8ad1be267"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass020.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "924494a24b91b7ab25cd41adc9689ec0ade8edd7a6ab961e970efb67169758c5"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass021.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d751a811ac506d9634d31f8a9780f1d8c99273b33d66d64e654c30547f4c0b83"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass022.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "f6e986effed99803766a348eec3ac1f36e25edd49beeb571bcc0f4466b9835fd"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass023.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "886ffbfd6cd7ddec31acfc7cab7fd22e1618f9063813abb15d9f00cc470a02b3"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass024.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8ad4950dd1761ebe150f4af624be82be1a8a625df81442e0686ea8d8fbf7b0f0"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass025.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "550974e05cb1edf9a5260112343b50623c6083158d1923a3ea0b7ecec355237c"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass026.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e0939a6499db9ae710dc7924cd6589471432deb46abd652c43b4004d2b65d620"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass027.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6fa9c6eec1943575121534043cbf06ff39877b7633f7be201e7723f742c6d15f"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass028.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "3f72a4fb6fb9344465f36032ee1166b6af052a569542d8a7b4105a27ce78c559"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass029.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "15063456c8a728def979738b7fbf7a4f5928478a94cb469485cda0a53c16225a"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass030.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6d5bafbb8c970d8a0f1a95fb0c31e87c130d6c8db4c36f4bd5c9cd99c417487d"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass031.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a43b5897915139a2af808186fc22e6cd7afb614ba5cdd0f93d1acf1a01eaf966"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass032.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "601eea105a0a8a93f46745c3b3d5b9e38737760fb32811d86b45c15dce630bc1"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass033.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "25a07dfbce385ee59587c4ebc64fc3e0d9f6ca79e99840a6ca1367f20a36f3c5"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass034.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8d5d916e0d44e3963e30e8e759cea626b182a66f8cb091d8ace3eacfed20cd8f"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass035.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a4d25b3e31136d2761f207e7b26124ae58e511ad48ba725c77c16cc9ec5ff5f7"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass036.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7b7d4b008ef97a557e4e1164ceaa54a64ada3dd95a9b0b65601762b5d157751d"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass037.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b6ab8cacb53e46c34605c9aa9bbeb59eb6332327680967bc89a0f6361908b0a9"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass038.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6553949cc05bdb9cfd8025d2b52ca2882ca4e8734513164267e740134eb79517"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass039.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "eadb4cda3954f35cc48e46298fbc6e867d8fe60540b30fa7985eb64a5e203a8c"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass040.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "88257ee29ec519b3c9a848e29c7dca1b44675add19bcb50668d15b030430c89b"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass041.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7abbc7005a2cdb045e38611e0d30fa1730c067578b628ac3b080f65a9224cab0"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass042.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ef572a920862e18394c10637b57651906bd4a497d2a1ffa75c3cc435161f78b8"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass043.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c88d820dd82ca71e0c65c4bbd2fd8592560fa9962514df81206d466ab013c74f"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass044.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "92001527bfa698d2143390bee88caa627aed1c54e46644d8e4e7a9efc81926cc"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass045.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9eb574742d8cc17bdd2d548f543883bbefe5b9948d3e797ea6c338ae82798db3"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass046.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4cc82158c03f02b2ab863fad5f54869d08deaa8fbb9bd65e2d7d073107acbd9a"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass047.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1fda092dd2b33af566dfbfd82793b82b1ccb7f5515c491643f6143ea5ce67ad0"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass048.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "bb7fe2d45650fe9f282ac6990d315f149ea84b8716891fc49425da318925c78c"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass049.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8570d0a63290882451a4af5624bd023f1419d972670d9fdfa1e1ddcad7c023d0"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass050.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d14b05d88e911e7be3dea51f350748ee1d41ee7220ce848a9959f18d16258b8e"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass051.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c6ffff3ed41bd545bcee7d69562fb23bdb564491362d6846b00a2fa6ae210a07"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass052.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0346df1594196f4dbfa8604d478ed853ea8656c34a22b6d55769c79ab0b45a0c"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass053.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "797cd67e0ca087f0ca7075f554bf4b67c3245d9c63bc1bb8787bb2fc78cd9245"
+    },
+    {
+      "path": "res://assets/tiles/glass/elementGlass054.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4ae5ac7d6994039463980224c07239f71446c86892f09633cc0910c1f6194ef5"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal000.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0b7d8ba94a4c142b50124d14142ff852459ff74315ed505ea1d0978714b2e170"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal001.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c5ce6000b3a3818241fba9bae8a5e71db1271366780e3d70c1d38513923b42f0"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal002.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "98d6fbf88bf089e0d2ae17d7f8ef03a15ba8f40d13563f149d2324c32daf1f87"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal003.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0ff6817f84a6d0a1822b23ccc2690b6a4750d7889f8e420cdf76d2bc352492ea"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal004.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fa3ba292f5ded7094ba41b53166a29ca7ee08a910658f4498c1627829f8b0f1d"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal005.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c20f3998b3524fa040592b7a8d5ab9c457fe4d766c35961d1c32707cfb26824b"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal006.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "10aa00a49f4ad64592c41653506d7f67c8a00790035874df6392dc1208f0a5c4"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal007.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8aacadab36fe58f69440e316d3606d28254344d79723cc66aa3f22fdd0676068"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal008.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7c51228b8b75aa1bb4b9423a3b43ad293d5ab62fee74dbaa7dd0091c40abfcf9"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal009.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7c66daada4cc0d5c38332fb904c4229ad27e16f2cb7d11d981f609027994f94a"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal010.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "35a050654b5ddd2953776341fc65aa17773a58265c3ced4446c766ac1189bef6"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal011.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9e62fd620f63455abd077a50bd093c74bebc120765989c519ab26bef148a4490"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal012.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "f314dfb8ad9a4e4fbe46561a3e12e7997f12343c07f5a79de94b4208b47b7b42"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal013.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d93fd1a6fb4b9402bf787d70bd108c8484c54938547eb71080895d08758fb3be"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal014.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a75488bb1900f006d6a6a6e023b6f5914f5d9f539ada0d68916afc83a86aca3d"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal015.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1771c39f13ea3fc75b942f95845ac282a959b95eb79c8142e946db06e9aab7c5"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal016.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2385ce4d99e427db5ec2d94d312d03d066144487f02bb39d972e927b08551c44"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal017.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ab8d2b53d17e26f58971009989deb1750093981ec996fcee84eeb4ef10d88ecf"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal018.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7d3e54e28081c30db8f6df1fc4ebcc546786438b996d58d71840676b99971c1c"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal019.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "add34366798cc2ab3851321d68794f835e83fc643168ec047da5b649e0447b42"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal020.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "af43b29e847c6b31a88758c34b57d4f41c3700848096a0bd69ef9faa16ae45e2"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal021.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1a4411d994632d3a96e3f4fc487aa085484949851b56208d5fcdf3fb1b6c1815"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal022.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d87d7c583fc6c0b65886c0e13c7880dfc2f290cedeaf5c5b9eee078f7f2a599a"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal023.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6ed55049cf6bff2175bf503079b285161d8033c9ba4d3791f713c94b6086ce6b"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal024.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "940da2ac0d97ccb29eee42cb562bc98fdbfd393ae088b3a724161579b1418efa"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal025.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0c096fce1d3be706d2d975b7b5d0c1efedb67943ed8bce28a4177e5b543291ba"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal026.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1ce1925ce8f8054653f22a5895c447d618538c4f503786e94815789c245360ad"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal027.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "82daa0e27dd6bbfeca69f63cde72ccb738c04eadce69025ba811258e2257d833"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal028.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c74572d80f2bd67b34e3345eeef2a001a4ab183edcbc3087fdb19ba04a6d7e15"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal029.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4933c61294b8557e621bb617c7f1202dd6a556b24d1b569a48a0ccb0dabe1bf6"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal030.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6881119d3539201e7ec1de200436e9c26ff68c9e595ca8788dd6544aa869e999"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal031.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7d247b1dd5af4761efeb577e8679713300edcaa962b9bc3e5b46234c99c89e0e"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal032.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "958949fc13bf62e4b4309de2fd316483e19479dd53e5e7a9cb5b1fc234651017"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal033.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "37daef02af793c416faa0a5a4d5283c528105b719391072fd9158a65ad9cecb8"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal034.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "29a245ca5c10e8eddb6c9a590118f25947f63c863ad61d7d198ff52dcda16909"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal035.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7ac3d072aea6259608dab907e2b771f6ec50c8a13566599965bf77c7b46a27a0"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal036.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "17bfe8d91313157f3abde1f8b0a02eac7b5601ca68fb7e75148a4289c20d2bed"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal037.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7032615c5e646e5cef06bbe649f0c8021ee35449dd6a1e5574f324ee609266cb"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal038.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "14a7b594decf9f1efcf56115b2208ef99590eba8a3e532110f69d6dad4f53aca"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal039.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "31aac714442ca17190689b8f8f142e9bb5e4c918fc5d050802d6eb0c6f9eb535"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal040.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9d6b1421b85aa31c9a779479fa4ca528c7aa0a0b535f6f1aab4bf865896a96ec"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal041.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "dce5411e95a81b0a2d62d2b9582d338072e2617d0838ca257ba683722e4538e0"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal042.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "cd8c431374e0ee998c34b91c21a59c1c8c88b10e5a5ff7d7d534846de281e1ee"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal043.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "52b3a12566107b879416502224ec1c3daaf692f223b69a8872ea04ed855fc5ea"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal044.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "69f8153a7797c4a36008d039866041f206b009ac54cb3758a20550aa01e837d4"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal045.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "07bbd2d92e1a7b06055ab3d54c9bf3bffbacadd8c3bc675437ae24badb97b52a"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal046.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "64079fa1f4d6d5d5879b33d87a70a39a9ac52bb5ca7401bd4bbc6ebb13ae0bf4"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal047.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9e7911a86a065be0fd690b31dbf03a69907aa7028228d6703193ce3aed915337"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal048.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8af0af0a96eb5b29e97ea016f7386edd9d7616938a07ca24702beebf84b5263c"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal049.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "62b5e5ab60bf3813acc567a8efd437a05d2e8bfe2ba09bbb28bb7a2b0c6a76a5"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal050.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "634af5d3540c274483946d91f96ea18c45333f46ec53cf8eed96f02776d35b23"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal051.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9fecc154ea68211008755e596eeca6fb371bb07e11533ad16dd0dc2c4829d606"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal052.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "079a448697e50629902b7caec05f6234946a179d39e7cb095a992dfc5b4367c6"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal053.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "694577f380217925bfb4ee3a2bbac0ddf757b95e04694536a69def9b9129376e"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal054.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5bb01b049125e078d77c2703afb45cba41f83f0331a9cb6e024e87b05d111930"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal055.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e79e3001538220222c69492a61d34eac729620408718f2f88ffb5168d9670788"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal056.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e9d207ef2dbdcaf79394489ee69efd964fcac310b05f24d8621ae633a76b693a"
+    },
+    {
+      "path": "res://assets/tiles/metal/elementMetal057.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fefebaa10de68f5ca2df24b9ba7243b3ff24adbbf072068986808ba209f7d980"
+    },
+    {
+      "path": "res://assets/props/bush.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "85f2e0f4d776287943fee0b1f7cd6b38cb92cd3351a54713f119acd39bff3e75"
+    },
+    {
+      "path": "res://assets/props/cactus.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2b77a0add84785b02e045e3061b12e830372b6bb3ee27ab88aa3fcc726309fb5"
+    },
+    {
+      "path": "res://assets/props/coinBronze.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b62a7762ae04c35483016a1f87c32b1364fa0406a0036dad94ce7a5cb570290b"
+    },
+    {
+      "path": "res://assets/props/coinDiamond.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "45545bbe7546060b2b60eca47c3b8ca8d0a9f91b4727493ba761edb81074e9d2"
+    },
+    {
+      "path": "res://assets/props/coinGold.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8d114d67a296df8ac51155ecbf0cc66b793a5c7af6f73e4a9e026b42de96bea8"
+    },
+    {
+      "path": "res://assets/props/coinSilver.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "90f4c0c413cc1295b68d66e343a2778892581ee6937b4ccd6e23cd6c137f203a"
+    },
+    {
+      "path": "res://assets/props/dirt.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9e69e52df51279543d2c808b02593d3cf9f620d3d203ed50d0c8f9575ec3d2b5"
+    },
+    {
+      "path": "res://assets/props/flagBlue.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8f6eb45e800215b628020eb40b385085f54b5609d36306c3bc854175c58a881b"
+    },
+    {
+      "path": "res://assets/props/flagGreen.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "060c95fa8b4fb8fd7c6aed0e35cf2ec57575fe1bfa8cd7844515c303280299aa"
+    },
+    {
+      "path": "res://assets/props/flagRed.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "745cc13019e8a361a1832d41855d3365b92981624c11fc76bc7e57bb5be34e57"
+    },
+    {
+      "path": "res://assets/props/flagYellow.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7074bd40db96b30810225475f8a7de66622903896e115684ee12328bf60b9d15"
+    },
+    {
+      "path": "res://assets/props/frozenBush.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b4b727ca7eadfd2f9a21b4038018026233e4cf90c4ecc3b4a5699eda1f6a67f1"
+    },
+    {
+      "path": "res://assets/props/grass.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2b806c9d1c9758afacaa21bc32c127f5ab700bb022cec7061b4ada6bee9da578"
+    },
+    {
+      "path": "res://assets/props/rock.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c49d4e131382df198226e9aa75c397f5d7e908ced5a75cca46420a47bb0dccb1"
+    },
+    {
+      "path": "res://assets/props/sand.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "96add10db8f4e070d4d3cda7e7ed39b8133a9643c362fc5873dd213e2939dde0"
+    },
+    {
+      "path": "res://assets/props/snow.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1dcbf77b74ffe506182e521dbcb4e1d160349d271ed1b160d46f0166696497f2"
+    },
+    {
+      "path": "res://assets/props/starBronze.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "050ac6014947da41336d789317e2751255ef21a62c7bd8b8608d16cfd281d0b6"
+    },
+    {
+      "path": "res://assets/props/starDiamond.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1ab5fa71d3bc5c5d9101a3762cf727c02d7ce9c1afdb040a2b92cfab4c2ca067"
+    },
+    {
+      "path": "res://assets/props/starGold.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "073c1f27d7215f8e0c03d15f06b93fbf84231dfdfec21947aa89b9101ffe7139"
+    },
+    {
+      "path": "res://assets/props/starSilver.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4194439e6e32392d2895044d2fe246271ea8de1e6ddc195e2a00a6f6bdf59153"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone000.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "48209da686439e99b36b17552b84eb443529ec9d871915e57d896476676d8cdb"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone001.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "61b5b4efd353fda8eb8f985a0b5470b59c95afe78bf5bc789ec9094e5fad976c"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone002.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0a7c68e5b5dada8e94877a8e01860bc209379b9d440dc9eb53f07a7917b3ce27"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone003.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "736ae22b2dd2a9d5e76c775a91c73b56b5dbbfded44e48c3245e5085a4b15e1d"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone004.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "02657e1ec6eff134a7e49ffd2c04ef105b1652d15a4f2fd27f4795e949c7cf8d"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone005.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b54a005967026e859a46315ff0d9115a8082ecf21d3f919758e9753fdd36d1da"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone006.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a980fc66a061ffab2d3e258d1c5069d5fab85f616515907bfcfbfc4b2dd9a88a"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone007.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "98897afcb65e33a3ba07ab272a84befb529a5cc6128b4759f9bd1996ab6c6e67"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone008.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "357311f4a04fa626214a72c6ef5f6a1b2858a3d6f244a8e75d9b123830742ce4"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone009.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c6ee561c5bd9ece65844ae421b3602a761f4e461247b13505b0617b3f44732e7"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone010.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "488ee0a31b659957688b4b6517eb81631b9f60aa5dafb714e7634550c4c4fcab"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone011.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c635d3f15365245931d3183ae0561c69972fc1398928fb90603f7cae71b80b8a"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone012.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fc7d59b3aabfdd3772980a2bdf4b164ced0f1543fc55a3d652172a29018f28c0"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone013.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1ff82d48d0667fd6b34b56b67740a5b5ed8e4032d0c374adaa842e8fc1c923b4"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone014.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b1e983b35e21853ee11147b4666716c39a2376a98c9d8f919ab8000ad9a26164"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone015.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "56d4dbe4ad3fe84ccf4b7d9122f0000a16f1a955e1b140a25a05f2efffb51658"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone016.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "3b40293b94a5dee9a76e40ebc001e9b5708afaba1aa82c533403e062852b6bbb"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone017.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6f186c6961d5e20941da993b26102abb53cceeb81e295f5e1ee634c87f359466"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone018.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4e990f488fa6fdc3184f85c1399f6a00fbfee0bbb44406c114e3e62f660f593b"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone019.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "efe155cc4eb276f6202dc971e08d4d47e4f270333472fd5c370402359cf69fb4"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone020.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "43f503efd8f617067b2dca238b15cd3c69cb657065de40429033540b3297478d"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone021.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d683f7cb7517936ca0a026d686e354b5bbc93268a59f8867ee9367c3a5d1e58b"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone022.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "de96185a02dc04a7b9bc58ba7ba61e70d5f27924edaf880123f615c11c04fb8b"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone023.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "396b55545b8fbe4863a87bdfda59971af10288dfbc4fe2e6b2b9c666457c41d2"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone024.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d2130b4bb264c648467a17cc6527702c96631fee69686726de4970a6aff261ea"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone025.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d760e8d49b11e7edbfeb11d1eb8a4f570def59ff131064bc67704b7094d0565d"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone026.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "52aca38f28bc6a16db7b9d56e8980698ffae5379a7ccac21da0117b382fe2d18"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone027.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c0f6295a4d95b06a29ef03da240eb6d4004c54b957a4a99ccf75f29709ad4bf8"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone028.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "90c00600e48766564e6c203a127c405b32688b5b9820922f1301d875da0d5232"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone029.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9b51f9c20955e93e447f5da5f3cabd2bef6caea8b65c36238548c118f30b0695"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone030.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "cdb12cdf243011d2dcc532e145432f22b1504244fc45f5ab0f408d5c8cfb8809"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone031.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "27532de72a729f4f89e26326cee855bd65f505d849a6e2c7821e5de12762f66d"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone032.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ef0cefd14bad7fa15273eb30de7d537bb852727428e6fa1103b27e76a08ef31c"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone033.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e1283fd29f7a985f7ae8cd13b9ac58732b04d860ec934dc11a09d6ade17ed1eb"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone034.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e36a37cda5341615460bf855e6859e5422f7f6bc0725458e3325c827c712cb39"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone035.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "efb8e5b2e862ea90c896cc549a1ac982e0624d12b44ce3f0461d2867820b3924"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone036.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7e5660541441d1d24c1dd8adb705a9e4a9ac63106d5a4f060aff958810ef562b"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone037.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d79226ef1d7f989b1865df47f5dec1bed13bb8f55138cfdf65e58526e7a68e70"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone038.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "68f3333615c06da939e6948838ceebd6e13c59e0b8948c25f072b69380834a4b"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone039.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "cec074efbce93af7b93439fc50304b9de3083fab2bc54d6c418e5ef352f9dc69"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone040.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e540cd6efdf90ec5635b758cb2d4d7d7873628b77bf5fcad2a9d20c03f3690b4"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone041.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "09ee35e59baf8bcd6dd7d18957480232ca958a83612998314e0858c22647dbd1"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone042.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0be9c925c93994d4d5ebd18752d10f891a97e4696f19d0e0dc2e6029ba6c285c"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone043.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "43b498ed6a20cbed8187d56f6c14e542cf6f6b96976f5e191f3723b4e5690040"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone044.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a5edffcf684896196b61af6496dc0a6ca3baf9b84b811c48a033afd3a9625fc4"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone045.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "062bb48a44710be376f923b1547b3773a7e398d875814d4b311a7b213cd32628"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone046.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b77ae4eb205e2c7b857ce3c42f0b02cec985bcfc9a4ac95d96751eda8e006023"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone047.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d014648de9efc7b026a1ada0a2b8e29e5afb939f4df3ee88582d518adc362a38"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone048.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9511c03aa1574eaa3f6a19bb4361ed2f3cc46975add15c9af3979b0df2b24b39"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone049.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e4ff143d5c1185876b51d34993d2664569f874b07436ce312d75e735060c6186"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone050.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "33a37daee3c341a937d810644268ce010741bda88310f3fc83b1483f12fb4912"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone051.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a45fbcf1029ee653cb48c5640d7f4dec4d9abb5dd1c99b24a0dcaf0be45b7e94"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone052.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "98c2416355334875a3cc4d6f3578ef44a182d3f8e01e4e12513edf0a993b1bd0"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone053.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "3c09fc6bd9e060a3df70e72d0e6e7bb85c1e3a563be737e9c6c1014602749296"
+    },
+    {
+      "path": "res://assets/tiles/stone/elementStone054.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "f16ad84fcdeddd3ff535b67d9e7eb8e10222117ce2024c7ed6af2a4af4a60679"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood000.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1c141b0bbeb6a59c3b1b46ff3601261fb14fdb93bbdabaec0e977e9829ee16d6"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood001.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d35b3c0fb6c4ad2c24906f2cf86d014433868650ea7461969381e738a2beb1df"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood002.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4e8216a1e978256bf2442c48a5882c1320b0590d053f456a6f5f7d119d7080c6"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood003.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "e8fa51b9a03ead62a5ebe33ac12856ab2a633ad05cd243d5f27111def73f5432"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood004.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "995d629387bcb59cc85b23788ee3b8baa565b0e12725e5992acf4d3e5f12b732"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood005.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "41fbfe55e22b00108f0e1157d81e2090c4f93e3f445c0f05958d8ef052efc48f"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood006.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "90607b216737307aad96b09860939b54475e4500483c1e232e3f447995b5e2e1"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood007.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "381205ab3f9ede24438e0464201332b3e4a0040b72ca684cf2b4736ec780d8ca"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood008.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "1b15fce025dedb4b9ada269396cf370cc5f6c3d70e8d38d83f1c93fa83d75c5c"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood009.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "85e1d21501efa0e9cc838fa5421b7da7f9850d71792e48ad541f1ce53b67aac5"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood010.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "9b3c89de2611caf7ddc604a2c8a4b36f8e49b582b191f88ffc98a32bb0ea98cb"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood011.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7cd9491a13602cfd47eda05295f5bcaa0872c2527e2c163c02d437557a080229"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood012.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8b5c2ec0e84a149a4c7ee411796e5f2f58efe22273d1154378bd27b123e6e435"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood013.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "37a54ace262f818c8984c2703d69baa8b2055e5be3fbb338b447ef314b9ff974"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood014.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "3f5eca0cc5afdcac9417525a3d7fe880bcf16de9f01b2135387f48b316235ad1"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood015.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c714ff257ea2ffe42f135bb0dcc10d3c39a1791cf085089a13ccc6e9c6743828"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood016.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fbacb257ae1b20884b69154d905cb1017e5f1cfd3dea527347d94b068fd8708a"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood017.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c7a6c12baa8ac2f9fcdb474bf49a796219b1094c3afb5fbc85eae4d9c930f17b"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood018.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "d86d383635acb1cc424cfe2748f29fc6f5ea85e92a77ae08e0697537ab38588d"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood019.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "aee6bf5575e59b0c420d4816531aa8b652eafc6028619c9d55cff39d7833c5df"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood020.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "083d3ad0b00517f523453ff8cdba7ac72406a039af5605721a7f06406b98ec5a"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood021.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8ab4bde32bcffa7178761349595307bd12e363f3405e5a47ced9a95eaa178b64"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood022.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c4d89a47fa237fc7b9ace4eaa15123a8f7cd98768fff79556a1a58fa2589eef5"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood023.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0ace6e30244adbc71b5aa26392252a673f8694b4f91ced90fbdc6a4bfbcff8ab"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood024.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "595d30faaf6d789f0c7cc8e09e67e0456c60381a7b3081f08ad18dd5ab7d8451"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood025.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c3065eed45ac61beba803e48d6e2a988fa688710c4a9af771f44418906db4ada"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood026.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "c5806bf80541dd73baadb665a403e2883269531e911be302d5ad69baa997300d"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood027.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "0a996d7cb30a5e3bdab5cec9ea5eb7821a16fe3cbfb7f8c4fad6b6cbf583f463"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood028.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7c6142470d36312dfcf11319b07d566df38353482eb343b0069b08f9cda2b61d"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood029.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "cc082709a5d0f8eed860276709fea0dc4e23c53733adc4eb806406657a9b2074"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood030.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "b734c7b143cd36596aa0da86a45768531a874928b3a0527b8eb7bc46f70a1a63"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood031.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ec2ec796a4e3390b9705389baba1a98b4a0c56567cc04de77aff61a2d4d977d5"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood032.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "aca230ef777e70a83759aa44cdf7b32244448b94ec9bc454c69dd01107986c83"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood033.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "497251ff4a4a2488f7b0afb04c1f2efb03e5d0e7ce405e68ce314ef0a0fdc5b0"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood034.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "3e92faa48b83c3631fd953c14e0969b7abe2736d48de4f1677b8c5be0525008a"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood035.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "a3a55a692562c295ae5c4d5774de41469f57c1af9796f5085e1c32dcb4ef3401"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood036.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "11b54a20db56bc601b1f169f769655f990e2011a1ee03d4cd682f918fbaf558e"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood037.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "514612ba8637de315da17806e05365d50e1e8a586b29e8eb77eddc0f650d9afe"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood038.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5d3446a615d0db5d6b4e4ebf6952eef3e74f7f3becef7826fbc3468758c36d8f"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood039.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "dc40094ff9dba2808ec03d8c4159732b40511725a3f22d782a2a718c4ae13618"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood040.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "2c3afc6711aeda0fe7c0e0999e56671d9e2088d2e78f445c4ec2fa5920ffc73e"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood041.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5724f954b5d26e57013ca9615b4692431dd3e83da585b4ec81f0c1a711428441"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood042.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ba0adf6037192ed00aae4188ef2b41a664656e1389d99a460a849b1a4be95d77"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood043.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "5b330c0b324a4344b826084f87d2181e69b361de3158e0be48a8bc0e20031ce2"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood044.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "da065ae750b2ffc3ef1a8b6dd687a706bba4fbe23e5e052a35cce3c4161a2954"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood045.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "639852642a54c9141c5aae37a03e4bb7cba9d089757e2c909e492d30ffbdf868"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood046.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "ac664bcf8cf2389f98f7a46c65cf8ac065ca1ce6ecdbb0c538e4bfc9216ba374"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood047.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "4d991779f6d2177bdaec82b335b0665e032a7ed0ef9e99b9d1b9c760afa9c472"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood048.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6dffae86f8c382f07fdb382e94fd5f943921486c92789c2c6c5ee6102f6bd83c"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood049.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8c00edc2017adca2abc29b0a9986a2bdd884c2ff09e6dd75e5492453be21d2a3"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood050.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "61d48ea65eebba5b03bfb648392ad5d6e06a282e5fa580a9b2f44938038dee5f"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood051.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "39399adef33bf38e23fb32c0cd3b94958a308cd76019638477db38e24cd6ebe0"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood052.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "6cf32a7f8c6a908b7790ff77ca157f68747b838e2bbf7559b66742db3eff6f37"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood053.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "8da3490a0fac11fab05d1bce5dcf8d0fd4ef1f3575eb9108e40cbd05cea4adcb"
+    },
+    {
+      "path": "res://assets/tiles/wood/elementWood054.png",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "fe980cf940afd5ce4ac62a7427a8776747e5a724b92d0be46e180a6985decab7"
+    },
+    {
+      "path": "res://assets/licenses/kenney_physics.txt",
+      "source": "https://kenney.nl/assets/physics-assets",
+      "license": "CC0-1.0",
+      "sha256": "7c07e6a0f885258c4b1f0ececca6f5f34764e01cf1571b810866d703508148ae"
+    },
+    {
+      "path": "res://assets/audio/ui/back_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "07db973f79f6ae0f2edc34561e7592e24d0577455919fb602cb8ecc0da991dcf"
+    },
+    {
+      "path": "res://assets/audio/ui/back_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "61581c58194e3f19f531072edabbc344204c7e0a2887b8ededce4357bcf09195"
+    },
+    {
+      "path": "res://assets/audio/ui/back_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "ff5e87de1230b1a5f1fa83e5a4ba9d7eb1c07154267ac34b510a17d4caa03cef"
+    },
+    {
+      "path": "res://assets/audio/ui/back_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "c22e3c49f42c2a5ba6748e91283efe124f32822469c1258c3e5d7b3d7ab9361c"
+    },
+    {
+      "path": "res://assets/audio/ui/bong_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "d21d0f0b782445db579d11e2506b24cd1ac9d664ee33aeaf807761aa7b6fd710"
+    },
+    {
+      "path": "res://assets/audio/ui/click_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "ccfb7fa0cccdd9faec0eb16033c732b1e308d139d80f799161495d58f7adcdb9"
+    },
+    {
+      "path": "res://assets/audio/ui/click_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c"
+    },
+    {
+      "path": "res://assets/audio/ui/click_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292"
+    },
+    {
+      "path": "res://assets/audio/ui/click_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "09e2c1b643b71b9aff9932b4e02d78db116446b9a14b00a5b2a9b28d2668fd8e"
+    },
+    {
+      "path": "res://assets/audio/ui/click_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "a3ee7ebb036bc3cdc218ae52bb27548c4f49bcf07505274f8b61b1af8236acc2"
+    },
+    {
+      "path": "res://assets/audio/ui/close_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "44af8249b933e0fd35ec957a638bb1a0b01f85b53fbe9674bf77bd3ca3168ef4"
+    },
+    {
+      "path": "res://assets/audio/ui/close_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "bc4279d2bb2bf86592473eab6a8eab55e51b54a8619315000dbd780a83b102d8"
+    },
+    {
+      "path": "res://assets/audio/ui/close_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "39a1a7f3bc001766c1881841e9903c6b16f5a10b5666e0791d7f6444677d8b05"
+    },
+    {
+      "path": "res://assets/audio/ui/close_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "41b41e01ac75f4bc5a9c8dc3b0de744fa7f877757463692783c12a8ae4bfae6b"
+    },
+    {
+      "path": "res://assets/audio/ui/confirmation_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a"
+    },
+    {
+      "path": "res://assets/audio/ui/confirmation_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "33b17a9a9a2397c62b285c52c33a907fdffb476909c99e42dde603f6a7a8b12c"
+    },
+    {
+      "path": "res://assets/audio/ui/confirmation_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "3091bf0be0497f825769ee0733ca7bdc3bcd59bd6c6e8f2ba8f93d580ff38022"
+    },
+    {
+      "path": "res://assets/audio/ui/confirmation_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "568967a3d9f8a8f6af54ea01729c4882284308f2a27d78c07ffd7ee0d6951661"
+    },
+    {
+      "path": "res://assets/audio/ui/drop_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af"
+    },
+    {
+      "path": "res://assets/audio/ui/drop_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "4ac4d1cef7e936965cbf795852ca2020300b9e2ba7daa59f2bf4f1f7bf416218"
+    },
+    {
+      "path": "res://assets/audio/ui/drop_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "43d086d50f90493a98cd2e09aa6dbf150d164f1578e1ec768d21cb185571ad87"
+    },
+    {
+      "path": "res://assets/audio/ui/drop_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "10738707f9300f9b963ceba46d5da2ed4a221faf7d39484a643c2d3bc151c5f2"
+    },
+    {
+      "path": "res://assets/audio/ui/error_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "46e67425d16339772e8d328fb36a49426c9467418686e11beeb71ff84b0f6433"
+    },
+    {
+      "path": "res://assets/audio/ui/error_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "76810ec365f41078fd0507101da5bb7b8730fe011dde43908329fdabd8575e79"
+    },
+    {
+      "path": "res://assets/audio/ui/error_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "885b28175c7b511118bcffab95675b48bbac9005cf6514656ebdad979276b3ab"
+    },
+    {
+      "path": "res://assets/audio/ui/error_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "0b574cea597d96507e782ae9764f88482ce49f46e931e57054bf7150047f2d69"
+    },
+    {
+      "path": "res://assets/audio/ui/error_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "3f75b11df5b06d68d2c25fbf0e9c9d9e7dd9250562a4007ee34856b8a309a2ae"
+    },
+    {
+      "path": "res://assets/audio/ui/error_006.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "a97513d7fd2b12b1210c423be943b4c1ab0e899b11db95855e9b74836e646ae0"
+    },
+    {
+      "path": "res://assets/audio/ui/error_007.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "f1ee4c1ac8bfe1a82eacb54b26f49e8974bab93bcf10c01800bc10dbf730f559"
+    },
+    {
+      "path": "res://assets/audio/ui/error_008.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "eba17ecb2a426bfd4a8a6acff5f8a86202b6424a77af0fd842e37809a1ab6d81"
+    },
+    {
+      "path": "res://assets/audio/ui/glass_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "183eebee20eb0a532b0b85104d139cbf2673eb66d95c3cc733ac9ea98362e7e8"
+    },
+    {
+      "path": "res://assets/audio/ui/glass_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "08e972c73e53c91d6d310e107e80db60edce78ae47225889a028e628a6f3da49"
+    },
+    {
+      "path": "res://assets/audio/ui/glass_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "9a6f16e3c2eff6fe5d017a4755a28306b14555728831cd00d70308e8f9689566"
+    },
+    {
+      "path": "res://assets/audio/ui/glass_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "2379b58f953e3d86982aa8cddcae763022c6258e9820171bf905ce58b4e97766"
+    },
+    {
+      "path": "res://assets/audio/ui/glass_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "1f6c88008d0d9fe449197512811785e1d4638daf408a96a4a02756530e019172"
+    },
+    {
+      "path": "res://assets/audio/ui/glass_006.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "840500be48078f1210f1fd7a9ac4e5665ed9b6f4a2b8dce91a237152a65e94cc"
+    },
+    {
+      "path": "res://assets/audio/ui/glitch_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "da78c642bbd95da2c364ed0e991ebbfc5a4c0d281165d932b5819e0dd31a39d2"
+    },
+    {
+      "path": "res://assets/audio/ui/glitch_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "1da06a2e63ce131f5e0316ca27c75fc0d672db7a8f9b986c70693f2bd992eabc"
+    },
+    {
+      "path": "res://assets/audio/ui/glitch_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "d55e0c64aee9f1ab2ba9523d0e256ca76639c3ec2f230405e2ff25aff36020b3"
+    },
+    {
+      "path": "res://assets/audio/ui/glitch_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "d0f4db4d12f88592bc328bd621d356d099eaa2dda37bab37a6cf17891c5026d1"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "fd3e75e1de2f2fda90aceeacaeb0427ac8bddd3b07a6ce2a8f9ba923df3771f9"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "cc51162cb4506158b953b121bf479aad070056533ade5c5cd2f980183127ceb4"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "df16f25d45189f5d44d6a482ab20d5067350ca8525a9affa1f8ce599e31a20a5"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "59c7a24b204be24d2a44a86d1e4d18c2cf51fa0446967a14b2590e8fb3afaf34"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "0ee06fc3ee494723fc95b2224f9dc0af857f2903e7f94d5d33d8e67f454b3cf7"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_006.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "f050b3bb77cb0b901bc8df43d2cc1872c353aebae10b4030cf8ae681726ad343"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_007.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "3400931f3f3a1e9cf253efef9069bcdf053edd2234e4ee9bf88977c389943484"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_008.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "57c074e600e193a303ce781c04c0ccc191c6030f9f106594fd94a65e55435c17"
+    },
+    {
+      "path": "res://assets/audio/ui/maximize_009.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "b4d56386258b3cc1c8f6e5a22465f8cd65de3d4309e022664050f43151e466cd"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "8481912bc7fa5828924a00ef15b6cd613b994956e0817bd3122065c9b2896d2d"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "670e47846dc003fe29d39c8dfebb8635bfcacae3c0916392c0e8bff659493ad6"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "400e1041499de85ec8b5529a35ff36787288175c4696cf2018ecff24a3a3fd29"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "fcfe6fbb03a728e90b907f34d2ec7bf3ea1857397c3e47ee01990c1be059e4f6"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "4e6792a98c75d3ff187c0c55561c38c569e02c64757ebebb98831cfe84e3e172"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_006.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "39d7c47855b9642f43548b7b132c20e20a1490c7eb13d10008c32fcb24da19f8"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_007.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "e951505044de0d5d87b72ce7f312ac3fbbdde025ec8c10db70f9d2651a2c8947"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_008.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "bc14c17875436dcaaf809c25db5e61454dbc35612880f329ff37a95ef9b6a865"
+    },
+    {
+      "path": "res://assets/audio/ui/minimize_009.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "885c20fc8b5b52226288794842a403821cd16e9800ec1d76be7a2f1655542eb8"
+    },
+    {
+      "path": "res://assets/audio/ui/open_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "a27c6bb0df7da1e6af5dd5937593c98bc58b6e513f42fe6a3254cd6a6949c648"
+    },
+    {
+      "path": "res://assets/audio/ui/open_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "24ff224fe2c09c6aed1b41249825382dc74cf324b887ff279d8494912ce2beee"
+    },
+    {
+      "path": "res://assets/audio/ui/open_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "bcdca6b5c9c33aa15ca3fb18a1fa8d98a01b528b85be08c5a610e57c75fc022d"
+    },
+    {
+      "path": "res://assets/audio/ui/open_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "4e02b8287bc4d9e7bf7a889cb9e48613c8eb22a310dfb0bf29c2bfd0a1e4bea5"
+    },
+    {
+      "path": "res://assets/audio/ui/pluck_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "be97ec4893a02d6eccfb678daa76c83e34cb2583b834ec2593d2641def739fa4"
+    },
+    {
+      "path": "res://assets/audio/ui/pluck_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "c977fe249ff42d1c93a552b33abc13a8399df3879fa510475426e5c4bbac1da9"
+    },
+    {
+      "path": "res://assets/audio/ui/question_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "abb8f9e4eb2071491b0b15f84ee302386b1847609310c1b000ae174639a6cc5a"
+    },
+    {
+      "path": "res://assets/audio/ui/question_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "46056f10c70dda860e93bd27b66f4d33c0b7154eff28def06471b50028efa5b3"
+    },
+    {
+      "path": "res://assets/audio/ui/question_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "00bafc564e29c12e99da584864a750260e7110378251d63d3aa5b3d727836efe"
+    },
+    {
+      "path": "res://assets/audio/ui/question_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "585ecb58b529dc49b5c5ce5ba93427bf73b7052bae55e49c43ba8f169c93ac99"
+    },
+    {
+      "path": "res://assets/audio/ui/scratch_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "5c294d2e1a6b6d07ee2d75b17105a55ad3527e5482dd60652dc49c2ea4c70096"
+    },
+    {
+      "path": "res://assets/audio/ui/scratch_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "2b07edafc1f3f49c4813f2b0ae9481c566c1f9962a22d5f5b79da7111e058e56"
+    },
+    {
+      "path": "res://assets/audio/ui/scratch_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "2d80371b55ebe2e8b916b84093a8ae7717d09a80c6b617079ade5bd0dacba7b7"
+    },
+    {
+      "path": "res://assets/audio/ui/scratch_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "26009c67ef90ee7a5a2bc458ef9e7f5a9da83da9397a830cff9e4a1813914687"
+    },
+    {
+      "path": "res://assets/audio/ui/scratch_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "65742c15dca9853611e1c9e83bd04ac0d693f79896715cafa90bad39745d7a62"
+    },
+    {
+      "path": "res://assets/audio/ui/scroll_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "320c6aafb2c7a503eae508dc443b72d7f7c0a317bfd16813157ed400cd04cf16"
+    },
+    {
+      "path": "res://assets/audio/ui/scroll_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "6fbcda22bc45349c66f1ba4b56d6c211b12264e83667de4b9af1e4ffcef74be5"
+    },
+    {
+      "path": "res://assets/audio/ui/scroll_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "c2fecaa6e37c73d7141d0bd303d1c2231428d97c19ce83d50236a56804818643"
+    },
+    {
+      "path": "res://assets/audio/ui/scroll_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "431398a3c12ba3aa30ead97f3e2f9b05eb00978facf04b31bda138ab77a2f54c"
+    },
+    {
+      "path": "res://assets/audio/ui/scroll_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "e39d059462225efa31f758fb2e01871cc96781972b5062873a24a55c88174e02"
+    },
+    {
+      "path": "res://assets/audio/ui/select_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "aec0c31ea934a35936ae0d2ab8fac8123c93aa5647f935853a58dbaf90278b7a"
+    },
+    {
+      "path": "res://assets/audio/ui/select_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "4cc6ac5341b9b2c86fef80c347de028e9ab9f2e037586ac7d9fa59a403a1c012"
+    },
+    {
+      "path": "res://assets/audio/ui/select_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "9a612fd2f513d52a296906b41071c990f75defe56be3bee60d2d4e2423b51b8b"
+    },
+    {
+      "path": "res://assets/audio/ui/select_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "eb6cb435f3f2ab14f85f46a2bdd9073ec511d0f1f8d8c890c6636045703a5fd4"
+    },
+    {
+      "path": "res://assets/audio/ui/select_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "ad09146e4ea33b931b2f5dfb4051a4f1fe4a36f1a48c42c5e9269c292ae21214"
+    },
+    {
+      "path": "res://assets/audio/ui/select_006.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "b44550fa8d3276c072ce7c3c1315d949f7a28a95bc22b3618ad4eea62eac8abe"
+    },
+    {
+      "path": "res://assets/audio/ui/select_007.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "cd4390dd2b24f09016a5fa1be63334fa0f1859811f4cf29c02e8e2750f6a2cd0"
+    },
+    {
+      "path": "res://assets/audio/ui/select_008.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "f703b6b1c62dae1c246a46d5c2442802588f68be2df4d17e0d65cf7e0dbfc826"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "3b74efad87f1e69dbd1d05c5ad952ab90859b5a3d11da6ec5bd79b4f03b42afa"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "6fc395be2ad1f99ce318a5d28f98fb76dbeb676d83a0b28239d8c1fb90736180"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "ca12dd32103f401481d5aff56d5e9831174e99bb577139c09b07d046eb8b837e"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "541c19cc1ab712a9efc5765df602e7d0da09d9cafdd297ce1e19b092289fd62f"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_005.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "e94dfab6fd6558068ab3ea97e22e4b4f16b83ee440e6abf33ec4c4e9fbe8a70e"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_006.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "2676ddc4e341ee557b4d1dc8767ef8655540d66fb3ded6a1614080dbc4dc6f18"
+    },
+    {
+      "path": "res://assets/audio/ui/switch_007.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "eeaf60c2abc7e1b715e2b032401bcbf6b3753b77f96b238f861a034a75515967"
+    },
+    {
+      "path": "res://assets/audio/ui/tick_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "9d057b918024c787bbe6c00beed13a7ef72a3fa0c259add3cef36582792f4230"
+    },
+    {
+      "path": "res://assets/audio/ui/tick_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "869442f54214be902ec7437f79e400dc91c1bfd90d18a6dd2d5b7e41ffbf457b"
+    },
+    {
+      "path": "res://assets/audio/ui/tick_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "0253d5f7d8d2afbbc370eac2a4539bb844239f0c98343e516d376b137c06d27c"
+    },
+    {
+      "path": "res://assets/audio/ui/toggle_001.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "ca1d2dde5f0b286abac4f070e23edab8f30927c8a533665cdf2ac6492a415e49"
+    },
+    {
+      "path": "res://assets/audio/ui/toggle_002.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "1f564f5520cfa0764028ce245ad97599d3ece8f0ab504554c403af92ac72b900"
+    },
+    {
+      "path": "res://assets/audio/ui/toggle_003.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "7e69aba356d590826cce291bbd9dc6a85d7c53858b0e3712fcad30e1ad080b23"
+    },
+    {
+      "path": "res://assets/audio/ui/toggle_004.ogg",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "d7bf2236fc95a0fe1e3b278259392bcb062644e2d4ec5f9c96f7c09a9928262f"
+    },
+    {
+      "path": "res://assets/licenses/kenney_interface-sounds.txt",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0-1.0",
+      "sha256": "f7966c773bbed0eca6a9c75081c44a178b38eae112724dbb5fdfbd4192d118a9"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Blocks.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "bb2f9ba39f4fa7d8dbb3d3d1af05c2517b848f278bbe4f7ab53e518f2429bad5"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Future Narrow.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "572a3fc36adedf951365f77fa37011115363c7e8a537a308e563abdb299d7477"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Future.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "bd36e536cc26672bdba652547494a4877f2a446329bb7141840d9cd73bceffc2"
+    },
+    {
+      "path": "res://assets/fonts/Kenney High Square.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "2344a870ec273d85bcf5955e992c774f87b9e2a6dd577713bfdf068c840d0667"
+    },
+    {
+      "path": "res://assets/fonts/Kenney High.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "b77d7d61fd2b149da9937bb3680b6bd4c273e4f9ae31e7acd7010f2323fc3c17"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Mini Square.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "ea0904c42d20c718ca790fb58c51af6f3c739f53e277190be4d7f6786dc5a70c"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Mini.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "5432343406838b5d14bbefc1d3c0b8940696bb811be93fa04d67761090d006a3"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Pixel Square.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "8170aa2fc3e6a0d1dd0bccccede3af7a75a3c06cf96fed1796ea7d17e5b19d56"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Pixel.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "174093d8b71aa808d7ffff70529c9087274515493add48134528c9136f621e92"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Rocket Square.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "fc1c727ba71c7bd19fc54023b700d08e9651bc7b2ed119963a09d9782daac45a"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Rocket.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "d43c418d56db479e879f549b15a34910a28e6c8d0fc1a5273e714c8d7e584dc2"
+    },
+    {
+      "path": "res://assets/fonts/Kenney Mini Square Mono.ttf",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "2b56b47d5d4525f6e2665ec137b5bd29ced7105584147d11942b3c07110a1545"
+    },
+    {
+      "path": "res://assets/licenses/kenney_kenney-fonts.txt",
+      "source": "https://kenney.nl/assets/kenney-fonts",
+      "license": "CC0-1.0",
+      "sha256": "98402691e89c968502be5d2392c0de86bc787dd49f961fbb799e22c3bbb434e2"
+    },
+    {
+      "path": "res://assets/particles/cloud2.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "cdb2c2e1675a6a044a9badb0641b9f26245951425aa35af962f755954c2d7b5a"
+    },
+    {
+      "path": "res://assets/particles/cloud4.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "cfe0057ba8c9e8c90dc71883de1200bcb6e6c026b5883dc0ac6431a0ac83eece"
+    },
+    {
+      "path": "res://assets/particles/explosion/regularExplosion03.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "fbaa91899fd114db4205f89f847af91c76b58e11d3c737eb8595f135249e5b4a"
+    },
+    {
+      "path": "res://assets/particles/explosion/regularExplosion04.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "cf7fcb6a6fc03d441f4f92ac040fd1275935f5f0d70bb068978c5fd565ce9db9"
+    },
+    {
+      "path": "res://assets/particles/explosion/regularExplosion05.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "a77667fae7c225957c72b815aadc47c78f68a886817e2c471d7c189c29fd11c3"
+    },
+    {
+      "path": "res://assets/particles/explosion/regularExplosion06.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "5f71069d5034bc41a09e6b9d85bd7dbcfefadb347fb8ea0fb28cce7692e098bc"
+    },
+    {
+      "path": "res://assets/particles/explosion/regularExplosion07.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "515d5f62b847262570acdb49dee8208d211f20b6bdbf5e565be355f6fa5fbf86"
+    },
+    {
+      "path": "res://assets/particles/particle.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "35897b7799d36dab7a2598f1f79c22ecec09cfd114a8fd34f562af5f1f1240f6"
+    },
+    {
+      "path": "res://assets/particles/smokeWhite4.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "ab072601b55d068511cfdb90d62dc45d6a8651f2d9932a9fa7d3697301ae8fbd"
+    },
+    {
+      "path": "res://assets/particles/smokeWhite5.png",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC0-1.0 (Kenney)",
+      "sha256": "787ba52e11f697bc90b0d01785e18717c6131dbd61fe45430fc2b4ef693bdbef"
+    },
+    {
+      "path": "res://assets/audio/music/monkeys-spinning-monkeys.ogg",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC-BY-4.0 (Kevin MacLeod)",
+      "sha256": "f6b7a0e186cfa3d888b6dd7a0ed01bfe54f42388aff3ca87778cae44dae8690a"
+    },
+    {
+      "path": "res://assets/audio/music/wholesome.ogg",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "CC-BY-4.0 (Kevin MacLeod)",
+      "sha256": "88b5486718925eb7df9ee398368266e70b44e6dc1c65ed166a3562306d8c98ec"
+    },
+    {
+      "path": "res://assets/licenses/angry_aliens_credits.md",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "Source credits",
+      "sha256": "214d255c6e5029d0441a843fdba13dddec5dc53fd0d970e1f3e00a4daa8657e2"
+    },
+    {
+      "path": "res://assets/licenses/angry_aliens_mit.txt",
+      "source": "https://github.com/crystal-bit/angry-aliens/tree/e676d009ba96cffb0eb7e6676985284d08a082cf",
+      "license": "MIT",
+      "sha256": "2fe5d4ca95acbc247cd885c4d6b375501514f57e50819db3243602d36a2a3d92"
+    },
+    {
+      "path": "res://assets/characters/birds/red.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_RED.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "29abb2a16ed508f2dec6e62a99588706bbb50218c5a8fee6f5111504c7c19201"
+    },
+    {
+      "path": "res://assets/characters/birds/blue.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_BLUE.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "8d8cebc26b9890304ab61f3fb62cf45b1c251d91cbdbfca98864019d2ed7b93e"
+    },
+    {
+      "path": "res://assets/characters/birds/yellow.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_YELLOW.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "2e399abc38df21ee24b8e739979548f57469f2afb68f12b55be16c5f9b6e8d73"
+    },
+    {
+      "path": "res://assets/characters/birds/black.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_BLACK.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "c2893878df275ebf79608c79f00cbba4b7ad95d6d417c8bfd2aa142552109964"
+    },
+    {
+      "path": "res://assets/characters/birds/white.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_WHITE.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "b8bf4ccd995c795c17f17ab2af918b295605faeab6484dbed62123f55738d115"
+    },
+    {
+      "path": "res://assets/characters/pigs/small.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_PIG_SMALL.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "d99263f1a81076482ccc3fab59487107eab64718dfef615c05ef7be71f4591c5"
+    },
+    {
+      "path": "res://assets/characters/pigs/helmet.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_PIG_HELMET.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "1d83c76bf02b7fb7bdd19cd1c9bf08a851e4b8a68c2a286d3bd4ccad23e4915f"
+    },
+    {
+      "path": "res://assets/characters/pigs/king.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_PIG_KING.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "d0e18c47bb7f88ed9c427566e20d763975aa27b4de48470c83081f4c1094c3c7"
+    },
+    {
+      "path": "res://assets/characters/pigs/old.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_PIG_OLD.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "de94bf7cfbae976c36d29d501fe62f0eb17b35b7c2ee3bbf991dae00c577547c"
+    },
+    {
+      "path": "res://assets/slingshot/body.tres",
+      "source": "res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_SLINGSHOT.png",
+      "license": "Existing team-provided preview; original rights unchanged",
+      "sha256": "2ac7585acbdd57f8e4104f560d501096a46a9ebb28b5188731c1d3d61718abde"
+    },
+    {
+      "path": "res://assets/audio/gameplay/defeat.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "89230f4310d0638b97835de0f25697b71f791044dca07b3948b9525588028026"
+    },
+    {
+      "path": "res://assets/audio/gameplay/glass_break.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "fb18ba95ca56ba0f362993234f4567bccf1efcc602ba6c527db63f2204e1989a"
+    },
+    {
+      "path": "res://assets/audio/gameplay/launch.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "c3a3b818344418547c67260600fc4cb8fddbae0d2863e27817c3ae2f1d83db63"
+    },
+    {
+      "path": "res://assets/audio/gameplay/pig_pop.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "34860bf1b7f1dc72eea977b972608924d8eefd7a3d7f4d3ccb1cb1926deda911"
+    },
+    {
+      "path": "res://assets/audio/gameplay/stone_hit.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "23ba8857652708ec2f72846822676758956187265c0dd8ff27c244ef4107bc83"
+    },
+    {
+      "path": "res://assets/audio/gameplay/stretch.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "a24f58ae6efa643855f1e6852a6f82de210d467b133d5c7d6b4949ae32c33659"
+    },
+    {
+      "path": "res://assets/audio/gameplay/victory.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "2e94af22fe797738b78e56343b176d6dad06cc64d0bb9858c1548546cc7fe895"
+    },
+    {
+      "path": "res://assets/audio/gameplay/wood_hit.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "96a12f0bc41feebc67b82dc010f20a5315be6c0d4d17904ce570706ab4772b38"
+    }
+  ]
+}

@@ -1,41 +1,319 @@
-[gd_scene load_steps=2 format=3 uid="uid://lobby"]
+[gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/Lobby.gd" id="1_lobby"]
+[ext_resource type="Script" path="res://scenes/ui/Lobby.gd" id="1"]
+[ext_resource type="Theme" path="res://scenes/ui/LobbyTheme.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/colored_grass.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_RED.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_YELLOW.png" id="5"]
+[ext_resource type="FontFile" path="res://assets/fonts/Kenney Future Narrow.ttf" id="6"]
 
 [node name="Lobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("1_lobby")
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Sky" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.08, 0.1, 0.18, 1)
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="VBox" type="VBoxContainer" parent="."]
-anchor_left = 0.5
-anchor_top = 0.3
-anchor_right = 0.5
-anchor_bottom = 0.3
-offset_left = -200.0
-offset_top = -80.0
-offset_right = 200.0
-offset_bottom = 160.0
+[node name="Tint" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.75, 0.9, 0.98, 0.65)
 
-[node name="Title" type="Label" parent="VBox"]
-text = "Multiplayer Lobby"
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 24
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Bird" type="TextureRect" parent="Margin/Page/Header"]
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titles" type="VBoxContainer" parent="Margin/Page/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="Eyebrow" type="Label" parent="Margin/Page/Header/Titles"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "ANGRY BIRDS / MULTIPLAYER"
+
+[node name="Title" type="Label" parent="Margin/Page/Header/Titles"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("6")
+theme_override_font_sizes/font_size = 42
+text = "PLAY TOGETHER"
+
+[node name="BackBtn" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Main menu"
+
+[node name="Board" type="PanelContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Columns" type="HBoxContainer" parent="Margin/Page/Board"]
+layout_mode = 2
+theme_override_constants/separation = 40
+
+[node name="Connection" type="VBoxContainer" parent="Margin/Page/Board/Columns"]
+custom_minimum_size = Vector2(425, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="Heading" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "Let's make a room."
+
+[node name="NameLabel" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "YOUR NAME"
+
+[node name="PlayerName" type="LineEdit" parent="Margin/Page/Board/Columns/Connection"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+placeholder_text = "Player"
+max_length = 16
+
+[node name="AddressLabel" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "HOST ADDRESS / PORT"
+
+[node name="AddressRow" type="HBoxContainer" parent="Margin/Page/Board/Columns/Connection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HostAddress" type="LineEdit" parent="Margin/Page/Board/Columns/Connection/AddressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "127.0.0.1"
+placeholder_text = "192.168.1.10"
+max_length = 253
+
+[node name="Port" type="SpinBox" parent="Margin/Page/Board/Columns/Connection/AddressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 44)
+layout_mode = 2
+min_value = 1024.0
+max_value = 65535.0
+value = 7777.0
+
+[node name="ConnectButtons" type="HBoxContainer" parent="Margin/Page/Board/Columns/Connection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HostBtn" type="Button" parent="Margin/Page/Board/Columns/Connection/ConnectButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Create room"
+
+[node name="JoinBtn" type="Button" parent="Margin/Page/Board/Columns/Connection/ConnectButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Join room"
+
+[node name="Help" type="Label" parent="Margin/Page/Board/Columns/Connection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.39, 0.49, 0.56, 1)
+theme_override_font_sizes/font_size = 15
+text = "Create a room to host, or enter your friend's address to join."
+autowrap_mode = 2
+
+[node name="Room" type="VBoxContainer" parent="Margin/Page/Board/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="RoomHeader" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room"]
+layout_mode = 2
+
+[node name="PlayerCount" type="Label" parent="Margin/Page/Board/Columns/Room/RoomHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "0 / 2 PLAYERS"
+
+[node name="SessionBadge" type="Label" parent="Margin/Page/Board/Columns/Room/RoomHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "OFFLINE"
+
+[node name="HostCard" type="PanelContainer" parent="Margin/Page/Board/Columns/Room"]
+layout_mode = 2
+theme_type_variation = &"PlayerCard"
+
+[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room/HostCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="HostAvatar" type="TextureRect" parent="Margin/Page/Board/Columns/Room/HostCard/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Margin/Page/Board/Columns/Room/HostCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="HostName" type="Label" parent="Margin/Page/Board/Columns/Room/HostCard/Row/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Your spot"
+text_overrun_behavior = 3
+
+[node name="HostStatus" type="Label" parent="Margin/Page/Board/Columns/Room/HostCard/Row/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "EMPTY SLOT"
+
+[node name="GuestCard" type="PanelContainer" parent="Margin/Page/Board/Columns/Room"]
+layout_mode = 2
+theme_type_variation = &"PlayerCard"
+
+[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room/GuestCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="GuestAvatar" type="TextureRect" parent="Margin/Page/Board/Columns/Room/GuestCard/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="VBoxContainer" parent="Margin/Page/Board/Columns/Room/GuestCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="GuestName" type="Label" parent="Margin/Page/Board/Columns/Room/GuestCard/Row/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Waiting for a friend"
+text_overrun_behavior = 3
+
+[node name="GuestStatus" type="Label" parent="Margin/Page/Board/Columns/Room/GuestCard/Row/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "EMPTY SLOT"
+
+[node name="AddressFooter" type="HBoxContainer" parent="Margin/Page/Board/Columns/Room"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RoomAddress" type="Label" parent="Margin/Page/Board/Columns/Room/AddressFooter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.39, 0.49, 0.56, 1)
+theme_override_font_sizes/font_size = 15
+text = "Two players. One room."
+autowrap_mode = 2
+
+[node name="CopyBtn" type="Button" parent="Margin/Page/Board/Columns/Room/AddressFooter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Copy IP"
+
+[node name="Status" type="Label" parent="Margin/Page"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Create a room or join a friend."
+autowrap_mode = 2
+vertical_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ReadyBtn" type="Button" parent="Margin/Page/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+toggle_mode = true
+text = "I'm ready"
+
+[node name="StartBtn" type="Button" parent="Margin/Page/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 48)
+layout_mode = 2
+text = "Start match"
+
+[node name="Spacer" type="Control" parent="Margin/Page/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="LeaveBtn" type="Button" parent="Margin/Page/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Leave room"
+
+[node name="Footer" type="Label" parent="Margin/Page"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Same computer: 127.0.0.1   /   Same Wi-Fi: use the host's local IP address."
 horizontal_alignment = 1
 
-[node name="PlayerList" type="ItemList" parent="VBox"]
-custom_minimum_size = Vector2(0, 120)
-
-[node name="HBox" type="HBoxContainer" parent="VBox"]
-
-[node name="HostBtn" type="Button" parent="VBox/HBox"]
-text = "Host Game"
-
-[node name="JoinBtn" type="Button" parent="VBox/HBox"]
-text = "Join Game"
-
-[node name="BackBtn" type="Button" parent="VBox"]
-text = "Back"
+[node name="Feedback" type="AudioStreamPlayer" parent="."]
+volume_db = -16.0
