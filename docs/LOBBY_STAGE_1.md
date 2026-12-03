@@ -18,7 +18,7 @@ To use another port:
 python3 tools/run_lobby.py --port 7788
 ```
 
-The launcher finds the macOS Godot installation automatically. On other systems, supply `--godot /path/to/godot`, or set `GODOT_BIN`.
+The launcher requires the team's **Godot 4.3** runtime. It searches common executable names and macOS 4.3 app locations. Supply `--godot /path/to/Godot4.3` or set `GODOT_BIN` when the runtime is elsewhere. Newer engines are rejected by the helper rather than silently upgrading the project.
 
 For manual testing, run `scenes/ui/Lobby.tscn` with F6 in Godot. One instance creates a room; the other joins it. The main menu's **Multiplayer Lobby** button also opens this scene. Same-machine testing uses `127.0.0.1`; two computers on the same LAN use the host's local IP address and the same port. The host can copy its IP from the room screen. Internet matchmaking and NAT traversal are outside this local/LAN milestone.
 
@@ -67,7 +67,7 @@ python3 tools/test_lobby.py --offline
 python3 tools/test_lobby.py
 ```
 
-The offline run passed **26 checks** in Godot **4.7.2**: eight scene loads (including the debug launcher), two layout bounds checks, 15 roster, ready-state, countdown, match-reset and cleanup checks, and a check that all **475 added media resources** load successfully. The manifest records **480 files**, including license and credit notices.
+The original offline run passed **26 checks** in Godot **4.7.2**: eight scene loads (including the debug launcher), two layout bounds checks, 15 roster, ready-state, countdown, match-reset and cleanup checks, and a check that all **475 added media resources** load successfully. The manifest records **480 files**, including license and credit notices. The compatibility fix adds **12 navigation checks**, bringing the offline suite to **38**. The current target is Godot **4.3**; see [compatibility validation status](GODOT_4_3_COMPATIBILITY.md) for which results were observed and which require CI.
 
 The complete test runs real Godot processes and verifies host/guest connection, matching seeds, countdown cancellation, reconnection, host loss, invalid input, a join timeout, connection cancellation, a port collision and rejection of a third player.
 
@@ -82,4 +82,4 @@ The complete test runs real Godot processes and verifies host/guest connection, 
 - `tools/run_lobby.py`, `tools/test_lobby.py`: local launch and verification.
 - `assets/README.md`, `assets/catalog.json`, `assets/manifest.json`: asset inventory and sources.
 
-The other edited files are the small scene-navigation fixes in `MainMenu.gd` and `Settings.gd`, plus the resource declarations in `Game.tscn`. `project.godot` retains the user's existing Godot 4.7 configuration.
+The other edited files are the small scene-navigation fixes in `MainMenu.gd` and `Settings.gd`, plus the resource declarations in `Game.tscn`. The compatibility fix restores `project.godot` to the team's Godot **4.3** target.

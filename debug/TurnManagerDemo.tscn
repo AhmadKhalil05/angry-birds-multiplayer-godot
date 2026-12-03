@@ -84,111 +84,120 @@ text = "Finish level"
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Content" type="VBoxContainer" parent="Margin/Page/Board"]
+[node name="BodyScroll" type="ScrollContainer" parent="Margin/Page/Board"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="Top" type="HBoxContainer" parent="Margin/Page/Board/Content"]
+[node name="Top" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Content"]
 layout_mode = 2
 
-[node name="CurrentTurn" type="Label" parent="Margin/Page/Board/Content/Top"]
+[node name="CurrentTurn" type="Label" parent="Margin/Page/Board/BodyScroll/Content/Top"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 28
 text = "Player 1's turn"
 
-[node name="Phase" type="Label" parent="Margin/Page/Board/Content/Top"]
+[node name="Phase" type="Label" parent="Margin/Page/Board/BodyScroll/Content/Top"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.08, 0.49, 0.34, 1)
 text = "AIMING"
 
-[node name="Cards" type="HBoxContainer" parent="Margin/Page/Board/Content"]
+[node name="Cards" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Content"]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="P1Card" type="PanelContainer" parent="Margin/Page/Board/Content/Cards"]
+[node name="P1Card" type="PanelContainer" parent="Margin/Page/Board/BodyScroll/Content/Cards"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PlayerCard"
 
-[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/Content/Cards/P1Card"]
+[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Content/Cards/P1Card"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="Avatar" type="TextureRect" parent="Margin/Page/Board/Content/Cards/P1Card/Row"]
+[node name="Avatar" type="TextureRect" parent="Margin/Page/Board/BodyScroll/Content/Cards/P1Card/Row"]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 texture = ExtResource("4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Info" type="VBoxContainer" parent="Margin/Page/Board/Content/Cards/P1Card/Row"]
+[node name="Info" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Content/Cards/P1Card/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="Name" type="Label" parent="Margin/Page/Board/Content/Cards/P1Card/Row/Info"]
+[node name="Name" type="Label" parent="Margin/Page/Board/BodyScroll/Content/Cards/P1Card/Row/Info"]
 layout_mode = 2
 text = "PLAYER 1"
 
-[node name="BirdsP1" type="Label" parent="Margin/Page/Board/Content/Cards/P1Card/Row/Info"]
+[node name="BirdsP1" type="Label" parent="Margin/Page/Board/BodyScroll/Content/Cards/P1Card/Row/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Birds left: 3"
 
-[node name="LaunchP1" type="Button" parent="Margin/Page/Board/Content/Cards/P1Card/Row"]
+[node name="LaunchP1" type="Button" parent="Margin/Page/Board/BodyScroll/Content/Cards/P1Card/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 text = "Launch"
 
-[node name="P2Card" type="PanelContainer" parent="Margin/Page/Board/Content/Cards"]
+[node name="P2Card" type="PanelContainer" parent="Margin/Page/Board/BodyScroll/Content/Cards"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PlayerCard"
 
-[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/Content/Cards/P2Card"]
+[node name="Row" type="HBoxContainer" parent="Margin/Page/Board/BodyScroll/Content/Cards/P2Card"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="Avatar" type="TextureRect" parent="Margin/Page/Board/Content/Cards/P2Card/Row"]
+[node name="Avatar" type="TextureRect" parent="Margin/Page/Board/BodyScroll/Content/Cards/P2Card/Row"]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 texture = ExtResource("5")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Info" type="VBoxContainer" parent="Margin/Page/Board/Content/Cards/P2Card/Row"]
+[node name="Info" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Content/Cards/P2Card/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 
-[node name="Name" type="Label" parent="Margin/Page/Board/Content/Cards/P2Card/Row/Info"]
+[node name="Name" type="Label" parent="Margin/Page/Board/BodyScroll/Content/Cards/P2Card/Row/Info"]
 layout_mode = 2
 text = "PLAYER 2"
 
-[node name="BirdsP2" type="Label" parent="Margin/Page/Board/Content/Cards/P2Card/Row/Info"]
+[node name="BirdsP2" type="Label" parent="Margin/Page/Board/BodyScroll/Content/Cards/P2Card/Row/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Birds left: 3"
 
-[node name="LaunchP2" type="Button" parent="Margin/Page/Board/Content/Cards/P2Card/Row"]
+[node name="LaunchP2" type="Button" parent="Margin/Page/Board/BodyScroll/Content/Cards/P2Card/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 text = "Launch"
 
-[node name="FlightArea" type="Control" parent="Margin/Page/Board/Content"]
+[node name="FlightArea" type="Control" parent="Margin/Page/Board/BodyScroll/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 122)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Ground" type="ColorRect" parent="Margin/Page/Board/Content/FlightArea"]
+[node name="Ground" type="ColorRect" parent="Margin/Page/Board/BodyScroll/Content/FlightArea"]
 layout_mode = 1
 anchor_top = 1.0
 anchor_right = 1.0
@@ -197,7 +206,7 @@ offset_top = -12.0
 color = Color(0.43, 0.71, 0.47, 1)
 mouse_filter = 2
 
-[node name="Pig" type="TextureRect" parent="Margin/Page/Board/Content/FlightArea"]
+[node name="Pig" type="TextureRect" parent="Margin/Page/Board/BodyScroll/Content/FlightArea"]
 layout_mode = 1
 anchor_left = 1.0
 anchor_top = 1.0
@@ -212,7 +221,7 @@ expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
-[node name="FlyingBird" type="TextureRect" parent="Margin/Page/Board/Content/FlightArea"]
+[node name="FlyingBird" type="TextureRect" parent="Margin/Page/Board/BodyScroll/Content/FlightArea"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_right = 54.0
@@ -222,7 +231,7 @@ expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 
-[node name="Help" type="Label" parent="Margin/Page/Board/Content"]
+[node name="Help" type="Label" parent="Margin/Page/Board/BodyScroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Launch a bird, wait for flight to finish, then the next player can launch."

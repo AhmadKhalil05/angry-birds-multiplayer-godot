@@ -3,18 +3,22 @@
 from pathlib import Path
 import argparse
 import json
-import os
 import shutil
 import subprocess
 import tempfile
+from godot_runtime import report_ci_error, resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot")
+    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
     args = parser.parse_args()
+    try:
+        args.godot = resolve_godot(args.godot)
+    except RuntimeError as error:
+        parser.error(str(error))
     total = 0
     with tempfile.TemporaryDirectory(prefix="godot-turn-manager-") as directory:
         # The rules suite must run even without this game's autoloads or assets.
@@ -28,7 +32,7 @@ def main():
         for suite in ["TurnManagerTests", "TurnManagerDemoTests"]:
             project = isolated if suite == "TurnManagerTests" else ROOT
             result = subprocess.run([
-                args.godot, "--headless", "--max-fps", "120", "--path", str(project),
+                args.godot, "--headless", "--resolution", "1280x720", "--max-fps", "120", "--path", str(project),
                 "--log-file", str(Path(directory) / f"{suite}.log"),
                 "--script", f"res://debug/{suite}.gd",
             ], capture_output=True, text=True, timeout=30)
@@ -36,10 +40,12 @@ def main():
             marker = "TURN_TEST_RESULT:"
             summaries = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
             if result.returncode or not summaries or "SCRIPT ERROR" in output:
+                report_ci_error(output)
                 print(output)
                 raise SystemExit(result.returncode or 1)
             summary = json.loads(summaries[-1])
             if summary["failures"]:
+                report_ci_error(output)
                 print(output)
                 raise SystemExit(1)
             total += summary["checks"]

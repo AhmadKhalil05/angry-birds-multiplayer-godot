@@ -2,20 +2,21 @@
 """Open two visible game instances and connect them on localhost."""
 from pathlib import Path
 import argparse
-import os
-import shutil
 import subprocess
+from godot_runtime import resolve_godot
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", default=os.environ.get("GODOT_BIN") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot")
+    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
     parser.add_argument("--port", type=int, default=7777)
     args = parser.parse_args()
-    if not Path(args.godot).is_file():
-        parser.error("Godot was not found. Pass --godot /path/to/godot.")
+    try:
+        args.godot = resolve_godot(args.godot)
+    except RuntimeError as error:
+        parser.error(str(error))
     log_dir = ROOT / ".godot/lobby-demo"
     log_dir.mkdir(parents=True, exist_ok=True)
     for role, x in [("host", 20), ("client", 180)]:
