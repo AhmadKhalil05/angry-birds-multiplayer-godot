@@ -1,0 +1,16 @@
+[gd_scene load_steps=4 format=3 uid="uid://c1vuyecgaly1l"]
+
+[ext_resource type="Script" path="res://scenes/game/slingshot/Bird.gd" id="1_s8uou"]
+[ext_resource type="Texture2D" uid="uid://borcue6opukfw" path="res://assets/ui/icon.svg" id="2_nnund"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_45v6t"]
+radius = 16.0
+
+[node name="Bird" type="RigidBody2D"]
+script = ExtResource("1_s8uou")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_45v6t")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_nnund")
