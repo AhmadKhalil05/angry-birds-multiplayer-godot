@@ -72,6 +72,7 @@ func _run() -> void:
 
 
 func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
+	await _frames(240)
 	for pull in pulls:
 		if GameState.current_phase == GameState.Phase.GAME_OVER:
 			break
@@ -88,7 +89,12 @@ func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
 		if not _require(resolved, "capture shot settles before its timeout"):
 			return false
 		await _frames(4)
-	return _require(GameState.round_result == ("victory" if victory else "defeat"), "capture reaches the intended result")
+		var survivors: Array = []
+		for body in game.level.get_children():
+			if body.is_in_group("level_target"):
+				survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
+		print("VISUAL_SHOT:", JSON.stringify({"level": GameState.current_level_path, "pull": str(pull), "result": GameState.round_result, "survivors": survivors}))
+	return _require(GameState.round_result == ("victory" if victory else "defeat"), "intended result for " + GameState.current_level_path)
 
 
 func _require(condition: bool, label: String) -> bool:
@@ -104,6 +110,7 @@ func _capture(file_name: String) -> void:
 	var image := tree.root.get_texture().get_image()
 	var error := image.save_png(output_dir.path_join(file_name + ".png"))
 	_require(error == OK, "save " + file_name)
+	print("CAPTURED: " + file_name)
 
 
 func _frames(count: int) -> void:

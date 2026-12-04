@@ -64,7 +64,7 @@ jobs:
           python3 - <<'PY'
           import os, subprocess
           from pathlib import Path
-          command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24', os.environ['GODOT_BIN'], '--path', '.', '--resolution', '1280x720', '--rendering-method', 'gl_compatibility', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--max-fps', '120', 'res://debug/VisualReview.tscn']
+          command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24', os.environ['GODOT_BIN'], '--path', '.', '--resolution', '1280x720', '--rendering-method', 'gl_compatibility', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--fixed-fps', '120', '--max-fps', '120', 'res://debug/VisualReview.tscn']
           environment = dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1')
           result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=150)
           output = result.stdout + result.stderr
@@ -74,9 +74,10 @@ jobs:
           assert len(list(Path('.godot/previews').glob('*.png'))) == 15
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: stage-one-screens
           path: .godot/previews/*.png
           include-hidden-files: true
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
