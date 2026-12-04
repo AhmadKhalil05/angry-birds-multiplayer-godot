@@ -53,7 +53,10 @@ func _write_checks() -> void:
 		var card := cards.get_child(index) as Button
 		_check(card.disabled == (index > 0), "card %d reflects the fresh unlock state" % (index + 1))
 		_check(_fits(card), "card %d fits the viewport" % (index + 1))
-		_check(card.get_global_rect().encloses(card.get_node("%BestScore").get_global_rect()), "card contents stay inside the button")
+		var contents_fit := card.get_global_rect().encloses(card.get_node("%BestScore").get_global_rect())
+		if not contents_fit:
+			print("CARD_BOUNDS:", JSON.stringify({"card": str(card.get_global_rect()), "score": str(card.get_node("%BestScore").get_global_rect()), "content_minimum": str(card.get_node("Margin").get_combined_minimum_size())}))
+		_check(contents_fit, "card contents stay inside the button")
 	_check(_fits(tree.current_scene.get_node("%BackBtn")) and _fits(tree.current_scene.get_node("%TotalStars")), "selection header fits the viewport")
 	cards.get_child(4).pressed.emit()
 	await _frames()
