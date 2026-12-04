@@ -1,0 +1,122 @@
+extends RigidBody2D
+
+signal destroyed(kind: String, points: int, player_id: int, at: Vector2, color: Color)
+
+var alive := true
+var health := 100.0
+var maximum_health := 100.0
+var damage_enabled := false
+var impact_threshold := 70.0
+var damage_scale := 0.6
+var points := 100
+var kind := "block"
+var hit_sound := "wood"
+var fragment_color := Color("b5844c")
+var _previous_velocity := Vector2.ZERO
+var _recent_speed := 0.0
+var _age := 0.0
+var _cooldown := 0.0
+var _damage_owner := 1
+
+
+func _ready() -> void:
+	add_to_group("level_body")
+	collision_layer = 4
+	collision_mask = 7
+	contact_monitor = true
+	max_contacts_reported = 8
+	continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
+	linear_damp = 0.12
+	angular_damp = 0.55
+	var material := PhysicsMaterial.new()
+	material.friction = 0.8
+	material.bounce = 0.02
+	physics_material_override = material
+	maximum_health = health
+
+
+func get_impact_speed() -> float:
+	return _recent_speed
+
+
+func get_damage_owner() -> int:
+	return _damage_owner
+
+
+func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if alive and damage_enabled and _age > 0.65 and _cooldown <= 0.0:
+		var strongest := 0.0
+		var peer_id := 0
+		var moving_speed := 0.0
+		for contact in range(state.get_contact_count()):
+			var other := state.get_contact_collider_object(contact)
+			var other_speed := 0.0
+			if is_instance_valid(other) and other.has_method("get_impact_speed"):
+				other_speed = other.get_impact_speed()
+			var speed := maxf(_recent_speed, other_speed)
+			var impulse := state.get_contact_impulse(contact).length()
+			if speed >= impact_threshold and impulse > strongest:
+				strongest = impulse
+				moving_speed = speed
+				peer_id = other.get_instance_id() if is_instance_valid(other) else 0
+		if strongest / maxf(0.5, mass) > impact_threshold * 0.5:
+			_dispatch_impact.call_deferred(peer_id, strongest, moving_speed)
+	_previous_velocity = state.linear_velocity
+	_recent_speed = maxf(_recent_speed, _previous_velocity.length())
+
+
+func _dispatch_impact(peer_id: int, impulse: float, speed: float) -> void:
+	var other := instance_from_id(peer_id) if peer_id != 0 else null
+	var owner_id := _damage_owner
+	if is_instance_valid(other) and other.has_method("get_damage_owner"):
+		owner_id = other.get_damage_owner()
+	receive_physics_impact(impulse, speed, owner_id)
+	# A resting body may not receive an integration callback on the impact frame.
+	# Report the same physical contact to both participants; their cooldowns
+	# reject duplicates if the other body also reports it.
+	if is_instance_valid(other) and other.has_method("receive_physics_impact"):
+		other.receive_physics_impact(impulse, speed, owner_id)
+
+
+func receive_physics_impact(impulse: float, speed: float, player_id: int) -> void:
+	if not alive or not damage_enabled or _age <= 0.65 or _cooldown > 0.0 or speed < impact_threshold:
+		return
+	var strength := impulse / maxf(0.5, mass)
+	if strength <= impact_threshold * 0.5:
+		return
+	_cooldown = 0.16
+	receive_hit(strength, player_id)
+
+
+func receive_hit(strength: float, player_id: int) -> void:
+	if not alive or not damage_enabled or strength <= impact_threshold * 0.5:
+		return
+	_damage_owner = player_id
+	health -= (strength - impact_threshold * 0.5) * damage_scale
+	queue_redraw()
+	if health <= 0.0:
+		_die()
+	else:
+		AudioManager.play_sound(hit_sound)
+
+
+func _physics_process(delta: float) -> void:
+	_age += delta
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_recent_speed = maxf(_recent_speed * 0.8, _previous_velocity.length())
+	if alive and damage_enabled and (global_position.y > 850 or global_position.x < -100 or global_position.x > 1500):
+		_die()
+
+
+func _die() -> void:
+	if not alive:
+		return
+	alive = false
+	_finish_destruction.call_deferred()
+
+
+func _finish_destruction() -> void:
+	AudioManager.play_sound("pig" if kind == "pig" else hit_sound)
+	destroyed.emit(kind, points, _damage_owner, global_position, fragment_color)
+	EventBus.structure_destroyed.emit(kind, points, _damage_owner)
+	queue_free()

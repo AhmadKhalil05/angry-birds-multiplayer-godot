@@ -1,17 +1,9 @@
-[gd_scene load_steps=3 format=3 uid="uid://btuwxrv87lphl"]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scenes/game/slingshot/slingshot.gd" id="1_m7yct"]
-[ext_resource type="Texture2D" uid="uid://bmlf13apa26ge" path="res://assets/sprites/slingshot.png.png" id="1_v5j4n"]
+[ext_resource type="Script" path="res://scenes/game/slingshot/slingshot.gd" id="1"]
 
 [node name="Slingshot" type="Node2D"]
-z_index = -1
-position = Vector2(200, 500)
-script = ExtResource("1_m7yct")
+position = Vector2(255, 528)
+script = ExtResource("1")
 
 [node name="Anchor" type="Marker2D" parent="."]
-position = Vector2(-163, 75)
-
-[node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(250, 450)
-scale = Vector2(0.3, 0.3)
-texture = ExtResource("1_v5j4n")
