@@ -1,40 +1,70 @@
-[gd_scene load_steps=2 format=3 uid="uid://main_menu"]
+[gd_scene load_steps=4 format=3 uid="uid://cdcyd6s0ig1sf"]
 
 [ext_resource type="Script" path="res://scenes/ui/MainMenu.gd" id="1_mainmenu"]
+[ext_resource type="Texture2D" uid="uid://cw0jtrvowune7" path="res://assets/backgrounds/colored_grass.png" id="2_iay3a"]
+[ext_resource type="FontFile" uid="uid://7cljdv8e4i58" path="res://assets/fonts/Kenney Rocket Square.ttf" id="3_gydhl"]
 
 [node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_mainmenu")
 
 [node name="Background" type="ColorRect" parent="."]
+layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.1, 0.1, 0.15, 1)
 
+[node name="BackgroundImage" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_iay3a")
+expand_mode = 1
+stretch_mode = 6
+
 [node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -120.0
-offset_top = -100.0
-offset_right = 120.0
-offset_bottom = 100.0
+offset_left = -220.0
+offset_top = -200.0
+offset_right = 220.0
+offset_bottom = 200.0
+theme_override_constants/separation = 15
 alignment = 1
 
 [node name="Title" type="Label" parent="VBox"]
-text = "Angry Birds Multiplayer"
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839216, 0.156863, 0.156863, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("3_gydhl")
+theme_override_font_sizes/font_size = 40
+text = "ANGRY BIRDS
+MULTIPLAYER"
 horizontal_alignment = 1
 
 [node name="PlayBtn" type="Button" parent="VBox"]
+layout_mode = 2
 text = "Play"
 
 [node name="LobbyBtn" type="Button" parent="VBox"]
+layout_mode = 2
 text = "Multiplayer Lobby"
 
 [node name="SettingsBtn" type="Button" parent="VBox"]
+layout_mode = 2
 text = "Settings"
 
 [node name="QuitBtn" type="Button" parent="VBox"]
+layout_mode = 2
 text = "Quit"
