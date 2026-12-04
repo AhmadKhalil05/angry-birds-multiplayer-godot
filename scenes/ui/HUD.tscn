@@ -13,22 +13,23 @@ offset_bottom = 40.0
 text = "P1: 0"
 
 [node name="ScoreP2" type="Label" parent="."]
-offset_left = 1080.0
+offset_left = 1000.0
 offset_top = 10.0
-offset_right = 1260.0
+offset_right = 1180.0
 offset_bottom = 40.0
-horizontal_alignment = 2
 text = "P2: 0"
+horizontal_alignment = 2
 
 [node name="BirdsLeft" type="Label" parent="."]
+anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -60.0
 offset_top = 10.0
 offset_right = 60.0
 offset_bottom = 40.0
-horizontal_alignment = 1
 text = "Birds: 3"
+horizontal_alignment = 1
 
 [node name="PauseBtn" type="Button" parent="."]
 offset_left = 1230.0
