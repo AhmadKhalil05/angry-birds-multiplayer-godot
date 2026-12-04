@@ -19,4 +19,4 @@ func _draw() -> void:
 		var x := index * 31.0 + 8.0
 		draw_line(Vector2(x, 638), Vector2(x + 6, 642), Color("b3844c"), 2.0, true)
 	for index in range(queued_birds):
-		draw_texture_rect(BIRD, Rect2(102 + index * 47, 590, 36, 35), false)
+		draw_texture_rect(BIRD, Rect2(201 - queued_birds * 42 + index * 42, 590, 36, 35), false)
