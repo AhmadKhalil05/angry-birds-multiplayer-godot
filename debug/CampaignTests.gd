@@ -3,16 +3,12 @@ extends Node
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 const BlockScene = preload("res://scenes/game/objects/Block.tscn")
 const PigScene = preload("res://scenes/game/objects/Pig.tscn")
+const Shots = preload("res://debug/CampaignShots.gd")
 var checks := 0
 var failures: Array[String] = []
 var tree: SceneTree
 var game: Node
 var _destroyed_count := 0
-var _recipes := [
-	[Vector2(-90, 34)],
-	[Vector2(-84, 24), Vector2(-96, 42)],
-	[Vector2(-90, 40), Vector2(-96, 42), Vector2(-90, 34), Vector2(-94, 26), Vector2(-96, 42)],
-]
 
 
 func _ready() -> void:
@@ -23,6 +19,12 @@ func _ready() -> void:
 
 func _run() -> void:
 	tree.current_scene = null
+	var temp_dir := OS.get_environment("TMPDIR")
+	if temp_dir.is_empty():
+		temp_dir = OS.get_environment("TEMP") if OS.has_feature("windows") else "/tmp"
+	CampaignProgress.save_path = temp_dir.path_join("angry-birds-campaign-%d.cfg" % Time.get_ticks_usec())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CampaignProgress.save_path))
+	CampaignProgress.load_progress()
 	await _material_checks()
 	await _falling_debris()
 	GameState.reset()
@@ -30,11 +32,14 @@ func _run() -> void:
 	await _frames(12)
 	tree.current_scene.get_node("VBox/PlayBtn").pressed.emit()
 	await _frames(12)
-	for index in range(3):
+	_check(tree.current_scene.scene_file_path == "res://scenes/ui/LevelSelect.tscn", "Play opens level selection")
+	tree.current_scene.get_node("%Cards").get_child(0).pressed.emit()
+	await _frames(12)
+	for index in range(Campaign.LEVELS.size()):
 		game = tree.current_scene
 		_check(GameState.current_level_path == Campaign.LEVELS[index], "campaign opens level %d" % (index + 1))
-		_check(game.turns.get_birds_left(1) == [3, 4, 5][index], "level bird budget matches HUD")
-		var starting_pigs: int = [1, 3, 3][index]
+		_check(game.turns.get_birds_left(1) == [3, 4, 5, 5, 5][index], "level bird budget matches HUD")
+		var starting_pigs: int = [1, 3, 3, 4, 5][index]
 		var positions: Dictionary = {}
 		for body in game.level.get_children():
 			if body is RigidBody2D:
@@ -49,8 +54,8 @@ func _run() -> void:
 		for body in positions:
 			resting_health = resting_health and is_equal_approx(body.health, body.maximum_health)
 		_check(resting_health, "resting weight does not damage an armed tower")
-		_check(game.get_node("HUD").get_node("%LevelName").text.contains(str(index + 1) + "/3"), "HUD identifies the current level")
-		for pull in _recipes[index]:
+		_check(game.get_node("HUD").get_node("%LevelName").text.contains(str(index + 1) + "/5"), "HUD identifies the current level")
+		for pull in Shots.PULLS[index]:
 			if GameState.current_phase == GameState.Phase.GAME_OVER:
 				break
 			var token: int = game.turns.turn_id
@@ -62,18 +67,25 @@ func _run() -> void:
 				_finish()
 				return
 			await _frames(4)
-			print("LEVEL_SHOT:", JSON.stringify({"level": index + 1, "pigs": game.remaining_targets(), "score": GameState.players[1]["score"], "pull": str(pull)}))
+			var survivors: Array = []
+			for body in game.level.get_children():
+				if body.is_in_group("level_target"):
+					survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
+			print("LEVEL_SHOT:", JSON.stringify({"level": index + 1, "pigs": game.remaining_targets(), "score": GameState.players[1]["score"], "pull": str(pull), "survivors": survivors}))
 		_check(GameState.round_result == "victory" and game.remaining_targets() == 0, "level %d can be won with real shots inside its bird budget" % (index + 1))
 		_check(GameState.players[1]["score"] >= starting_pigs * 1000, "pigs and destroyed structures award points")
 		_check(tree.paused, "a cleared level stops gameplay")
+		_check(CampaignProgress.get_stars(Campaign.LEVELS[index]) == GameState.stars, "victory saves its stars")
+		_check(CampaignProgress.get_best_score(Campaign.LEVELS[index]) == GameState.players[1]["score"], "victory saves the final score including bird bonus")
 		var results: Node = game.get_node("GameOverScreen")
 		var card := results.get_node("Card") as Control
 		_check(Rect2(Vector2.ZERO, tree.root.get_visible_rect().size).encloses(card.get_global_rect()), "results controls fit the viewport")
 		if GameState.round_result != "victory":
 			_finish()
 			return
-		if index < 2:
+		if index + 1 < Campaign.LEVELS.size():
 			_check(results.get_node("%NextBtn").visible, "Next level is available after victory")
+			_check(CampaignProgress.is_unlocked(index + 1), "victory unlocks the next card")
 			results.get_node("%NextBtn").pressed.emit()
 			await _frames(12)
 			_check(not tree.paused and GameState.players[1]["score"] == 0, "next level starts with fresh round state")
@@ -83,8 +95,9 @@ func _run() -> void:
 			results.get_node("%PlayAgainBtn").pressed.emit()
 			await _frames(12)
 			game = tree.current_scene
-			_check(GameState.current_level_path == Campaign.LEVELS[2] and game.remaining_targets() == 3, "Replay rebuilds the same final level")
+			_check(GameState.current_level_path == Campaign.LEVELS[-1] and game.remaining_targets() == 5, "Replay rebuilds the same final level")
 			_check(GameState.players[1]["score"] == 0 and game.turns.get_birds_left(1) == 5, "Replay resets score, health and bird budget")
+			_check(CampaignProgress.get_stars(Campaign.LEVELS[-1]) > 0, "Replay preserves earned progress")
 	_finish()
 
 
@@ -134,7 +147,11 @@ func _falling_debris() -> void:
 	block.position = Vector2(650, 320)
 	arena.add_child(block)
 	block.damage_enabled = true
-	await _until(func(): return not is_instance_valid(pig) or not pig.alive, "falling debris defeats a pig through a real physics contact")
+	var pig_id: int = pig.get_instance_id()
+	await _until(func():
+		var target := instance_from_id(pig_id)
+		return not is_instance_valid(target) or not target.alive
+	, "falling debris defeats a pig through a real physics contact")
 	arena.queue_free()
 	await _frames(4)
 
@@ -164,5 +181,7 @@ func _check(condition: bool, label: String) -> void:
 
 func _finish() -> void:
 	tree.paused = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CampaignProgress.save_path))
+	CampaignProgress.save_path = CampaignProgress.DEFAULT_PATH
 	print("LEVEL_TEST_RESULT:" + JSON.stringify({"checks": checks, "failures": failures}))
 	tree.quit(0 if failures.is_empty() else 1)

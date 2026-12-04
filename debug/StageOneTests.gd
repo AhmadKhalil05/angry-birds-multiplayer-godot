@@ -30,6 +30,8 @@ func _run() -> void:
 	_bounds(tree.current_scene.get_node("VBox"), "main menu controls")
 	tree.current_scene.get_node("VBox/PlayBtn").pressed.emit()
 	await _frames(10)
+	tree.current_scene.get_node("%Cards").get_child(0).pressed.emit()
+	await _frames(10)
 	game = tree.current_scene
 	GameState.current_level_path = "res://scenes/game/practice/PracticeRange.tscn"
 	tree.reload_current_scene()
@@ -135,10 +137,10 @@ func _run() -> void:
 	_check(tree.paused and GameState.current_phase == GameState.Phase.GAME_OVER, "Escape cannot resume a finished round")
 	results.get_node("%MenuBtn").pressed.emit()
 	await _frames(10)
-	_check(tree.current_scene.scene_file_path == "res://scenes/ui/MainMenu.tscn" and not tree.paused, "Main menu exits a finished round cleanly")
+	_check(tree.current_scene.scene_file_path == "res://scenes/ui/LevelSelect.tscn" and not tree.paused, "Level select exits a finished round cleanly")
 	_check(GameState.players.is_empty(), "menu transition clears the old roster")
 	_check(EventBus.scene_change_requested.get_connections().is_empty(), "game scene router disconnects on exit")
-	tree.current_scene.get_node("VBox/PlayBtn").pressed.emit()
+	tree.current_scene.get_node("%Cards").get_child(0).pressed.emit()
 	await _frames(10)
 	game = tree.current_scene
 	await _key(KEY_SPACE)

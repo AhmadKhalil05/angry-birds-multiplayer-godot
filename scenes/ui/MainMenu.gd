@@ -26,7 +26,7 @@ func _ready() -> void:
 func _on_play_pressed() -> void:
 	NetworkManager.leave()
 	GameState.reset()
-	_navigate("res://scenes/game/Game.tscn")
+	_navigate("res://scenes/ui/LevelSelect.tscn")
 
 
 func _navigate(path: String) -> void:

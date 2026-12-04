@@ -1,9 +1,10 @@
 extends Node
 ## Development capture scene. Run with a rendering device, not --headless.
 
+const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Shots = preload("res://debug/CampaignShots.gd")
 var tree: SceneTree
 var output_dir := "res://.godot/previews"
-const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 
 
 func _ready() -> void:
@@ -14,6 +15,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output_dir))
+	var temp_dir := OS.get_environment("TMPDIR")
+	if temp_dir.is_empty():
+		temp_dir = OS.get_environment("TEMP") if OS.has_feature("windows") else "/tmp"
+	CampaignProgress.save_path = temp_dir.path_join("angry-birds-visual-%d.cfg" % Time.get_ticks_usec())
+	CampaignProgress.load_progress()
 	tree.current_scene = null
 	tree.change_scene_to_file("res://scenes/ui/MainMenu.tscn")
 	await _capture("01-menu")
@@ -22,53 +28,80 @@ func _run() -> void:
 	tree.current_scene.get_node("VBox/BackBtn").pressed.emit()
 	await _frames(4)
 	tree.current_scene.get_node("VBox/PlayBtn").pressed.emit()
-	await _capture("03-game")
+	await _capture("03-level-select")
+	tree.current_scene.get_node("%Cards").get_child(0).pressed.emit()
+	await _capture("04-game")
 	var game := tree.current_scene
 	game.sling.aim_at(Vector2(-96, 42))
 	game.sling.is_dragging = true
 	game.sling.queue_redraw()
-	await _capture("04-aim")
+	await _capture("05-aim")
 	EventBus.pause_toggled.emit(true)
-	await _capture("05-pause")
+	await _capture("06-pause")
 	game.get_node("PauseMenu").get_node("%SettingsBtn").pressed.emit()
-	await _capture("06-pause-settings")
+	await _capture("07-pause-settings")
 	game.get_node("PauseMenu").settings_panel.get_node("VBox/BackBtn").pressed.emit()
 	EventBus.pause_toggled.emit(false)
-	await _shoot(game, [Vector2(-90, 34)])
-	await _capture("07-results")
-	game.get_node("GameOverScreen").get_node("%NextBtn").pressed.emit()
-	await _capture("08-level-two")
+	if not await _shoot(game, Shots.PULLS[0]):
+		return
+	await _capture("08-results")
+	var names := ["", "09-level-two", "10-citadel", "11-bridge", "12-stronghold"]
+	for index in range(1, Campaign.LEVELS.size()):
+		game.get_node("GameOverScreen").get_node("%NextBtn").pressed.emit()
+		await _capture(names[index])
+		game = tree.current_scene
+		if not _require(GameState.current_level_path == Campaign.LEVELS[index], "capture loaded the expected level"):
+			return
+		if not await _shoot(game, Shots.PULLS[index]):
+			return
+	await _capture("13-campaign-cleared")
+	game.get_node("GameOverScreen").get_node("%MenuBtn").pressed.emit()
+	await _capture("14-level-select-cleared")
+	if not _require(CampaignProgress.unlocked_count() == 5, "all five levels are unlocked after campaign completion"):
+		return
+	tree.current_scene.get_node("%Cards").get_child(0).pressed.emit()
+	await _frames(35)
 	game = tree.current_scene
-	await _shoot(game, [Vector2(-84, 24), Vector2(-96, 42)])
-	game.get_node("GameOverScreen").get_node("%NextBtn").pressed.emit()
-	await _capture("09-citadel")
-	game = tree.current_scene
-	await _shoot(game, [Vector2(-90, 40), Vector2(-96, 42), Vector2(-90, 34), Vector2(-94, 26), Vector2(-96, 42)])
-	await _capture("10-campaign-cleared")
+	if not await _shoot(game, [Vector2(90, 0), Vector2(90, 0), Vector2(90, 0)], false):
+		return
+	await _capture("15-defeat")
 	tree.paused = false
-	GameState.current_level_path = Campaign.LEVELS[0]
-	tree.reload_current_scene()
-	await _frames(30)
-	game = tree.current_scene
-	await _shoot(game, [Vector2(90, 0), Vector2(90, 0), Vector2(90, 0)])
-	await _capture("11-defeat")
-	tree.paused = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CampaignProgress.save_path))
 	print("PREVIEW_FILES: " + ProjectSettings.globalize_path(output_dir))
 	tree.quit()
 
 
-func _shoot(game: Node, pulls: Array) -> void:
+func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
+	await _frames(240)
 	for pull in pulls:
 		if GameState.current_phase == GameState.Phase.GAME_OVER:
 			break
 		var token: int = game.turns.turn_id
 		game.sling.aim_at(pull)
-		game.sling.release()
+		if not _require(game.sling.release(), "capture launches a legal shot"):
+			return false
+		var resolved := false
 		for _frame in range(2100):
 			await tree.process_frame
 			if token != game.turns.turn_id or GameState.current_phase == GameState.Phase.GAME_OVER:
+				resolved = true
 				break
+		if not _require(resolved, "capture shot settles before its timeout"):
+			return false
 		await _frames(4)
+		var survivors: Array = []
+		for body in game.level.get_children():
+			if body.is_in_group("level_target"):
+				survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
+		print("VISUAL_SHOT:", JSON.stringify({"level": GameState.current_level_path, "pull": str(pull), "result": GameState.round_result, "survivors": survivors}))
+	return _require(GameState.round_result == ("victory" if victory else "defeat"), "intended result for " + GameState.current_level_path)
+
+
+func _require(condition: bool, label: String) -> bool:
+	if not condition:
+		push_error("FAIL [visual] " + label)
+		tree.quit(1)
+	return condition
 
 
 func _capture(file_name: String) -> void:
@@ -76,8 +109,8 @@ func _capture(file_name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image := tree.root.get_texture().get_image()
 	var error := image.save_png(output_dir.path_join(file_name + ".png"))
-	if error != OK:
-		push_error("Could not save " + file_name)
+	_require(error == OK, "save " + file_name)
+	print("CAPTURED: " + file_name)
 
 
 func _frames(count: int) -> void:

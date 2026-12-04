@@ -12,7 +12,7 @@ func _ready() -> void:
 	EventBus.game_over_triggered.connect(_on_game_over)
 	%PlayAgainBtn.pressed.connect(func(): EventBus.restart_requested.emit())
 	%NextBtn.pressed.connect(func(): EventBus.next_level_requested.emit())
-	%MenuBtn.pressed.connect(func(): Navigation.go_to(get_tree(), "res://scenes/ui/MainMenu.tscn"))
+	%MenuBtn.pressed.connect(func(): Navigation.go_to(get_tree(), "res://scenes/ui/LevelSelect.tscn"))
 	UIStyle.bind_buttons(self)
 	hide()
 
@@ -32,6 +32,8 @@ func _on_game_over(winner_id: int, scores: Dictionary) -> void:
 	%ScoreLabel.text = str(scores.get(1, 0))
 	var birds := int(GameState.players.get(1, {}).get("birds_left", 0))
 	%BonusLabel.text = "Bird bonus +%d" % (birds * 500) if won else "Give it another shot."
+	if won and Campaign.LEVELS.has(GameState.current_level_path) and CampaignProgress.last_save_error != OK:
+		%BonusLabel.text = "Progress could not be saved."
 	for index in range(3):
 		var star := %Stars.get_child(index) as TextureRect
 		star.modulate = Color.WHITE if index < GameState.stars else Color(0.35, 0.32, 0.22, 0.2)

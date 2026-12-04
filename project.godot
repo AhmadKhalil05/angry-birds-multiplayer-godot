@@ -21,6 +21,7 @@ config/icon="res://assets/ui/icon.svg"
 
 EventBus="*res://autoloads/EventBus.gd"
 GameState="*res://autoloads/GameState.gd"
+CampaignProgress="*res://autoloads/CampaignProgress.gd"
 NetworkManager="*res://autoloads/NetworkManager.gd"
 Preferences="*res://autoloads/Preferences.gd"
 AudioManager="*res://autoloads/AudioManager.gd"
