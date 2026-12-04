@@ -1,17 +1,17 @@
 extends Node
 
 const SOUNDS := {
-	"click": preload("res://assets/audio/ui/click_001.ogg"),
-	"hover": preload("res://assets/audio/ui/tick_001.ogg"),
-	"launch": preload("res://assets/audio/gameplay/launch.wav"),
-	"stretch": preload("res://assets/audio/gameplay/stretch.wav"),
-	"hit": preload("res://assets/audio/gameplay/wood_hit.wav"),
-	"victory": preload("res://assets/audio/gameplay/victory.wav"),
-	"defeat": preload("res://assets/audio/gameplay/defeat.wav"),
+	"click": "res://assets/audio/ui/click_001.ogg",
+	"hover": "res://assets/audio/ui/tick_001.ogg",
+	"launch": "res://assets/audio/gameplay/launch.wav",
+	"stretch": "res://assets/audio/gameplay/stretch.wav",
+	"hit": "res://assets/audio/gameplay/wood_hit.wav",
+	"victory": "res://assets/audio/gameplay/victory.wav",
+	"defeat": "res://assets/audio/gameplay/defeat.wav",
 }
 const TRACKS := {
-	"menu": preload("res://assets/audio/music/monkeys-spinning-monkeys.ogg"),
-	"game": preload("res://assets/audio/music/wholesome.ogg"),
+	"menu": "res://assets/audio/music/monkeys-spinning-monkeys.ogg",
+	"game": "res://assets/audio/music/wholesome.ogg",
 }
 var music: AudioStreamPlayer
 var _effects: Array[AudioStreamPlayer] = []
@@ -40,7 +40,7 @@ func play_music(track: String) -> void:
 		return
 	_track = track
 	music.stop()
-	var stream := TRACKS[track] as AudioStreamOggVorbis
+	var stream := load(TRACKS[track]) as AudioStreamOggVorbis
 	stream.loop = true
 	music.stream = stream
 	if DisplayServer.get_name() != "headless":
@@ -52,7 +52,7 @@ func play_sound(sound: String) -> void:
 		return
 	var player := _effects[_next_effect]
 	_next_effect = (_next_effect + 1) % _effects.size()
-	player.stream = SOUNDS[sound]
+	player.stream = load(SOUNDS[sound]) as AudioStream
 	if DisplayServer.get_name() != "headless":
 		player.play()
 
