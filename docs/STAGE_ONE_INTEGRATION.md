@@ -2,7 +2,7 @@
 
 ## Scope
 
-The merged UI and gameplay components run as one game. Block, Pig and three authored physics levels are included. The AI teammate now owns only the chatbot/hints. The former bullseye range remains a debug regression fixture; Play opens the actual campaign.
+The merged UI and gameplay components run as one game. Block, Pig and five authored physics levels are included. The AI teammate now owns only the chatbot/hints. The former bullseye range remains a debug regression fixture; Play opens campaign selection.
 
 ## Changes
 
@@ -11,7 +11,8 @@ The merged UI and gameplay components run as one game. Block, Pig and three auth
 - A shot resolves after the bird and affected level bodies settle. Clearing the last target on the last bird wins before the exhausted-birds loss is shown.
 - Score and bird counts come from GameState and TurnManager. Runtime dummy keys have been moved to `debug/UIDemo.tscn`.
 - One controller owns the round's pause/result state. Pause cancels a held drag; settings remain usable without resuming physics. Old flight callbacks cannot change a restarted round.
-- Five UI controllers share typography, button styling, animation and audio. The single-player HUD no longer displays an unused second-player score. Results distinguish victory and defeat; stars reflect birds used.
+- UI controllers share typography, button styling, animation and audio. The single-player HUD no longer displays an unused second-player score. Results distinguish victory and defeat; stars reflect birds used.
+- Level selection shows authored layout previews, sequential unlocks and saved records. `CampaignProgress` owns persistent state separately from the per-round `GameState`, so restart and menu transitions cannot erase earned stars or best scores.
 - Music survives scene changes. Master, Music and SFX buses apply saved settings at startup. Headless tests select streams but do not start hardware playback.
 - The unused `scenes/game/Grid.gd` tower generator was removed. `scripts/Grid.gd` remains the grid helper and is used by the practice layout.
 - The original assets and the tested lobby/network/turn-rule implementations are preserved. No online physics synchronization is added in this stage.
@@ -31,14 +32,19 @@ The reusable Block and Pig implementations are in `scenes/game/objects/`, with l
 | Collisions | Birds use layer 2 and collide with layers 1 and 3; ground uses layer 1. Targets use layer 3 (mask bit value 4) |
 | Launch attribution | The single-player bird exposes `player_id=1`. A body's optional `receive_hit(speed, player_id)` can receive bird impact speed |
 
-A dead target should be excluded from `get_remaining_targets()` immediately, even if its visual destruction animation has not finished. Block and Pig share contact-based health and one-shot destruction scoring. The new campaign suite exercises all three real layouts and a separate falling-debris case; the bullseye fixture still checks the UI independently.
+A dead target should be excluded from `get_remaining_targets()` immediately, even if its visual destruction animation has not finished. Block and Pig share contact-based health and one-shot destruction scoring. The new campaign suite exercises all five real layouts and a separate falling-debris case; the bullseye fixture still checks the UI independently.
 
 ## Verification
 
-- Local development runtime: 4.7.2, used for fast regressions only; this does not replace a 4.3 run.
-- 65 stage-one assertions pass at each requested window size, including three actual physics hits, a last-bird victory, a full three-miss loss, pointer/keyboard input, pause/settings and restart.
-- The existing 12-case navigation regression, scene loading/bounds checks and 21 demo assertions pass after integration.
-- Official Godot 4.3 CI passed: 88 lobby/navigation/transport assertions, 124 independent turn-rule/demo assertions, and 65 single-player assertions at each of two window sizes (342 total). The software OpenGL step rendered the initial seven UI/game screenshots successfully. The extended campaign adds a separate real-level suite and eleven visual captures; inspect the latest branch check before merging.
+The required runtime is official Godot 4.3. Local 4.7.2 checks are supplementary. The branch workflow imports a fresh checkout before running:
+
+- Lobby/navigation/real ENet transport and independent turn-rule/demo suites.
+- Input, physics, HUD, pause/settings, last-bird victory, defeat and restart regression at both window sizes.
+- All five authored levels: resting stability, contact damage, legal-shot victories, saved records, next-level unlocks and replay.
+- Selection bounds, locked-card guards and save retention across separate engine processes at both window sizes.
+- Fifteen software OpenGL captures, including fresh/completed selection, every level and victory/defeat. The capture runner fails if a real shot misses its intended result.
+
+Tests and visual captures use isolated campaign save files. Review the branch's latest Godot 4.3 check and `stage-one-screens` artifact before merging.
 
 ## Manual review
 

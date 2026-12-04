@@ -43,6 +43,9 @@ func _run() -> void:
 	if not await _scene("res://scenes/ui/MainMenu.tscn"):
 		return
 	current_scene.get_node("VBox/PlayBtn").pressed.emit()
+	if not await _scene("res://scenes/ui/LevelSelect.tscn"):
+		return
+	current_scene.get_node("%Cards").get_child(0).pressed.emit()
 	if not await _scene("res://scenes/game/Game.tscn"):
 		return
 	Navigation.go_to(_tree, "res://scenes/ui/MainMenu.tscn")

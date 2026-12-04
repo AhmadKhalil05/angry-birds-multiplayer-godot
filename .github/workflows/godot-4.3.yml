@@ -3,7 +3,7 @@ name: Godot 4.3
 on:
   pull_request:
   push:
-    branches: [main, 'fix/**', 'integration/**']
+    branches: [main, 'fix/**', 'integration/**', 'feature/campaign-*']
   workflow_dispatch:
 
 permissions:
@@ -53,7 +53,9 @@ jobs:
         run: python3 tools/test_turn_manager.py
       - name: Single-player input, physics, UI and restart acceptance
         run: python3 tools/test_stage_one.py
-      - name: Three real levels, debris impacts and campaign progression
+      - name: Campaign selection and saves across process restarts
+        run: python3 tools/test_campaign_progress.py
+      - name: Five real levels, debris impacts and campaign progression
         run: python3 tools/test_levels.py
       - name: Render the game and every UI screen
         run: |
@@ -64,12 +66,12 @@ jobs:
           from pathlib import Path
           command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24', os.environ['GODOT_BIN'], '--path', '.', '--resolution', '1280x720', '--rendering-method', 'gl_compatibility', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--max-fps', '120', 'res://debug/VisualReview.tscn']
           environment = dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1')
-          result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=90)
+          result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=150)
           output = result.stdout + result.stderr
           print(output)
           assert result.returncode == 0, result.returncode
           assert 'SCRIPT ERROR' not in output
-          assert len(list(Path('.godot/previews').glob('*.png'))) == 11
+          assert len(list(Path('.godot/previews').glob('*.png'))) == 15
           PY
       - uses: actions/upload-artifact@v4
         with:

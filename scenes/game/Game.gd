@@ -172,6 +172,8 @@ func _finish_round(won: bool) -> void:
 	GameState.stars = mini(3, 1 + birds) if won else 0
 	if won:
 		GameState.add_score(1, birds * 500)
+		if Campaign.LEVELS.has(GameState.current_level_path):
+			CampaignProgress.record_victory(GameState.current_level_path, int(GameState.players[1]["score"]), GameState.stars)
 	sling.set_enabled(false)
 	_settling = false
 	$HUD.show_launch_hint(false)

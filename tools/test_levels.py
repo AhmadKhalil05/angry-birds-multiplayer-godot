@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate real tower destruction and the three-level campaign on Godot 4.3."""
+"""Validate real tower destruction and the five-level campaign on Godot 4.3."""
 import argparse
 import json
 from pathlib import Path

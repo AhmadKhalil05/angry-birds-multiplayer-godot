@@ -1,0 +1,73 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/levels/Level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Pig.tscn" id="3"]
+
+[node name="Level05" type="Node2D"]
+script = ExtResource("1")
+title = "Stronghold"
+birds = 5
+
+[node name="StoneGateLeft" parent="." instance=ExtResource("2")]
+position = Vector2(770, 564)
+material_type = 2
+dimensions = Vector2(32, 120)
+
+[node name="GlassPier" parent="." instance=ExtResource("2")]
+position = Vector2(950, 564)
+material_type = 1
+dimensions = Vector2(32, 120)
+
+[node name="StoneGateRight" parent="." instance=ExtResource("2")]
+position = Vector2(1160, 564)
+material_type = 2
+dimensions = Vector2(32, 120)
+
+[node name="MainFloor" parent="." instance=ExtResource("2")]
+position = Vector2(965, 492)
+dimensions = Vector2(434, 24)
+
+[node name="GlassPostLeft" parent="." instance=ExtResource("2")]
+position = Vector2(818, 438)
+material_type = 1
+dimensions = Vector2(24, 84)
+
+[node name="WoodPostLeft" parent="." instance=ExtResource("2")]
+position = Vector2(926, 438)
+dimensions = Vector2(24, 84)
+
+[node name="WoodPostRight" parent="." instance=ExtResource("2")]
+position = Vector2(1034, 438)
+dimensions = Vector2(24, 84)
+
+[node name="GlassPostRight" parent="." instance=ExtResource("2")]
+position = Vector2(1142, 438)
+material_type = 1
+dimensions = Vector2(24, 84)
+
+[node name="RoofLeft" parent="." instance=ExtResource("2")]
+position = Vector2(872, 384)
+dimensions = Vector2(156, 24)
+
+[node name="RoofRight" parent="." instance=ExtResource("2")]
+position = Vector2(1088, 384)
+material_type = 1
+dimensions = Vector2(156, 24)
+
+[node name="Pig1" parent="." instance=ExtResource("3")]
+position = Vector2(854, 601)
+
+[node name="Pig2" parent="." instance=ExtResource("3")]
+position = Vector2(1064, 601)
+armored = true
+
+[node name="Pig3" parent="." instance=ExtResource("3")]
+position = Vector2(872, 457)
+
+[node name="Pig4" parent="." instance=ExtResource("3")]
+position = Vector2(1088, 457)
+
+[node name="Pig5" parent="." instance=ExtResource("3")]
+position = Vector2(1088, 349)
+armored = true

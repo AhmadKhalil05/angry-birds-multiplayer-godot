@@ -4,11 +4,7 @@ extends Node
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 var tree: SceneTree
 var game: Node
-var recipes := [
-	[Vector2(-90, 34), Vector2(-92, 28), Vector2(-82, 20)],
-	[Vector2(-84, 24), Vector2(-96, 42), Vector2(-96, 42), Vector2(-84, 24)],
-	[Vector2(-90, 40), Vector2(-96, 42), Vector2(-90, 34), Vector2(-94, 26), Vector2(-96, 42)],
-]
+const Shots = preload("res://debug/CampaignShots.gd")
 
 
 func _ready() -> void:
@@ -19,14 +15,23 @@ func _ready() -> void:
 
 func _run() -> void:
 	tree.current_scene = null
-	for index in range(3):
+	var temp_dir := OS.get_environment("TMPDIR")
+	if temp_dir.is_empty():
+		temp_dir = OS.get_environment("TEMP") if OS.has_feature("windows") else "/tmp"
+	CampaignProgress.save_path = temp_dir.path_join("angry-birds-probe-%d.cfg" % Time.get_ticks_usec())
+	CampaignProgress.load_progress()
+	var first := 0
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--level="):
+			first = clampi(int(argument.trim_prefix("--level=")) - 1, 0, Campaign.LEVELS.size() - 1)
+	for index in range(first, Campaign.LEVELS.size()):
 		tree.paused = false
 		GameState.current_level_path = Campaign.LEVELS[index]
 		tree.change_scene_to_file("res://scenes/game/Game.tscn")
 		await _frames(240)
 		game = tree.current_scene
 		print("PROBE_INITIAL:", JSON.stringify(_snapshot(index + 1)))
-		for pull in recipes[index]:
+		for pull in Shots.PULLS[index]:
 			if GameState.current_phase == GameState.Phase.GAME_OVER:
 				break
 			var token: int = game.turns.turn_id
@@ -41,6 +46,7 @@ func _run() -> void:
 			state["pull"] = str(pull)
 			print("PROBE_SHOT:", JSON.stringify(state))
 	tree.paused = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CampaignProgress.save_path))
 	tree.quit()
 
 

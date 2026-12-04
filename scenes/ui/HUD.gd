@@ -51,7 +51,10 @@ func set_birds_left(count: int) -> void:
 
 
 func _on_targets_updated(remaining: int, _total: int) -> void:
-	%TargetsLeft.text = ("%d pigs" if _campaign else "%d targets") % remaining
+	var noun := "pig" if remaining == 1 else "pigs"
+	if not _campaign:
+		noun = "target" if remaining == 1 else "targets"
+	%TargetsLeft.text = "%d %s" % [remaining, noun]
 
 
 func _on_level_loaded(number: int, total: int, title: String) -> void:
