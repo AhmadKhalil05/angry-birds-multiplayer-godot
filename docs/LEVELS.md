@@ -7,7 +7,6 @@
 | 1 · Outpost | A wooden arch around a sheltered pig | 1 | 3 |
 | 2 · Twin towers | Glass supports, a wooden tower, and a pig on its roof | 3 | 4 |
 | 3 · Citadel | Stone protection, a wooden platform, an upper glass roof and an armored pig | 3 | 5 |
-
 | 4 · The bridge | A wide deck on glass/stone piers, an upper shelter and pigs underneath | 4 | 5 |
 | 5 · Stronghold | Two upper shelters, a stone gate, a glass central support and five sheltered pigs | 5 | 5 |
 
