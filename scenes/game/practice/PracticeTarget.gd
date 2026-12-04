@@ -22,6 +22,8 @@ func receive_hit(speed: float, player_id: int) -> void:
 	if not alive or speed < 95.0:
 		return
 	alive = false
+	# Finish the hit animation even if the final hit opens the results overlay.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
 	AudioManager.play_sound("hit")

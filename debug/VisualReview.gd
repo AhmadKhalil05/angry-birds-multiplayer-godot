@@ -33,7 +33,9 @@ func _run() -> void:
 	await _capture("06-pause-settings")
 	game.get_node("PauseMenu").settings_panel.get_node("VBox/BackBtn").pressed.emit()
 	EventBus.pause_toggled.emit(false)
-	EventBus.level_cleared.emit(1)
+	for target in game.level.get_children():
+		if target.has_method("receive_hit"):
+			target.receive_hit(200.0, 1)
 	await _capture("07-results")
 	tree.paused = false
 	print("PREVIEW_FILES: " + ProjectSettings.globalize_path(output_dir))

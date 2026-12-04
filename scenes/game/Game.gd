@@ -128,6 +128,7 @@ func _on_turn_state(snapshot: Dictionary) -> void:
 	var birds := int(snapshot["birds_left"].get(1, 0))
 	GameState.players[1]["birds_left"] = birds
 	EventBus.birds_left_updated.emit(1, birds)
+	$Scenery.set_queue(birds - (1 if snapshot["phase"] == TurnManager.Phase.AIMING else 0))
 
 
 func _on_structure_destroyed(_kind: String, points: int, player_id: int) -> void:
@@ -167,6 +168,7 @@ func _finish_round(won: bool) -> void:
 		GameState.add_score(1, birds * 500)
 	sling.set_enabled(false)
 	_settling = false
+	$HUD.show_launch_hint(false)
 	turns.finish_match("level_cleared" if won else "birds_exhausted")
 	EventBus.game_over_triggered.emit(1 if won else -1, {1: GameState.players[1]["score"]})
 	get_tree().paused = true

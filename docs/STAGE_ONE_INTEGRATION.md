@@ -38,7 +38,7 @@ A dead target should be excluded from `get_remaining_targets()` immediately, eve
 - Local development runtime: 4.7.2, used for fast regressions only; this does not replace a 4.3 run.
 - 65 stage-one assertions pass at each requested window size, including three actual physics hits, a last-bird victory, a full three-miss loss, pointer/keyboard input, pause/settings and restart.
 - The existing 12-case navigation regression, scene loading/bounds checks and 21 demo assertions pass after integration.
-- Target runtime: official Godot 4.3 in GitHub Actions. The workflow includes the full lobby transport and isolated TurnManager suites plus software-rendered screen captures. Check the current branch's workflow result before merging.
+- Official Godot 4.3 CI passed: 88 lobby/navigation/transport assertions, 124 independent turn-rule/demo assertions, and 65 single-player assertions at each of two window sizes (342 total). The software OpenGL step also rendered all seven UI/game screenshots successfully. Inspect the latest branch check before merging.
 
 ## Manual review
 

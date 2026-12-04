@@ -5,11 +5,9 @@ const BIRD = preload("res://assets/characters/birds/red.tres")
 var queued_birds := 2
 
 
-func _ready() -> void:
-	EventBus.birds_left_updated.connect(func(_player_id: int, count: int):
-		queued_birds = maxi(0, count - 1)
-		queue_redraw()
-	)
+func set_queue(count: int) -> void:
+	queued_birds = maxi(0, count)
+	queue_redraw()
 
 
 func _draw() -> void:
