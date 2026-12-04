@@ -11,10 +11,10 @@ config_version=5
 [application]
 
 config/name="AngryBirdsMultiplayer"
-config/description="4-player Angry Birds-style multiplayer game — Godot 4.x base project."
+config/description="A slingshot physics game. Single-player and two-player lobby."
 config/tags=PackedStringArray("multiplayer", "physics", "2d")
 run/main_scene="res://scenes/ui/MainMenu.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://assets/ui/icon.svg"
 
 [autoload]
@@ -22,12 +22,28 @@ config/icon="res://assets/ui/icon.svg"
 EventBus="*res://autoloads/EventBus.gd"
 GameState="*res://autoloads/GameState.gd"
 NetworkManager="*res://autoloads/NetworkManager.gd"
+Preferences="*res://autoloads/Preferences.gd"
+AudioManager="*res://autoloads/AudioManager.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/size/min_width=960
+window/size/min_height=540
 window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[physics]
+
+2d/default_gravity=900.0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 
 [input]
 

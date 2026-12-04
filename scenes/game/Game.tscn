@@ -1,17 +1,40 @@
-[gd_scene load_steps=5 format=3 uid="uid://game"]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Script" path="res://scenes/game/Game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/Pause.tscn" id="3_pause"]
-[ext_resource type="PackedScene" path="res://scenes/ui/GameOver.tscn" id="4_gameover"]
+[ext_resource type="Script" path="res://scenes/game/Game.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Pause.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/GameOver.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/game/slingshot/Slingshot.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/game/network/TurnManager.tscn" id="6"]
+[ext_resource type="Script" path="res://scenes/game/Scenery.gd" id="7"]
+
+[sub_resource type="RectangleShape2D" id="Floor"]
+size = Vector2(1800, 80)
 
 [node name="Game" type="Node2D"]
-script = ExtResource("1_game")
+script = ExtResource("1")
+
+[node name="Scenery" type="Node2D" parent="."]
+script = ExtResource("7")
 
 [node name="World" type="Node2D" parent="."]
 
-[node name="HUD" parent="." instance=ExtResource("2_hud")]
+[node name="Ground" type="StaticBody2D" parent="World"]
+position = Vector2(640, 664)
+collision_layer = 1
+collision_mask = 2
 
-[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Ground"]
+shape = SubResource("Floor")
 
-[node name="GameOverScreen" parent="." instance=ExtResource("4_gameover")]
+[node name="Level" type="Node2D" parent="World"]
+
+[node name="Slingshot" parent="World" instance=ExtResource("5")]
+
+[node name="TurnManager" parent="." instance=ExtResource("6")]
+
+[node name="HUD" parent="." instance=ExtResource("2")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("3")]
+
+[node name="GameOverScreen" parent="." instance=ExtResource("4")]

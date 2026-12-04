@@ -1,37 +1,49 @@
 extends RigidBody2D
-## الطائر: يبقى مجمّد على النبيطة لحد ما ينطلق، وبعدها بيعلن إنه وقف.
 
 signal stopped
 
+@export var player_id := 1
 var launched := false
+var _finished := false
 var _rest_time := 0.0
 var _flight_time := 0.0
+var _impact_speed := 0.0
 
 
 func _ready() -> void:
-	freeze = true  # مجمّد، ما بتأثر عليه الجاذبية قبل الإطلاق
+	freeze = true
+	body_entered.connect(_on_body_entered)
 
 
-func launch(impulse: Vector2) -> void:
+func launch(velocity: Vector2) -> void:
+	if launched or _finished:
+		return
+	_flight_time = 0.0
+	_rest_time = 0.0
 	freeze = false
+	sleeping = false
 	launched = true
-	apply_central_impulse(impulse)
+	linear_velocity = velocity
 
 
 func _physics_process(delta: float) -> void:
 	if not launched:
 		return
+	_impact_speed = maxf(_impact_speed * 0.85, linear_velocity.length())
 	_flight_time += delta
-	if linear_velocity.length() < 15.0:
-		_rest_time += delta
-	else:
-		_rest_time = 0.0
-	# وقف، أو طلع برا الشاشة، أو طوّل كتير
-	if _rest_time > 1.5 or _flight_time > 8.0 \
-			or global_position.y > 2000.0 or global_position.x > 4000.0:
+	_rest_time = _rest_time + delta if linear_velocity.length() < 28.0 else 0.0
+	if _rest_time > 0.6 or _flight_time > 8.0 or global_position.y > 950.0 or global_position.x > 1550.0 or global_position.x < -250.0:
 		_finish()
 
 
+func _on_body_entered(body: Node) -> void:
+	if launched and body.has_method("receive_hit"):
+		body.receive_hit(_impact_speed, player_id)
+
+
 func _finish() -> void:
+	if _finished:
+		return
+	_finished = true
 	launched = false
 	stopped.emit()

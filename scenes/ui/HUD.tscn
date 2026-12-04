@@ -1,39 +1,128 @@
-[gd_scene load_steps=2 format=3 uid="uid://hud"]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/HUD.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scenes/ui/HUD.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/birds/red.tres" id="2"]
 
 [node name="HUD" type="CanvasLayer"]
-script = ExtResource("1_hud")
+layer = 2
+script = ExtResource("1")
 
-[node name="ScoreP1" type="Label" parent="."]
-offset_left = 20.0
-offset_top = 10.0
-offset_right = 200.0
-offset_bottom = 40.0
-text = "P1: 0"
+[node name="Root" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
-[node name="ScoreP2" type="Label" parent="."]
-offset_left = 1000.0
-offset_top = 10.0
-offset_right = 1180.0
-offset_bottom = 40.0
-text = "P2: 0"
+[node name="Top" type="MarginContainer" parent="Root"]
+anchor_right = 1.0
+offset_left = 26.0
+offset_top = 24.0
+offset_right = -26.0
+offset_bottom = 96.0
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="ScorePanel" type="PanelContainer" parent="Root/Top/Row"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/Top/Row/ScorePanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Root/Top/Row/ScorePanel/Row"]
+layout_mode = 2
+text = "Score"
+theme_override_font_sizes/font_size = 18
+
+[node name="ScoreP1" type="Label" parent="Root/Top/Row/ScorePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "0"
+theme_override_font_sizes/font_size = 29
 horizontal_alignment = 2
 
-[node name="BirdsLeft" type="Label" parent="."]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -60.0
-offset_top = 10.0
-offset_right = 60.0
-offset_bottom = 40.0
-text = "Birds: 3"
-horizontal_alignment = 1
+[node name="BirdPanel" type="PanelContainer" parent="Root/Top/Row"]
+layout_mode = 2
+mouse_filter = 2
 
-[node name="PauseBtn" type="Button" parent="."]
-offset_left = 1230.0
-offset_top = 10.0
-offset_right = 1270.0
-offset_bottom = 40.0
+[node name="BirdIcons" type="HBoxContainer" parent="Root/Top/Row/BirdPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Bird0" type="TextureRect" parent="Root/Top/Row/BirdPanel/BirdIcons"]
+custom_minimum_size = Vector2(31, 31)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bird1" type="TextureRect" parent="Root/Top/Row/BirdPanel/BirdIcons"]
+custom_minimum_size = Vector2(31, 31)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bird2" type="TextureRect" parent="Root/Top/Row/BirdPanel/BirdIcons"]
+custom_minimum_size = Vector2(31, 31)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BirdsLeft" type="Label" parent="Root/Top/Row/BirdPanel/BirdIcons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "3"
+visible = false
+
+[node name="Spacer" type="Control" parent="Root/Top/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TargetsLeft" type="Label" parent="Root/Top/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "3 targets"
+theme_override_font_sizes/font_size = 21
+
+[node name="PauseBtn" type="Button" parent="Root/Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 60)
+layout_mode = 2
+theme_type_variation = &"Quiet"
 text = "II"
+tooltip_text = "Pause (Esc)"
+
+[node name="LaunchHint" type="Label" parent="Root"]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_right = 400.0
+offset_top = -66.0
+offset_bottom = -25.0
+text = "Drag the bird and release"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.97, 0.83, 1)
+theme_override_font_sizes/font_size = 22
+mouse_filter = 2
+tooltip_text = "W/S: power · A/D: angle · Space: launch"

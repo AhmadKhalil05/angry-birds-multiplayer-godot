@@ -26,6 +26,10 @@ signal pause_toggled(is_paused: bool)
 ## Emitted when HUD needs a score refresh.
 signal score_updated(player_id: int, new_score: int)
 
+signal birds_left_updated(player_id: int, birds_left: int)
+signal targets_updated(remaining: int, total: int)
+signal restart_requested
+
 ## Emitted when the game-over screen should appear.
 signal game_over_triggered(winner_id: int, scores: Dictionary)
 

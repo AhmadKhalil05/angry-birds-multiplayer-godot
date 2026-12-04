@@ -1,155 +1,63 @@
-# Angry Birds Multiplayer — Godot 4 Base Project
+# Angry Birds Multiplayer
 
-> **Stack:** Godot 4.3 · GDScript · ENet multiplayer  
-> **Team size:** 4 (see role table below)
+Godot **4.3** · GDScript · 1280 × 720
 
-**Team runtime: Godot 4.3.** Open and save this project with 4.3 so teammates can use the same checkout. The launch/test tools check the engine version; pass `--godot /path/to/Godot4.3` or set `GODOT_BIN` when necessary. See [4.3 compatibility](docs/GODOT_4_3_COMPATIBILITY.md) for the regression fix and validation status.
+The stage-one integration connects single-player gameplay, the five UI screens, and TurnManager v1. The two-player ENet lobby remains separate. The AI owner's Pig, Block, three level scenes, and chatbot are still pending; the playable practice range is a temporary integration fixture.
 
-**Current local milestone:** the two-player networking lobby and asset catalog are implemented. See [Lobby stage 1](docs/LOBBY_STAGE_1.md) for launch commands and integration details, and [Assets](assets/README.md) for the organized resource inventory.
+## Run
 
-**TurnManager v1:** the independent turn-rules component and interactive test room are ready. See [TurnManager v1](docs/TURN_MANAGER_V1.md) for the demo, 124-check test suite and the API the gameplay scene can call.
+1. Import `project.godot` in **Godot 4.3**.
+2. Press **F5**, then **Play**.
+3. Drag the bird backward and release. Clear the three practice targets before the birds run out.
 
----
+A/D adjust the keyboard launch angle, W/S adjust power, and Space launches. Escape pauses or resumes. Settings opened from Pause leave the round paused. Restart and Play again create a fresh round.
 
-## Folder Layout
+T, Y and G are not cheats in the real game. The separate `debug/UIDemo.tscn` supports T to update score/birds, G for victory, and L for defeat when checking the UI alone.
 
-```
-angry-birds-multiplayer-godot/
-├── project.godot           # Engine config (viewport, input map, autoloads)
-├── .gitignore              # Godot 4-aware ignore rules
-│
-├── autoloads/              # Global singletons (always in memory)
-│   ├── EventBus.gd         # 🔔 Signal bus — all cross-system events live here
-│   ├── GameState.gd        # 📦 Shared state (scores, phase, player registry)
-│   └── NetworkManager.gd   # 🌐 ENet host/join wrapper stub
-│
-├── scenes/
-│   ├── ui/                 # 🎨 UI/UX Designer owns this folder
-│   │   ├── MainMenu.tscn / .gd
-│   │   ├── Lobby.tscn   / .gd
-│   │   ├── HUD.tscn     / .gd
-│   │   ├── Pause.tscn   / .gd
-│   │   ├── GameOver.tscn/ .gd
-│   │   └── Settings.tscn/ .gd
-│   └── game/               # 🎮 GDScript Dev & Integration Lead owns this
-│       └── Game.tscn / .gd
-│
-├── scripts/
-│   └── Grid.gd             # Utility class (class_name Grid) — no autoload
-│
-└── assets/
-    ├── ui/                 # Icons, fonts, UI sprites
-    │   └── icon.svg        # Placeholder app icon
-    ├── tiles/              # Level tile sprites (.gitkeep placeholder)
-    └── audio/              # SFX & music (.gitkeep placeholder)
-```
+## Stage-one scope
 
----
+| Area | Integrated behavior |
+|---|---|
+| Gameplay | Limited drag, trajectory preview, rigid-body collisions, three birds, shot settlement, score, win/loss and replay |
+| UI | Main Menu, HUD, Pause, results and Settings use the same styling and real game events |
+| Audio | Persistent music, hover/click/launch/impact/result sounds, independent master/music/effects volume |
+| Settings | Saved audio and fullscreen choices, including while paused |
+| Lobby | Existing two-instance host/join/readiness/countdown/disconnect behavior |
+| TurnManager | Independent rules, now also used by the single-player Game scene |
+| AI delivery | Deferred: Pig, Block, three final levels, AIManager and chatbot |
 
-## Autoload Singletons
+## Verify
 
-| Singleton | Path | Purpose |
-|---|---|---|
-| `EventBus` | `autoloads/EventBus.gd` | All game-wide signals. **Never** call another system directly — always go through EventBus. |
-| `GameState` | `autoloads/GameState.gd` | Read-only shared state. Use helpers (`add_score`, `register_player`). |
-| `NetworkManager` | `autoloads/NetworkManager.gd` | ENet host/join. Owned by Multiplayer Engineer. |
-
----
-
-## Core Integration Signals (EventBus)
-
-### UI signals
-| Signal | Args | Description |
-|---|---|---|
-| `scene_change_requested` | `scene_path: String` | Any screen emits this; `Game.gd` changes the scene. |
-| `pause_toggled` | `is_paused: bool` | HUD pause button ↔ Pause menu. |
-| `score_updated` | `player_id, new_score` | GameState → HUD refresh. |
-| `game_over_triggered` | `winner_id, scores` | End of round → GameOver screen. |
-
-### Game / physics signals
-| Signal | Args | Description |
-|---|---|---|
-| `bird_launched` | `player_id, velocity` | Bird fired from slingshot. |
-| `structure_destroyed` | `type, points, player_id` | Pig/block destroyed (awards points). |
-| `level_cleared` | `player_id` | All pigs defeated. |
-
-### Network signals
-| Signal | Args | Description |
-|---|---|---|
-| `peer_joined` | `peer_id, player_name` | New player in lobby. |
-| `peer_left` | `peer_id` | Player disconnected. |
-| `match_countdown_started` | `seconds` | Pre-match countdown. |
-| `match_started` | — | Host signals everyone to load Game scene. |
-
-### AI signals
-| Signal | Args | Description |
-|---|---|---|
-| `ai_hint_requested` | `player_id, game_state_snapshot` | Triggers AI backend call. |
-| `ai_hint_ready` | `player_id, hint_text` | AI response ready to display. |
-
----
-
-## Branch Workflow
-
-```
-main
-├── feature/ui/<name>         → UI/UX Designer
-├── feature/gameplay/<name>   → GDScript Developer & Integration Lead
-├── feature/network/<name>    → Multiplayer Engineer
-└── feature/ai/<name>         → AI Integration Engineer
-```
-
-**Rules:**
-1. **Never commit directly to `main`** — open a PR and get one review.
-2. Each role owns the folders listed above. Cross-folder edits need team sign-off.
-3. `autoloads/EventBus.gd` is the **shared contract** — signal name changes must be announced in the team channel before merging.
-4. `project.godot` changes (new autoloads, input actions) are Integration Lead territory.
-5. Run `git pull --rebase origin main` before starting a new feature branch.
-
----
-
-## Input Map
-
-| Action | Player 1 | Player 2 |
-|---|---|---|
-| Aim left | `A` | `←` |
-| Aim right | `D` | `→` |
-| Aim up | `W` | `↑` |
-| Aim down | `S` | `↓` |
-| Launch | `Space` | `Enter` |
-| Pause | `Escape` | `Escape` |
-
-Gamepad bindings can be added per-player in `project.godot → Input Map`.
-
----
-
-## Getting Started
+The helpers require a real 4.3 runtime. Set `GODOT_BIN` or pass `--godot /path/to/Godot4.3`.
 
 ```bash
-# 1. Clone
-git clone <repo-url>
-cd angry-birds-multiplayer-godot
-
-# 2. Open in Godot 4.3+
-#    File → Open Project → select this folder
-
-# 3. First import: Godot will rebuild the .godot/ cache (gitignored).
-
-# 4. Create your feature branch
-git checkout -b feature/<role>/<short-description>
+python3 tools/test_stage_one.py
+python3 tools/test_lobby.py
+python3 tools/test_turn_manager.py
 ```
 
----
+`test_stage_one.py` exercises mouse input, physics contacts, score/ammo updates, pause, settings persistence, last-bird victory, defeat, keyboard launch and restart at 1280×720 and 960×540. The lobby suite includes real UDP peers. TurnManager is additionally tested in an empty project.
 
-## Role Responsibilities Summary
+GitHub Actions downloads the official Godot 4.3 Linux runtime, imports a fresh checkout, runs all three suites, renders all UI/game screens through software OpenGL and uploads the seven screenshots as `stage-one-screens`.
 
-| Role | Primary ownership | Key files |
-|---|---|---|
-| **UI/UX Designer** | `scenes/ui/` | All `.tscn` + `.gd` files in `scenes/ui/`, `assets/ui/` |
-| **GDScript Dev & Integration Lead** | `scenes/game/`, `scripts/`, `autoloads/EventBus.gd`, `autoloads/GameState.gd` | `Game.gd`, `Grid.gd`, `EventBus.gd`, `GameState.gd` |
-| **Multiplayer Engineer** | `autoloads/NetworkManager.gd` | `NetworkManager.gd`, future `scenes/game/levels/` networking |
-| **AI Integration Engineer** | New `autoloads/AIManager.gd` (to be created) | AI signal handlers, Gemini/OpenAI API calls |
+For a local visual capture, run `debug/VisualReview.tscn` with a rendering device. Images are written to `.godot/previews/`.
 
----
+## Code map
 
-*Current delivery: networking lobby stage 1, asset preparation and standalone TurnManager v1. Playable levels, gameplay wiring and AI integration remain separate tasks.*
+| Path | Responsibility |
+|---|---|
+| `scenes/game/Game.gd` | Single-player lifecycle, level loading, authoritative score, pause and restart |
+| `scenes/game/slingshot/` | Pointer/keyboard aiming and bird physics |
+| `scenes/game/practice/` | Temporary target range, kept apart from the AI owner's level folder |
+| `scenes/game/network/TurnManager.gd` | Standalone turn and bird-allocation rules |
+| `scenes/ui/` | UI scenes/controllers and shared `GameUI.gd` styling |
+| `autoloads/EventBus.gd`, `GameState.gd` | Shared event contract and match state |
+| `autoloads/Preferences.gd`, `AudioManager.gd` | Saved preferences, audio buses, persistent sound/music |
+| `autoloads/NetworkManager.gd` | Two-player ENet lobby |
+| `scripts/Grid.gd` | Grid coordinates and placement |
+
+See [stage-one integration](docs/STAGE_ONE_INTEGRATION.md), [Lobby](docs/LOBBY_STAGE_1.md), [TurnManager](docs/TURN_MANAGER_V1.md), and [asset inventory](assets/README.md).
+
+## Team workflow
+
+Work on a feature or integration branch and open a pull request against `main`. Keep the shared signal names compatible, run the 4.3 checks, and get one review before merging. The integration branch intentionally spans the UI and gameplay areas. AI-owned files are not replaced by the practice fixture.

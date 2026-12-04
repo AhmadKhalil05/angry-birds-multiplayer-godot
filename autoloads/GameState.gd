@@ -38,6 +38,18 @@ var is_host: bool = false
 ## Current level resource path (set before scene transition).
 var current_level_path: String = ""
 
+var round_result := ""
+var stars := 0
+
+
+func begin_single_player(level_path: String = "") -> void:
+	reset()
+	current_level_path = level_path
+	local_player_count = 1
+	is_host = false
+	register_player(1, "Player")
+	current_phase = Phase.PLAYING
+
 # ------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------
@@ -70,3 +82,7 @@ func reset() -> void:
 	players.clear()
 	current_phase = Phase.MENU
 	current_level_path = ""
+	local_player_count = 1
+	is_host = false
+	round_result = ""
+	stars = 0
