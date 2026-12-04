@@ -2,6 +2,7 @@ extends Node2D
 
 const BirdScene = preload("res://scenes/game/slingshot/Bird.tscn")
 const PracticeScene = preload("res://scenes/game/practice/PracticeRange.tscn")
+const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 
 @onready var turns: TurnManager = $TurnManager
 @onready var sling = $World/Slingshot
@@ -18,10 +19,13 @@ var _transitioning := false
 func _ready() -> void:
 	NetworkManager.leave()
 	var level_path := GameState.current_level_path
+	if level_path.is_empty():
+		level_path = Campaign.LEVELS[0]
 	GameState.begin_single_player(level_path)
 	EventBus.scene_change_requested.connect(_on_scene_change_requested)
 	EventBus.pause_toggled.connect(_on_pause_requested)
 	EventBus.restart_requested.connect(_restart)
+	EventBus.next_level_requested.connect(_next_level)
 	EventBus.structure_destroyed.connect(_on_structure_destroyed)
 	EventBus.level_cleared.connect(_on_level_cleared)
 	turns.state_changed.connect(_on_turn_state)
@@ -29,14 +33,16 @@ func _ready() -> void:
 	turns.match_finished.connect(_on_match_finished)
 	sling.launch_requested.connect(_launch_bird)
 	_load_level(level_path)
+	var level_number: int = Campaign.LEVELS.find(GameState.current_level_path)
+	EventBus.level_loaded.emit(level_number + 1, Campaign.LEVELS.size(), str(level.get("title")) if level_number >= 0 else "Practice")
 	_total_targets = remaining_targets()
 	EventBus.targets_updated.emit(_total_targets, _total_targets)
 	AudioManager.play_music("game")
-	turns.start_match([1], 3)
+	turns.start_match([1], int(level.get("birds")) if level_number >= 0 else 3)
 
 
 func _load_level(path: String) -> void:
-	var scene: PackedScene = PracticeScene
+	var scene := load(Campaign.LEVELS[0]) as PackedScene
 	if not path.is_empty() and ResourceLoader.exists(path):
 		var candidate = load(path)
 		if candidate is PackedScene:
@@ -106,10 +112,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_settle_time += delta
 	_quiet_time = _quiet_time + delta if _level_is_settled() else 0.0
-	if _quiet_time >= 0.45 or _settle_time > 3.0:
+	if _quiet_time >= 0.6 or _settle_time > 6.0:
 		_settling = false
 		if remaining_targets() == 0:
-			_finish_round(true)
+			_finish_round.call_deferred(true)
 		else:
 			turns.resolve_shot(1, _shot_token)
 
@@ -198,6 +204,15 @@ func _restart() -> void:
 	sling.set_enabled(false)
 	get_tree().paused = false
 	get_tree().reload_current_scene.call_deferred()
+
+
+func _next_level() -> void:
+	if GameState.round_result != "victory":
+		return
+	var path := Campaign.next_level(GameState.current_level_path)
+	if not path.is_empty():
+		GameState.current_level_path = path
+		_restart()
 
 
 func _on_scene_change_requested(path: String) -> void:

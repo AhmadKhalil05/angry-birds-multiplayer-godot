@@ -29,6 +29,8 @@ signal score_updated(player_id: int, new_score: int)
 signal birds_left_updated(player_id: int, birds_left: int)
 signal targets_updated(remaining: int, total: int)
 signal restart_requested
+signal next_level_requested
+signal level_loaded(number: int, total: int, title: String)
 
 ## Emitted when the game-over screen should appear.
 signal game_over_triggered(winner_id: int, scores: Dictionary)

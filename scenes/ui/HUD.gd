@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 var _score_tween: Tween
+var _bird_icons: Array[TextureRect] = []
+var _campaign := false
 
 
 func _ready() -> void:
@@ -9,6 +11,10 @@ func _ready() -> void:
 	EventBus.score_updated.connect(_on_score_updated)
 	EventBus.birds_left_updated.connect(_on_birds_updated)
 	EventBus.targets_updated.connect(_on_targets_updated)
+	EventBus.level_loaded.connect(_on_level_loaded)
+	for child in %BirdIcons.get_children():
+		if child is TextureRect:
+			_bird_icons.append(child)
 	%PauseBtn.pressed.connect(func():
 		if GameState.current_phase == GameState.Phase.PLAYING:
 			EventBus.pause_toggled.emit(true)
@@ -35,13 +41,22 @@ func _on_birds_updated(player_id: int, count: int) -> void:
 
 func set_birds_left(count: int) -> void:
 	%BirdsLeft.text = "%d" % count
-	for index in range(3):
-		var icon := %BirdIcons.get_child(index) as TextureRect
+	while _bird_icons.size() < count:
+		var icon := _bird_icons[0].duplicate() as TextureRect
+		%BirdIcons.add_child(icon)
+		_bird_icons.append(icon)
+	for index in range(_bird_icons.size()):
+		var icon := _bird_icons[index]
 		icon.modulate = Color.WHITE if index < count else Color(0.3, 0.35, 0.2, 0.25)
 
 
 func _on_targets_updated(remaining: int, _total: int) -> void:
-	%TargetsLeft.text = "%d targets" % remaining
+	%TargetsLeft.text = ("%d pigs" if _campaign else "%d targets") % remaining
+
+
+func _on_level_loaded(number: int, total: int, title: String) -> void:
+	_campaign = number > 0
+	%LevelName.text = "%d/%d · %s" % [number, total, title] if _campaign else title
 
 
 func show_launch_hint(show_hint: bool) -> void:

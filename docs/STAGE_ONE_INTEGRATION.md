@@ -2,12 +2,12 @@
 
 ## Scope
 
-The merged UI and gameplay components now run as one game. The AI delivery remains excluded: no Pig/Block implementation, three final level scenes, AI service, or chatbot is claimed complete. `scenes/game/practice/` supplies three stationary bullseyes solely to make the rest of the game playable and testable.
+The merged UI and gameplay components run as one game. Block, Pig and three authored physics levels are included. The AI teammate now owns only the chatbot/hints. The former bullseye range remains a debug regression fixture; Play opens the actual campaign.
 
 ## Changes
 
 - `Game.tscn` now contains ground collision, a level mount, slingshot, bird physics, TurnManager, HUD, Pause and results.
-- A valid release spends exactly one bird. A short click or a cancelled drag spends none. A second release cannot fire twice.
+- Each level specifies its bird budget. A valid release spends exactly one bird. A short click or a cancelled drag spends none. A second release cannot fire twice.
 - A shot resolves after the bird and affected level bodies settle. Clearing the last target on the last bird wins before the exhausted-birds loss is shown.
 - Score and bird counts come from GameState and TurnManager. Runtime dummy keys have been moved to `debug/UIDemo.tscn`.
 - One controller owns the round's pause/result state. Pause cancels a held drag; settings remain usable without resuming physics. Old flight callbacks cannot change a restarted round.
@@ -16,9 +16,9 @@ The merged UI and gameplay components now run as one game. The AI delivery remai
 - The unused `scenes/game/Grid.gd` tower generator was removed. `scripts/Grid.gd` remains the grid helper and is used by the practice layout.
 - The original assets and the tested lobby/network/turn-rule implementations are preserved. No online physics synchronization is added in this stage.
 
-## Level handoff for the AI owner
+## Level contract
 
-The integration does not impose a Pig or Block implementation. A final level can be mounted by setting `GameState.current_level_path` before opening `Game.tscn`.
+The reusable Block and Pig implementations are in `scenes/game/objects/`, with layouts and campaign order in `scenes/game/levels/`. Another level can be mounted by setting `GameState.current_level_path` before opening `Game.tscn`. See [physics levels](LEVELS.md).
 
 | Contract | Behavior |
 |---|---|
@@ -31,14 +31,14 @@ The integration does not impose a Pig or Block implementation. A final level can
 | Collisions | Birds use layer 2 and collide with layers 1 and 3; ground uses layer 1. Targets use layer 3 (mask bit value 4) |
 | Launch attribution | The single-player bird exposes `player_id=1`. A body's optional `receive_hit(speed, player_id)` can receive bird impact speed |
 
-A dead target should be excluded from `get_remaining_targets()` immediately, even if its visual destruction animation has not finished. The level owner remains responsible for target health and block damage. Adapt the handoff when the actual delivery arrives, then run its acceptance cases; the temporary range does not validate three missing levels.
+A dead target should be excluded from `get_remaining_targets()` immediately, even if its visual destruction animation has not finished. Block and Pig share contact-based health and one-shot destruction scoring. The new campaign suite exercises all three real layouts and a separate falling-debris case; the bullseye fixture still checks the UI independently.
 
 ## Verification
 
 - Local development runtime: 4.7.2, used for fast regressions only; this does not replace a 4.3 run.
 - 65 stage-one assertions pass at each requested window size, including three actual physics hits, a last-bird victory, a full three-miss loss, pointer/keyboard input, pause/settings and restart.
 - The existing 12-case navigation regression, scene loading/bounds checks and 21 demo assertions pass after integration.
-- Official Godot 4.3 CI passed: 88 lobby/navigation/transport assertions, 124 independent turn-rule/demo assertions, and 65 single-player assertions at each of two window sizes (342 total). The software OpenGL step also rendered all seven UI/game screenshots successfully. Inspect the latest branch check before merging.
+- Official Godot 4.3 CI passed: 88 lobby/navigation/transport assertions, 124 independent turn-rule/demo assertions, and 65 single-player assertions at each of two window sizes (342 total). The software OpenGL step rendered the initial seven UI/game screenshots successfully. The extended campaign adds a separate real-level suite and eleven visual captures; inspect the latest branch check before merging.
 
 ## Manual review
 

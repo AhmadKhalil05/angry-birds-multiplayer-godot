@@ -6,6 +6,10 @@ const SOUNDS := {
 	"launch": "res://assets/audio/gameplay/launch.wav",
 	"stretch": "res://assets/audio/gameplay/stretch.wav",
 	"hit": "res://assets/audio/gameplay/wood_hit.wav",
+	"wood": "res://assets/audio/gameplay/wood_hit.wav",
+	"glass": "res://assets/audio/gameplay/glass_break.wav",
+	"stone": "res://assets/audio/gameplay/stone_hit.wav",
+	"pig": "res://assets/audio/gameplay/pig_pop.wav",
 	"victory": "res://assets/audio/gameplay/victory.wav",
 	"defeat": "res://assets/audio/gameplay/defeat.wav",
 }

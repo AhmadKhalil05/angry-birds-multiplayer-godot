@@ -3,6 +3,7 @@ extends Node
 
 var tree: SceneTree
 var output_dir := "res://.godot/previews"
+const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 
 
 func _ready() -> void:
@@ -33,13 +34,41 @@ func _run() -> void:
 	await _capture("06-pause-settings")
 	game.get_node("PauseMenu").settings_panel.get_node("VBox/BackBtn").pressed.emit()
 	EventBus.pause_toggled.emit(false)
-	for target in game.level.get_children():
-		if target.has_method("receive_hit"):
-			target.receive_hit(200.0, 1)
+	await _shoot(game, [Vector2(-90, 34)])
 	await _capture("07-results")
+	game.get_node("GameOverScreen").get_node("%NextBtn").pressed.emit()
+	await _capture("08-level-two")
+	game = tree.current_scene
+	await _shoot(game, [Vector2(-84, 24), Vector2(-96, 42)])
+	game.get_node("GameOverScreen").get_node("%NextBtn").pressed.emit()
+	await _capture("09-citadel")
+	game = tree.current_scene
+	await _shoot(game, [Vector2(-90, 40), Vector2(-96, 42), Vector2(-90, 34), Vector2(-94, 26), Vector2(-96, 42)])
+	await _capture("10-campaign-cleared")
+	tree.paused = false
+	GameState.current_level_path = Campaign.LEVELS[0]
+	tree.reload_current_scene()
+	await _frames(30)
+	game = tree.current_scene
+	await _shoot(game, [Vector2(90, 0), Vector2(90, 0), Vector2(90, 0)])
+	await _capture("11-defeat")
 	tree.paused = false
 	print("PREVIEW_FILES: " + ProjectSettings.globalize_path(output_dir))
 	tree.quit()
+
+
+func _shoot(game: Node, pulls: Array) -> void:
+	for pull in pulls:
+		if GameState.current_phase == GameState.Phase.GAME_OVER:
+			break
+		var token: int = game.turns.turn_id
+		game.sling.aim_at(pull)
+		game.sling.release()
+		for _frame in range(2100):
+			await tree.process_frame
+			if token != game.turns.turn_id or GameState.current_phase == GameState.Phase.GAME_OVER:
+				break
+		await _frames(4)
 
 
 func _capture(file_name: String) -> void:

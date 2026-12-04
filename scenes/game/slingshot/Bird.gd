@@ -37,8 +37,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if launched and body.has_method("receive_hit"):
+	if launched and not body.is_in_group("level_body") and body.has_method("receive_hit"):
 		body.receive_hit(_impact_speed, player_id)
+
+
+func get_impact_speed() -> float:
+	return _impact_speed
+
+
+func get_damage_owner() -> int:
+	return player_id
 
 
 func _finish() -> void:

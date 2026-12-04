@@ -1,0 +1,62 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/levels/Level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Pig.tscn" id="3"]
+
+[node name="Level03" type="Node2D"]
+script = ExtResource("1")
+title = "Citadel"
+birds = 5
+
+[node name="Block1" parent="." instance=ExtResource("2")]
+position = Vector2(800, 576)
+material_type = 2
+dimensions = Vector2(36, 96)
+
+[node name="Block2" parent="." instance=ExtResource("2")]
+position = Vector2(1120, 576)
+material_type = 2
+dimensions = Vector2(36, 96)
+
+[node name="Block3" parent="." instance=ExtResource("2")]
+position = Vector2(960, 516)
+material_type = 0
+dimensions = Vector2(366, 24)
+
+[node name="Block4" parent="." instance=ExtResource("2")]
+position = Vector2(914, 459)
+material_type = 0
+dimensions = Vector2(24, 90)
+
+[node name="Block5" parent="." instance=ExtResource("2")]
+position = Vector2(1008, 459)
+material_type = 0
+dimensions = Vector2(24, 90)
+
+[node name="Block6" parent="." instance=ExtResource("2")]
+position = Vector2(961, 402)
+material_type = 1
+dimensions = Vector2(156, 24)
+
+[node name="Block7" parent="." instance=ExtResource("2")]
+position = Vector2(822, 492)
+material_type = 2
+dimensions = Vector2(52, 24)
+
+[node name="Block8" parent="." instance=ExtResource("2")]
+position = Vector2(1098, 492)
+material_type = 2
+dimensions = Vector2(52, 24)
+
+[node name="Pig1" parent="." instance=ExtResource("3")]
+position = Vector2(874, 601)
+armored = false
+
+[node name="Pig2" parent="." instance=ExtResource("3")]
+position = Vector2(1044, 601)
+armored = true
+
+[node name="Pig3" parent="." instance=ExtResource("3")]
+position = Vector2(960, 481)
+armored = false

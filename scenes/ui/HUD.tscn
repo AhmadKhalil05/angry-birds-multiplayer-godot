@@ -91,10 +91,13 @@ layout_mode = 2
 text = "3"
 visible = false
 
-[node name="Spacer" type="Control" parent="Root/Top/Row"]
+[node name="LevelName" type="Label" parent="Root/Top/Row"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
 
 [node name="TargetsLeft" type="Label" parent="Root/Top/Row"]
 unique_name_in_owner = true

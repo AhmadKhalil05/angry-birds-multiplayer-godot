@@ -1,5 +1,5 @@
 extends Node
-## Exercise the shipped scenes and actual physics, without the AI owner's levels.
+## UI and slingshot regression using a controlled practice fixture.
 
 var checks := 0
 var failures: Array[String] = []
@@ -31,9 +31,13 @@ func _run() -> void:
 	tree.current_scene.get_node("VBox/PlayBtn").pressed.emit()
 	await _frames(10)
 	game = tree.current_scene
+	GameState.current_level_path = "res://scenes/game/practice/PracticeRange.tscn"
+	tree.reload_current_scene()
+	await _frames(10)
+	game = tree.current_scene
 	_check(game.scene_file_path == "res://scenes/game/Game.tscn", "Play opens the integrated game")
 	_check(GameState.players.size() == 1 and GameState.players.has(1), "single-player roster is fresh")
-	_check(game.remaining_targets() == 3, "practice targets are available while AI levels are pending")
+	_check(game.remaining_targets() == 3, "practice fixture is available for focused UI regression")
 	_check(game.turns.get_birds_left(1) == 3, "round starts with three birds")
 	_check(game.get_node("HUD").get_node("%ScoreP1").text == "0", "HUD starts at zero")
 	for key in [KEY_T, KEY_Y, KEY_G]:
@@ -145,7 +149,7 @@ func _run() -> void:
 	game = tree.current_scene
 	_check(not tree.paused and game.turns.get_birds_left(1) == 3, "Restart from pause creates a fresh round")
 	await _frames(90)
-	_check(game.remaining_targets() == 3 and GameState.players[1]["score"] == 0, "callbacks from the old flight cannot affect a restarted round")
+	_check(game.remaining_targets() == 1 and GameState.players[1]["score"] == 0, "callbacks from the old flight cannot affect a restarted round")
 	_finish()
 
 
