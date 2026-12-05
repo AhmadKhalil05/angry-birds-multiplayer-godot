@@ -3,6 +3,7 @@ extends Node2D
 const BirdScene = preload("res://scenes/game/slingshot/Bird.tscn")
 const PracticeScene = preload("res://scenes/game/practice/PracticeRange.tscn")
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const GameSnapshot = preload("res://scripts/ai/GameSnapshot.gd")
 
 @onready var turns: TurnManager = $TurnManager
 @onready var sling = $World/Slingshot
@@ -14,6 +15,7 @@ var _settle_time := 0.0
 var _quiet_time := 0.0
 var _total_targets := 0
 var _transitioning := false
+var _ai_chat_open := false
 
 
 func _ready() -> void:
@@ -28,6 +30,10 @@ func _ready() -> void:
 	EventBus.next_level_requested.connect(_next_level)
 	EventBus.structure_destroyed.connect(_on_structure_destroyed)
 	EventBus.level_cleared.connect(_on_level_cleared)
+	EventBus.ai_chat_toggled.connect(_on_ai_chat_toggled)
+	EventBus.ai_hint_requested.connect(_on_ai_hint_requested)
+	AIManager.reset_round_budget()
+	AIManager.clear_history()
 	turns.state_changed.connect(_on_turn_state)
 	turns.turn_started.connect(_on_turn_started)
 	turns.match_finished.connect(_on_match_finished)
@@ -79,7 +85,7 @@ func _spawn_bird(token: int) -> void:
 	$World.add_child(active_bird)
 	active_bird.stopped.connect(_on_bird_stopped.bind(token))
 	sling.set_bird(active_bird)
-	sling.set_enabled(true)
+	sling.set_enabled(not _ai_chat_open)
 	$HUD.show_launch_hint(turns.turn_number == 1)
 
 
@@ -176,6 +182,8 @@ func _finish_round(won: bool) -> void:
 			CampaignProgress.record_victory(GameState.current_level_path, int(GameState.players[1]["score"]), GameState.stars)
 	sling.set_enabled(false)
 	_settling = false
+	if _ai_chat_open:
+		EventBus.ai_chat_toggled.emit(false)
 	$HUD.show_launch_hint(false)
 	turns.finish_match("level_cleared" if won else "birds_exhausted")
 	EventBus.game_over_triggered.emit(1 if won else -1, {1: GameState.players[1]["score"]})
@@ -186,23 +194,47 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_pause") and not event.is_echo() and GameState.current_phase == GameState.Phase.PLAYING:
 		get_viewport().set_input_as_handled()
 		EventBus.pause_toggled.emit(true)
+	elif event.is_action_pressed("ai_chat_toggle") and not event.is_echo() and GameState.current_phase == GameState.Phase.PLAYING:
+		get_viewport().set_input_as_handled()
+		EventBus.ai_chat_toggled.emit(not _ai_chat_open)
 
 
 func _on_pause_requested(paused: bool) -> void:
 	if paused and GameState.current_phase == GameState.Phase.PLAYING:
+		if _ai_chat_open:
+			EventBus.ai_chat_toggled.emit(false)
 		GameState.current_phase = GameState.Phase.PAUSED
 		sling.set_enabled(false)
 		get_tree().paused = true
 	elif not paused and GameState.current_phase == GameState.Phase.PAUSED:
 		get_tree().paused = false
 		GameState.current_phase = GameState.Phase.PLAYING
+		sling.set_enabled(not _ai_chat_open and turns.phase == TurnManager.Phase.AIMING)
+
+
+func get_ai_snapshot() -> Dictionary:
+	return GameSnapshot.capture(self)
+
+
+func _on_ai_chat_toggled(opened: bool) -> void:
+	_ai_chat_open = opened
+	if opened:
+		sling.set_enabled(false)
+	elif GameState.current_phase == GameState.Phase.PLAYING:
 		sling.set_enabled(turns.phase == TurnManager.Phase.AIMING)
+
+
+func _on_ai_hint_requested(player_id: int, snapshot: Dictionary) -> void:
+	var payload := snapshot if not snapshot.is_empty() else get_ai_snapshot()
+	AIManager.ask("Give me a quick tactical tip for this level.", payload, player_id)
 
 
 func _restart() -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	AIManager.cancel_pending()
+	AIManager.clear_history()
 	sling.set_enabled(false)
 	get_tree().paused = false
 	get_tree().reload_current_scene.call_deferred()
@@ -221,6 +253,8 @@ func _on_scene_change_requested(path: String) -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	AIManager.cancel_pending()
+	AIManager.clear_history()
 	get_tree().paused = false
 	GameState.reset()
 	get_tree().change_scene_to_file.call_deferred(path)

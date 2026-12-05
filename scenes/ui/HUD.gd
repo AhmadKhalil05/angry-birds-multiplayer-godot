@@ -4,6 +4,7 @@ const UIStyle = preload("res://scenes/ui/GameUI.gd")
 var _score_tween: Tween
 var _bird_icons: Array[TextureRect] = []
 var _campaign := false
+var _chat_open := false
 
 
 func _ready() -> void:
@@ -15,10 +16,15 @@ func _ready() -> void:
 	for child in %BirdIcons.get_children():
 		if child is TextureRect:
 			_bird_icons.append(child)
+	%CoachBtn.pressed.connect(func():
+		if GameState.current_phase == GameState.Phase.PLAYING:
+			EventBus.ai_chat_toggled.emit(not _chat_open)
+	)
 	%PauseBtn.pressed.connect(func():
 		if GameState.current_phase == GameState.Phase.PLAYING:
 			EventBus.pause_toggled.emit(true)
 	)
+	EventBus.ai_chat_toggled.connect(func(opened: bool): _chat_open = opened)
 	UIStyle.bind_buttons(self)
 
 
