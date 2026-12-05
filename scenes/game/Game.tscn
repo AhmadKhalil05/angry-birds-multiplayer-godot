@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/game/Game.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/game/slingshot/Slingshot.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/game/network/TurnManager.tscn" id="6"]
 [ext_resource type="Script" path="res://scenes/game/Scenery.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/AIChat.tscn" id="8"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1800, 80)
@@ -34,6 +35,8 @@ shape = SubResource("Floor")
 [node name="TurnManager" parent="." instance=ExtResource("6")]
 
 [node name="HUD" parent="." instance=ExtResource("2")]
+
+[node name="AIChat" parent="." instance=ExtResource("8")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("3")]
 

@@ -44,5 +44,9 @@ Desktop.ini
 __pycache__/
 *.py[cod]
 
+# --- AI proxy secrets ---
+ai_proxy/.env
+.env
+
 # --- Logs ---
 *.log

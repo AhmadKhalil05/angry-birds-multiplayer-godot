@@ -105,6 +105,14 @@ layout_mode = 2
 text = "3 targets"
 theme_override_font_sizes/font_size = 21
 
+[node name="CoachBtn" type="Button" parent="Root/Top/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 60)
+layout_mode = 2
+theme_type_variation = &"Quiet"
+text = "Coach"
+tooltip_text = "Ask Red Coach (C)"
+
 [node name="PauseBtn" type="Button" parent="Root/Top/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(68, 60)
