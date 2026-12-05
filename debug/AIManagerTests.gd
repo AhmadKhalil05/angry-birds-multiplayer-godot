@@ -8,6 +8,9 @@ var checks := 0
 var failures: Array[String] = []
 var tree: SceneTree
 var _saved_volumes: Array = []
+var _transport_calls := 0
+var _last_response: Dictionary = {}
+var _last_hint := ""
 
 
 func _ready() -> void:
@@ -52,9 +55,9 @@ func _run() -> void:
 	_bounds(game.get_node("HUD").get_node("Root/Top"), "HUD top row with CoachBtn")
 
 	# 3. Mocked HTTP structured JSON response + caching
-	var transport_calls := 0
+	_transport_calls = 0
 	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
-		transport_calls += 1
+		_transport_calls += 1
 		return {
 			"result": HTTPRequest.RESULT_SUCCESS,
 			"code": 200,
@@ -68,30 +71,31 @@ func _run() -> void:
 		}
 	)
 
-	var last_response: Dictionary = {}
-	var last_hint := ""
-	EventBus.ai_response_received.connect(func(_pid: int, data: Dictionary): last_response = data)
-	EventBus.ai_hint_ready.connect(func(_pid: int, txt: String): last_hint = txt)
+	_last_response = {}
+	_last_hint = ""
+	EventBus.ai_response_received.connect(_on_test_response)
+	EventBus.ai_hint_ready.connect(_on_test_hint)
 
 	var before_msgs := chat.get_node("%Messages").get_child_count()
 	chat.get_node("%InputEdit").text = "Where should I aim?"
 	chat.get_node("%SendBtn").pressed.emit()
 	await _frames(4)
 
-	_check(transport_calls == 1, "First question triggers mocked HTTP transport")
-	_check(last_response.get("source") == "llm", "Structured LLM response received")
-	_check(int(last_response.get("suggested_angle_deg", 0)) == 28, "Parsed suggested_angle_deg")
-	_check(int(last_response.get("suggested_power_pct", 0)) == 88, "Parsed suggested_power_pct")
-	_check("x=828" in last_hint, "EventBus.ai_hint_ready emits reply text")
+	_check(_transport_calls == 1, "First question triggers mocked HTTP transport")
+	_check(_last_response.get("source") == "llm", "Structured LLM response received")
+	_check(int(_last_response.get("suggested_angle_deg", 0)) == 28, "Parsed suggested_angle_deg")
+	_check(int(_last_response.get("suggested_power_pct", 0)) == 88, "Parsed suggested_power_pct")
+	_check("x=828" in _last_hint, "EventBus.ai_hint_ready emits reply text")
 	_check(chat.get_node("%Messages").get_child_count() == before_msgs + 2, "Chat UI appends user + Red bubbles")
 
 	# Repeat identical prompt -> cache hit
+	AIManager.reset_round_budget()
 	chat.get_node("%QuickBestBtn").pressed.emit()
-	await _frames(3)
-	var calls_after_quick := transport_calls
+	await _frames(4)
+	var calls_after_quick := _transport_calls
 	chat.get_node("%QuickBestBtn").pressed.emit()
-	await _frames(3)
-	_check(transport_calls == calls_after_quick and last_response.get("source") == "cache", "Repeated prompt hits AIManager cache")
+	await _frames(4)
+	_check(_transport_calls == calls_after_quick and _last_response.get("source") == "cache", "Repeated prompt hits AIManager cache")
 
 	# 4. Malformed / HTTP 500 -> deterministic offline fallback
 	AIManager.clear_cache()
@@ -101,7 +105,7 @@ func _run() -> void:
 	)
 	AIManager.ask("Any advice?", snap, 1)
 	await _frames(4)
-	_check(last_response.get("source") == "fallback" and not last_hint.is_empty(), "HTTP 500 triggers offline tactical fallback")
+	_check(_last_response.get("source") == "fallback" and not _last_hint.is_empty(), "HTTP 500 triggers offline tactical fallback")
 
 	# 5. VoiceBridge WAV encoding check
 	var frames := PackedVector2Array([Vector2(0.5, -0.5), Vector2(0.0, 0.0), Vector2(-1.0, 1.0)])
@@ -124,6 +128,14 @@ func _run() -> void:
 
 	print("AI_TEST_RESULT:" + JSON.stringify({"checks": checks, "failures": failures}))
 	tree.quit(0 if failures.is_empty() else 1)
+
+
+func _on_test_response(_pid: int, data: Dictionary) -> void:
+	_last_response = data
+
+
+func _on_test_hint(_pid: int, txt: String) -> void:
+	_last_hint = txt
 
 
 func _frames(count: int) -> void:
