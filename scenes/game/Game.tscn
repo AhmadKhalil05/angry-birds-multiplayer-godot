@@ -1,15 +1,18 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3 uid="uid://ycvt4y5ku7vr"]
 
 [ext_resource type="Script" path="res://scenes/game/Game.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/Pause.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/GameOver.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/game/slingshot/Slingshot.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/game/network/TurnManager.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://bjpbsv73t6bbw" path="res://scenes/game/network/TurnManager.tscn" id="6"]
 [ext_resource type="Script" path="res://scenes/game/Scenery.gd" id="7"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1800, 80)
+
+[sub_resource type="TileSet" id="TileSet_thi0u"]
+tile_size = Vector2i(64, 64)
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1")
@@ -21,7 +24,6 @@ script = ExtResource("7")
 
 [node name="Ground" type="StaticBody2D" parent="World"]
 position = Vector2(640, 664)
-collision_layer = 1
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="World/Ground"]
@@ -30,6 +32,9 @@ shape = SubResource("Floor")
 [node name="Level" type="Node2D" parent="World"]
 
 [node name="Slingshot" parent="World" instance=ExtResource("5")]
+
+[node name="TileMapLayer" type="TileMapLayer" parent="World"]
+tile_set = SubResource("TileSet_thi0u")
 
 [node name="TurnManager" parent="." instance=ExtResource("6")]
 

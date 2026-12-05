@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=2 format=3 uid="uid://dahxau1bil5k4"]
 
 [ext_resource type="Script" path="res://debug/CampaignTests.gd" id="1"]
 
