@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://40yrmmjfbins"]
+
+[ext_resource type="Script" path="res://scenes/ui/ConnectionStatus.gd" id="1_so2hm"]
+
+[node name="ConnectionStatus" type="CanvasLayer"]
+script = ExtResource("1_so2hm")

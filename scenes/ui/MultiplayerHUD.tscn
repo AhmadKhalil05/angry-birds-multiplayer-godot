@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://rcu6bfe8pirn"]
+
+[ext_resource type="Script" path="res://scenes/ui/MultiplayerHUD.gd" id="1_ubd4r"]
+
+[node name="MultiplayerHUD" type="CanvasLayer"]
+script = ExtResource("1_ubd4r")

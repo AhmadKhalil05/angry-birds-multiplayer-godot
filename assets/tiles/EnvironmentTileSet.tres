@@ -1,0 +1,61 @@
+[gd_resource type="TileSet" load_steps=17 format=3 uid="uid://cudvki16tj2e1"]
+
+[ext_resource type="Texture2D" uid="uid://bjbhxrub4b381" path="res://assets/props/grass.png" id="1_hvesj"]
+[ext_resource type="Texture2D" uid="uid://bnagg4ji3hfqc" path="res://assets/props/cactus.png" id="2_m88d5"]
+[ext_resource type="Texture2D" uid="uid://wr1os7i1wme1" path="res://assets/props/dirt.png" id="3_fn3ip"]
+[ext_resource type="Texture2D" uid="uid://c3e6pi6g36f2v" path="res://assets/props/frozenBush.png" id="4_l51nj"]
+[ext_resource type="Texture2D" uid="uid://d3afk0cowfi44" path="res://assets/props/rock.png" id="5_8v4s2"]
+[ext_resource type="Texture2D" uid="uid://bufhq6mw0xeod" path="res://assets/props/sand.png" id="6_4ssja"]
+[ext_resource type="Texture2D" uid="uid://ddo5entynqito" path="res://assets/props/snow.png" id="7_t64ri"]
+[ext_resource type="Texture2D" uid="uid://b1oi8aqckxkye" path="res://assets/props/bush.png" id="8_yod67"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yrxas"]
+texture = ExtResource("1_hvesj")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3nqmf"]
+texture = ExtResource("2_m88d5")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yhp2f"]
+texture = ExtResource("3_fn3ip")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_btkoo"]
+texture = ExtResource("4_l51nj")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ooumd"]
+texture = ExtResource("5_8v4s2")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_s5nuy"]
+texture = ExtResource("6_4ssja")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sd7c1"]
+texture = ExtResource("7_t64ri")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_jj7fy"]
+texture = ExtResource("8_yod67")
+texture_region_size = Vector2i(70, 70)
+0:0/0 = 0
+
+[resource]
+tile_size = Vector2i(70, 70)
+sources/0 = SubResource("TileSetAtlasSource_yrxas")
+sources/1 = SubResource("TileSetAtlasSource_3nqmf")
+sources/2 = SubResource("TileSetAtlasSource_yhp2f")
+sources/3 = SubResource("TileSetAtlasSource_btkoo")
+sources/4 = SubResource("TileSetAtlasSource_ooumd")
+sources/5 = SubResource("TileSetAtlasSource_s5nuy")
+sources/6 = SubResource("TileSetAtlasSource_sd7c1")
+sources/7 = SubResource("TileSetAtlasSource_jj7fy")
