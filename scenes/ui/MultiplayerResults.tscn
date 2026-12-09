@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://dlpn1ghgrq0pa"]
+
+[ext_resource type="Script" path="res://scenes/ui/MultiplayerResults.gd" id="1_3syx5"]
+
+[node name="MultiplayerResults" type="CanvasLayer"]
+script = ExtResource("1_3syx5")
+preview_result = 2
+preview_resolution = Vector2i(960, 540)

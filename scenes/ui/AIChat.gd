@@ -37,7 +37,11 @@ func _ready() -> void:
 	%MicBtn.visible = _voice.can_record()
 	%Card.visible = false
 	UIStyle.bind_buttons(self)
-	_append_coach_message("Got a target problem? Ask me for a shot plan—or hit a quick tip below.", {})
+
+	_append_coach_message(
+		"Got a target problem? Ask me for a shot plan—or hit a quick tip below.",
+		{}
+	)
 
 
 func open_chat() -> void:
@@ -53,72 +57,106 @@ func close_chat() -> void:
 func _on_chat_toggled(opened: bool) -> void:
 	is_open = opened
 	%Card.visible = opened
+
 	if opened:
 		UIStyle.appear(%Card)
 		%InputEdit.grab_focus()
+
 	else:
 		_stop_mic_if_active(false)
 		_voice.stop_speaking()
 
 
-func _on_level_loaded(_number: int, _total: int, title: String) -> void:
+func _on_level_loaded(
+	_number: int,
+	_total: int,
+	title: String
+) -> void:
+
 	for child in %Messages.get_children():
 		child.queue_free()
-	_append_coach_message("Alright, \"%s\". Point me at a tower and ask away." % title, {})
+
+	_append_coach_message(
+		"Alright, \"%s\". Point me at a tower and ask away." % title,
+		{}
+	)
 
 
 func _on_send_pressed() -> void:
 	var text := str(%InputEdit.text).strip_edges()
+
 	if text.is_empty():
 		return
+
 	%InputEdit.text = ""
 	_submit_question(text)
 
 
 func _submit_question(question: String) -> void:
 	var clean := question.strip_edges()
+
 	if clean.is_empty():
 		return
+
 	_append_player_message(clean)
+
 	var snapshot := _capture_snapshot()
+
 	AIManager.ask(clean, snapshot, 1)
 
 
 func _capture_snapshot() -> Dictionary:
 	var parent := get_parent()
+
 	if is_instance_valid(parent) and parent.has_method("get_ai_snapshot"):
 		return parent.call("get_ai_snapshot")
+
 	return GameSnapshot.capture(parent)
 
 
-func _on_ai_status_changed(is_loading: bool, status_text: String) -> void:
+func _on_ai_status_changed(
+	is_loading: bool,
+	status_text: String
+) -> void:
+
 	%StatusLabel.text = status_text
 	%SendBtn.disabled = is_loading
 
 
-func _on_ai_response(_player_id: int, data: Dictionary) -> void:
+func _on_ai_response(
+	_player_id: int,
+	data: Dictionary
+) -> void:
+
 	var reply := str(data.get("reply", "")).strip_edges()
+
 	if reply.is_empty():
 		return
+
 	_append_coach_message(reply, data)
 	_voice.speak(reply)
 
 
 func _on_voice_toggled(enabled: bool) -> void:
 	_voice.tts_enabled = enabled
+
 	%VoiceBtn.text = "Voice" if enabled else "Muted"
+
 	if not enabled:
 		_voice.stop_speaking()
 
 
 func _on_mic_pressed() -> void:
 	if not _recording_active:
+
 		if _voice.start_recording():
 			_recording_active = true
 			%MicBtn.text = "Stop"
 			%StatusLabel.text = "Listening..."
+
 		else:
 			%StatusLabel.text = "No microphone available"
+
 	else:
 		_stop_mic_if_active(true)
 
@@ -131,76 +169,166 @@ func _on_record_timeout() -> void:
 func _stop_mic_if_active(transcribe: bool) -> void:
 	if not _recording_active:
 		return
+
 	_recording_active = false
 	%MicBtn.text = "Mic"
+
 	if not transcribe:
 		_voice.cancel_recording()
 		return
+
 	var wav: PackedByteArray = _voice.stop_and_encode_wav()
+
 	if wav.is_empty():
 		%StatusLabel.text = "No audio captured"
 		return
+
 	%StatusLabel.text = "Transcribing..."
 	%MicBtn.disabled = true
-	AIManager.transcribe_audio(wav, func(ok: bool, result_text: String) -> void:
-		%MicBtn.disabled = false
-		if ok:
-			%InputEdit.text = result_text
-			%StatusLabel.text = "Heard you!"
-			_on_send_pressed()
-		else:
-			%StatusLabel.text = "STT unavailable"
-			_append_coach_message(result_text, {})
+
+	AIManager.transcribe_audio(
+		wav,
+		func(ok: bool, result_text: String) -> void:
+
+			%MicBtn.disabled = false
+
+			if ok:
+				%InputEdit.text = result_text
+				%StatusLabel.text = "Heard you!"
+				_on_send_pressed()
+
+			else:
+				%StatusLabel.text = "STT unavailable"
+				_append_coach_message(result_text, {})
 	)
 
 
 func _append_player_message(text: String) -> void:
-	var bubble := _make_bubble("You", text, Color("e7ead2"), HORIZONTAL_ALIGNMENT_RIGHT)
+	var bubble := _make_bubble(
+		"You",
+		text,
+		Color("e7ead2"),
+		HORIZONTAL_ALIGNMENT_RIGHT
+	)
+
 	%Messages.add_child(bubble)
+
 	_scroll_to_bottom.call_deferred()
 
 
-func _append_coach_message(text: String, meta: Dictionary) -> void:
-	var body := text
-	var angle = meta.get("suggested_angle_deg", null)
-	var power = meta.get("suggested_power_pct", null)
-	if angle != null and power != null:
-		body += "\n[Aim: ~%d deg · %d%% power]" % [int(angle), int(power)]
-	var bubble := _make_bubble("Red", body, Color("f5ead0"), HORIZONTAL_ALIGNMENT_LEFT)
+# Display natural advice without technical metadata.
+
+func _append_coach_message(
+	text: String,
+	_meta: Dictionary
+) -> void:
+
+	var bubble := _make_bubble(
+		"Red",
+		text,
+		Color("f5ead0"),
+		HORIZONTAL_ALIGNMENT_LEFT
+	)
+
 	%Messages.add_child(bubble)
+
 	_scroll_to_bottom.call_deferred()
 
 
-func _make_bubble(speaker: String, text: String, bg_color: Color, align: HorizontalAlignment) -> PanelContainer:
+# Improved readable chat bubbles.
+
+func _make_bubble(
+	speaker: String,
+	text: String,
+	bg_color: Color,
+	align: HorizontalAlignment
+) -> PanelContainer:
+
 	var box := PanelContainer.new()
+
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_stylebox_override("panel", UIStyle.panel(bg_color, 10, 10))
+
+	var style := UIStyle.panel(bg_color, 12, 12)
+
+	style.shadow_size = 3
+
+	box.add_theme_stylebox_override(
+		"panel",
+		style
+	)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+
+	col.add_theme_constant_override(
+		"separation",
+		6
+	)
+
 	box.add_child(col)
 
+	var readable_font := ThemeDB.fallback_font
+
 	var header := Label.new()
+
 	header.text = speaker
 	header.horizontal_alignment = align
-	header.add_theme_font_size_override("font_size", 12)
-	header.add_theme_color_override("font_color", Color("8a4a2b") if speaker == "Red" else Color("5c6244"))
+
+	header.add_theme_font_override(
+		"font",
+		readable_font
+	)
+
+	header.add_theme_font_size_override(
+		"font_size",
+		14
+	)
+
+	header.add_theme_color_override(
+		"font_color",
+		Color("8a4a2b") if speaker == "Red" else Color("5c6244")
+	)
+
 	col.add_child(header)
 
 	var msg := Label.new()
+
 	msg.text = text
+
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	msg.horizontal_alignment = align
-	msg.add_theme_font_size_override("font_size", 15)
-	msg.add_theme_color_override("font_color", UIStyle.INK)
+
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+	msg.add_theme_font_override(
+		"font",
+		readable_font
+	)
+
+	msg.add_theme_font_size_override(
+		"font_size",
+		17
+	)
+
+	msg.add_theme_constant_override(
+		"line_spacing",
+		4
+	)
+
+	msg.add_theme_color_override(
+		"font_color",
+		UIStyle.INK
+	)
+
 	col.add_child(msg)
+
 	return box
 
 
 func _scroll_to_bottom() -> void:
 	if not is_instance_valid(%Scroll):
 		return
+
 	var vbar: VScrollBar = %Scroll.get_v_scroll_bar()
+
 	if is_instance_valid(vbar):
 		%Scroll.scroll_vertical = int(vbar.max_value)
 
@@ -208,32 +336,136 @@ func _scroll_to_bottom() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open:
 		return
-	if (event.is_action_pressed("ui_pause") or event.is_action_pressed("ai_chat_toggle")) and not event.is_echo():
+
+	if (
+		event.is_action_pressed("ui_pause")
+		or event.is_action_pressed("ai_chat_toggle")
+	) and not event.is_echo():
+
 		get_viewport().set_input_as_handled()
 		close_chat()
 
 
 func _apply_compact_styles() -> void:
-	%Card.add_theme_stylebox_override("panel", UIStyle.panel(UIStyle.PAPER, 18, 16))
-	for btn in [%VoiceBtn, %CloseBtn, %QuickBestBtn, %QuickWeakBtn, %QuickStatusBtn, %MicBtn, %SendBtn]:
+
+	%Card.add_theme_stylebox_override(
+		"panel",
+		UIStyle.panel(UIStyle.PAPER, 18, 16)
+	)
+
+	for btn in [
+		%VoiceBtn,
+		%CloseBtn,
+		%QuickBestBtn,
+		%QuickWeakBtn,
+		%QuickStatusBtn,
+		%MicBtn,
+		%SendBtn
+	]:
+
 		var is_primary: bool = (btn == %SendBtn)
+
 		var fill := Color("d74532") if is_primary else Color("f5ead0")
-		for state in ["normal", "hover", "pressed", "disabled"]:
+
+		for state in [
+			"normal",
+			"hover",
+			"pressed",
+			"disabled"
+		]:
+
 			var c := fill
-			if state == "hover": c = fill.lightened(0.12)
-			elif state == "pressed": c = fill.darkened(0.1)
-			elif state == "disabled": c = fill.darkened(0.05)
+
+			if state == "hover":
+				c = fill.lightened(0.12)
+
+			elif state == "pressed":
+				c = fill.darkened(0.1)
+
+			elif state == "disabled":
+				c = fill.darkened(0.05)
+
 			var box := UIStyle.panel(c, 10, 8)
+
 			box.content_margin_top = 6
 			box.content_margin_bottom = 6
+
 			box.shadow_size = 0 if state == "pressed" else 2
-			btn.add_theme_stylebox_override(state, box)
-	var input_box := UIStyle.panel(Color("fffdf6"), 10, 10)
+
+			btn.add_theme_stylebox_override(
+				state,
+				box
+			)
+
+	var input_box := UIStyle.panel(
+		Color("fffdf6"),
+		10,
+		10
+	)
+
 	input_box.content_margin_top = 6
 	input_box.content_margin_bottom = 6
 	input_box.shadow_size = 0
-	%InputEdit.add_theme_stylebox_override("normal", input_box)
-	%InputEdit.add_theme_stylebox_override("focus", input_box)
-	%InputEdit.add_theme_color_override("font_color", UIStyle.INK)
-	%InputEdit.add_theme_color_override("font_placeholder_color", Color("8a7a60"))
-	%InputEdit.add_theme_color_override("caret_color", UIStyle.INK)
+
+	%InputEdit.add_theme_stylebox_override(
+		"normal",
+		input_box
+	)
+
+	%InputEdit.add_theme_color_override(
+		"font_color",
+		UIStyle.INK
+	)
+
+	%InputEdit.add_theme_color_override(
+		"font_placeholder_color",
+		Color("8a7a60")
+	)
+
+	%InputEdit.add_theme_color_override(
+		"caret_color",
+		UIStyle.INK
+	)
+
+	# Improved input readability.
+
+	%InputEdit.add_theme_font_override(
+		"font",
+		ThemeDB.fallback_font
+	)
+
+	%InputEdit.add_theme_font_size_override(
+		"font_size",
+		16
+	)
+
+	%InputEdit.custom_minimum_size.y = 42
+
+	# Improved Close button readability.
+
+	%CloseBtn.text = "Close"
+
+	%CloseBtn.add_theme_font_override(
+		"font",
+		ThemeDB.fallback_font
+	)
+
+	%CloseBtn.add_theme_font_size_override(
+		"font_size",
+		15
+	)
+
+	%CloseBtn.custom_minimum_size = Vector2(70, 38)
+
+	# Visible keyboard focus for the input field.
+
+	var focus_box := input_box.duplicate() as StyleBoxFlat
+
+	focus_box.border_color = Color("e5a539")
+	focus_box.set_border_width_all(3)
+	focus_box.shadow_size = 0
+
+	%InputEdit.add_theme_stylebox_override(
+		"focus",
+		focus_box
+	)
