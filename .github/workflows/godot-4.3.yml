@@ -57,6 +57,10 @@ jobs:
         run: python3 tools/test_campaign_progress.py
       - name: Five real levels, debris impacts and campaign progression
         run: python3 tools/test_levels.py
+      - name: AI coach unit tests (proxy + Godot headless)
+        run: |
+          python3 -m unittest ai_proxy/test_server.py
+          python3 tools/test_ai.py
       - name: Render the game and every UI screen
         run: |
           sudo apt-get update -qq

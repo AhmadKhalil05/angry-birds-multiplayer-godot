@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://cbmkl4qxb8muc"]
+[gd_scene load_steps=6 format=3 uid="uid://de1ntgm2ei1m"]
 
 [ext_resource type="Script" path="res://scenes/ui/MainMenu.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://cw0jtrvowune7" path="res://assets/backgrounds/colored_grass.png" id="2"]

@@ -47,3 +47,12 @@ signal match_started()
 # ------------------------------------------------------------------
 signal ai_hint_requested(player_id: int, game_state_snapshot: Dictionary)
 signal ai_hint_ready(player_id: int, hint_text: String)
+
+## Emitted with structured AI coach JSON response.
+signal ai_response_received(player_id: int, data: Dictionary)
+
+## Emitted when AI request status changes (loading / online / offline).
+signal ai_status_changed(is_loading: bool, status_text: String)
+
+## Emitted when the in-game AI coach drawer opens or closes.
+signal ai_chat_toggled(is_open: bool)
