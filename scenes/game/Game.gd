@@ -17,19 +17,21 @@ var _total_targets := 0
 var _transitioning := false
 var _ai_chat_open := false
 
+# Online match state
+var _online_config: Dictionary = {}
+var _snapshot_revision := 0
+var _body_registry: Dictionary = {} # stable_id (String) -> Node
+var _next_starting_player_id := -1
+
 
 func _ready() -> void:
-	NetworkManager.leave()
-	var level_path := GameState.current_level_path
-	if level_path.is_empty():
-		level_path = Campaign.LEVELS[0]
-	GameState.begin_single_player(level_path)
 	EventBus.scene_change_requested.connect(_on_scene_change_requested)
 	EventBus.pause_toggled.connect(_on_pause_requested)
 	EventBus.restart_requested.connect(_restart)
 	EventBus.next_level_requested.connect(_next_level)
 	EventBus.structure_destroyed.connect(_on_structure_destroyed)
 	EventBus.level_cleared.connect(_on_level_cleared)
+	EventBus.online_rematch_requested.connect(request_online_rematch)
 	EventBus.ai_chat_toggled.connect(_on_ai_chat_toggled)
 	EventBus.ai_hint_requested.connect(_on_ai_hint_requested)
 	AIManager.reset_round_budget()
@@ -38,6 +40,18 @@ func _ready() -> void:
 	turns.turn_started.connect(_on_turn_started)
 	turns.match_finished.connect(_on_match_finished)
 	sling.launch_requested.connect(_launch_bird)
+
+	if GameState.is_online:
+		if not _online_config.is_empty():
+			begin_online_match(_online_config)
+		return
+
+	# Explicit single-player initialization path
+	NetworkManager.leave()
+	var level_path := GameState.current_level_path
+	if level_path.is_empty():
+		level_path = Campaign.LEVELS[0]
+	GameState.begin_single_player(level_path)
 	_load_level(level_path)
 	var level_number: int = Campaign.LEVELS.find(GameState.current_level_path)
 	EventBus.level_loaded.emit(level_number + 1, Campaign.LEVELS.size(), str(level.get("title")) if level_number >= 0 else "Practice")
@@ -45,6 +59,268 @@ func _ready() -> void:
 	EventBus.targets_updated.emit(_total_targets, _total_targets)
 	AudioManager.play_music("game")
 	turns.start_match([1], int(level.get("birds")) if level_number >= 0 else 3)
+
+
+# ==============================================================================
+# ONLINE MATCH CONTRACT API (Transport-agnostic gameplay controller)
+# ==============================================================================
+
+func begin_online_match(config: Dictionary) -> Error:
+	if not config.has_all(["match_id", "level_path", "player_ids", "starting_player_id", "birds_per_player"]):
+		return ERR_INVALID_PARAMETER
+	var player_ids: Array = config["player_ids"]
+	if player_ids.size() != 2:
+		return ERR_INVALID_PARAMETER
+	var starting_id := int(config["starting_player_id"])
+	if not player_ids.has(starting_id):
+		return ERR_INVALID_PARAMETER
+	var birds_budget := int(config["birds_per_player"])
+	if birds_budget <= 0:
+		return ERR_INVALID_PARAMETER
+
+	_online_config = config.duplicate(true)
+	_snapshot_revision = 0
+	_settling = false
+	_settle_time = 0.0
+	_quiet_time = 0.0
+	get_tree().paused = false
+
+	# Determine next rematch starter (alternate between the two players)
+	var other_id := int(player_ids[0]) if int(player_ids[1]) == starting_id else int(player_ids[1])
+	_next_starting_player_id = other_id
+
+	var match_seed := int(config.get("seed", 2043))
+	seed(match_seed)
+
+	var local_id := _resolve_local_peer_id(player_ids)
+	var host_flag := _resolve_is_host(player_ids, local_id)
+	var level_path := str(config["level_path"])
+	GameState.begin_online_session(str(config["match_id"]), level_path, player_ids, birds_budget, host_flag, local_id)
+
+	_clear_level()
+	_load_level(level_path)
+	if is_instance_valid(level) and "_random" in level and level._random is RandomNumberGenerator:
+		level._random.seed = match_seed
+	_register_level_bodies()
+
+	var level_number: int = Campaign.LEVELS.find(level_path)
+	EventBus.level_loaded.emit(level_number + 1, Campaign.LEVELS.size(), str(level.get("title")) if level_number >= 0 else "Online Match")
+	_total_targets = remaining_targets()
+	EventBus.targets_updated.emit(_total_targets, _total_targets)
+	AudioManager.play_music("game")
+
+	turns.reset_match()
+	var err := turns.start_match(player_ids, birds_budget, starting_id)
+	if err != OK:
+		return err
+
+	_assign_damage_owner_to_level(starting_id)
+	EventBus.online_stats_updated.emit(GameState.players.duplicate(true))
+	return OK
+
+
+func accept_online_shot(sender_id: int, request: Dictionary) -> Error:
+	if not GameState.is_online:
+		return ERR_UNAVAILABLE
+	if not GameState.is_host:
+		return ERR_UNAUTHORIZED
+	if GameState.current_phase != GameState.Phase.PLAYING:
+		return ERR_UNAVAILABLE
+	if str(request.get("match_id", "")) != GameState.match_id:
+		return ERR_INVALID_PARAMETER
+	var req_turn_id := int(request.get("turn_id", -1))
+	if req_turn_id != turns.turn_id:
+		return ERR_INVALID_PARAMETER
+	if sender_id != turns.current_player_id:
+		return ERR_UNAUTHORIZED
+	if turns.phase != TurnManager.Phase.AIMING or not is_instance_valid(active_bird):
+		return ERR_BUSY
+	if not request.has("pull") or not (request["pull"] is Vector2):
+		return ERR_INVALID_PARAMETER
+
+	var pull_vec: Vector2 = request["pull"]
+	if pull_vec.length() < 8.0:
+		return ERR_INVALID_PARAMETER
+
+	sling.set_enabled(true)
+	sling.aim_at(pull_vec)
+	var velocity: Vector2 = sling.get_launch_velocity()
+	return _execute_launch(sender_id, velocity)
+
+
+func capture_online_snapshot() -> Dictionary:
+	_snapshot_revision += 1
+	var phase_str := "AIMING"
+	if GameState.current_phase == GameState.Phase.GAME_OVER or turns.phase == TurnManager.Phase.FINISHED:
+		phase_str = "FINISHED"
+	elif turns.phase == TurnManager.Phase.RESOLVING or _settling:
+		phase_str = "RESOLVING"
+
+	var players_map: Dictionary = {}
+	for pid in GameState.players:
+		players_map[pid] = {
+			"name": str(GameState.players[pid].get("name", "Player %d" % pid)),
+			"score": int(GameState.players[pid].get("score", 0)),
+			"birds_left": int(GameState.players[pid].get("birds_left", 0)),
+		}
+
+	var bodies_list: Array = []
+	for stable_id in _body_registry:
+		var body = _body_registry[stable_id]
+		if is_instance_valid(body) and not body.is_queued_for_deletion():
+			var is_alive := bool(body.get("alive")) if "alive" in body else true
+			var hp := float(body.get("health")) if "health" in body else 0.0
+			var owner_id := int(body.get_damage_owner()) if body.has_method("get_damage_owner") else turns.current_player_id
+			var lin_vel: Vector2 = body.linear_velocity if body is RigidBody2D else Vector2.ZERO
+			var ang_vel: float = body.angular_velocity if body is RigidBody2D else 0.0
+			bodies_list.append({
+				"id": stable_id,
+				"kind": str(body.get("kind")) if "kind" in body else "body",
+				"position": body.global_position,
+				"rotation": body.rotation,
+				"motion": {
+					"linear_velocity": lin_vel,
+					"angular_velocity": ang_vel,
+				},
+				"health": hp,
+				"alive": is_alive,
+				"ownership": owner_id,
+			})
+		else:
+			bodies_list.append({
+				"id": stable_id,
+				"alive": false,
+				"health": 0.0,
+			})
+
+	if is_instance_valid(active_bird) and not active_bird.is_queued_for_deletion():
+		bodies_list.append({
+			"id": "active_bird",
+			"kind": "bird",
+			"position": active_bird.global_position,
+			"rotation": active_bird.rotation,
+			"motion": {
+				"linear_velocity": active_bird.linear_velocity,
+				"angular_velocity": active_bird.angular_velocity,
+			},
+			"health": 100.0,
+			"alive": true,
+			"ownership": int(active_bird.player_id),
+		})
+
+	return {
+		"match_id": GameState.match_id,
+		"revision": _snapshot_revision,
+		"level_path": GameState.current_level_path,
+		"phase": phase_str,
+		"current_player_id": turns.current_player_id,
+		"turn_id": turns.turn_id,
+		"players": players_map,
+		"bodies": bodies_list,
+	}
+
+
+func apply_online_snapshot(snapshot: Dictionary) -> Error:
+	if not snapshot.has_all(["match_id", "revision", "level_path", "phase", "current_player_id", "turn_id", "players", "bodies"]):
+		return ERR_INVALID_PARAMETER
+	var incoming_rev := int(snapshot["revision"])
+	if incoming_rev < _snapshot_revision:
+		return ERR_SKIP
+	_snapshot_revision = incoming_rev
+
+	var level_path := str(snapshot["level_path"])
+	if not is_instance_valid(level) or GameState.current_level_path != level_path:
+		GameState.current_level_path = level_path
+		_clear_level()
+		_load_level(level_path)
+		_register_level_bodies()
+		_total_targets = remaining_targets()
+
+	GameState.is_online = true
+	GameState.match_id = str(snapshot["match_id"])
+
+	# Sync players stats
+	var snap_players: Dictionary = snapshot["players"]
+	for pid in snap_players:
+		var p_data: Dictionary = snap_players[pid]
+		var id := int(pid)
+		GameState.register_player(id, str(p_data.get("name", "Player %d" % id)), int(p_data.get("birds_left", 0)))
+		var new_score := int(p_data.get("score", 0))
+		if int(GameState.players[id]["score"]) != new_score:
+			GameState.players[id]["score"] = new_score
+			EventBus.score_updated.emit(id, new_score)
+		EventBus.birds_left_updated.emit(id, int(p_data.get("birds_left", 0)))
+
+	EventBus.online_stats_updated.emit(GameState.players.duplicate(true))
+
+	# Sync bodies presentation (client does not simulate damage/scoring)
+	var active_bird_state: Dictionary = {}
+	for entry in snapshot["bodies"]:
+		if not (entry is Dictionary) or not entry.has("id"):
+			continue
+		var sid := str(entry["id"])
+		if sid == "active_bird":
+			active_bird_state = entry
+			continue
+		if _body_registry.has(sid):
+			var body = _body_registry[sid]
+			if is_instance_valid(body) and not body.is_queued_for_deletion():
+				if body.has_method("apply_network_state"):
+					body.apply_network_state(entry)
+
+	# Sync active bird visual presentation on client
+	if not active_bird_state.is_empty() and bool(active_bird_state.get("alive", false)):
+		if not is_instance_valid(active_bird):
+			active_bird = BirdScene.instantiate()
+			$World.add_child(active_bird)
+		active_bird.freeze = true
+		active_bird.global_position = active_bird_state.get("position", sling.anchor.global_position)
+		active_bird.rotation = float(active_bird_state.get("rotation", 0.0))
+	elif is_instance_valid(active_bird) and not GameState.is_host:
+		active_bird.queue_free()
+		active_bird = null
+
+	var phase_str := str(snapshot["phase"])
+	var current_pid := int(snapshot["current_player_id"])
+	var snap_turn_id := int(snapshot["turn_id"])
+
+	EventBus.targets_updated.emit(remaining_targets(), _total_targets)
+	EventBus.online_turn_changed.emit(current_pid, snap_turn_id, phase_str)
+
+	if not GameState.is_host:
+		var can_local_aim := (phase_str == "AIMING" and current_pid == GameState.local_peer_id)
+		sling.set_enabled(can_local_aim)
+		if can_local_aim and is_instance_valid(active_bird):
+			sling.set_bird(active_bird)
+
+	if phase_str == "FINISHED" and GameState.current_phase != GameState.Phase.GAME_OVER:
+		_finalize_online_results()
+
+	return OK
+
+
+func request_online_rematch() -> Error:
+	if not GameState.is_online or _online_config.is_empty():
+		return ERR_UNAVAILABLE
+	var next_config := _online_config.duplicate(true)
+	if _next_starting_player_id != -1:
+		next_config["starting_player_id"] = _next_starting_player_id
+	next_config["seed"] = int(next_config.get("seed", 2043)) + 1
+	return begin_online_match(next_config)
+
+
+# ==============================================================================
+# LEVEL & BODY REGISTRY HELPERS
+# ==============================================================================
+
+func _clear_level() -> void:
+	_body_registry.clear()
+	if is_instance_valid(active_bird):
+		active_bird.queue_free()
+		active_bird = null
+	if is_instance_valid(level):
+		level.queue_free()
+		level = null
 
 
 func _load_level(path: String) -> void:
@@ -62,47 +338,109 @@ func _load_level(path: String) -> void:
 	$World/Level.add_child(level)
 
 
+func _register_level_bodies() -> void:
+	_body_registry.clear()
+	if not is_instance_valid(level):
+		return
+	var idx := 0
+	for child in level.get_children():
+		if child.is_in_group("level_body") or child.is_in_group("level_target"):
+			var stable_id := "%s_%d" % [child.name, idx]
+			_body_registry[stable_id] = child
+			if GameState.is_online and not GameState.is_host and child.has_method("set_network_puppet"):
+				child.set_network_puppet(true)
+			idx += 1
+
+
+func _assign_damage_owner_to_level(owner_id: int) -> void:
+	for stable_id in _body_registry:
+		var body = _body_registry[stable_id]
+		if is_instance_valid(body) and body.has_method("set_damage_owner"):
+			body.set_damage_owner(owner_id)
+
+
+func _resolve_local_peer_id(player_ids: Array) -> int:
+	if multiplayer != null and multiplayer.has_multiplayer_peer():
+		var uid := multiplayer.get_unique_id()
+		if player_ids.has(uid):
+			return uid
+	if GameState.local_peer_id != 0 and player_ids.has(GameState.local_peer_id):
+		return GameState.local_peer_id
+	return int(player_ids[0])
+
+
+func _resolve_is_host(player_ids: Array, local_id: int) -> bool:
+	if multiplayer != null and multiplayer.has_multiplayer_peer():
+		return multiplayer.is_server()
+	return local_id == int(player_ids[0])
+
+
 func remaining_targets() -> int:
-	if level.has_method("get_remaining_targets"):
+	if is_instance_valid(level) and level.has_method("get_remaining_targets"):
 		return int(level.get_remaining_targets())
 	var count := 0
 	for target in get_tree().get_nodes_in_group("level_target"):
-		if level.is_ancestor_of(target) and not target.is_queued_for_deletion():
+		if is_instance_valid(level) and level.is_ancestor_of(target) and not target.is_queued_for_deletion():
 			count += 1
 	return count
 
 
-func _on_turn_started(_player_id: int, token: int) -> void:
-	_spawn_bird.call_deferred(token)
+# ==============================================================================
+# TURN & SHOT EXECUTION
+# ==============================================================================
+
+func _on_turn_started(player_id: int, token: int) -> void:
+	if GameState.is_online:
+		_assign_damage_owner_to_level(player_id)
+		EventBus.online_turn_changed.emit(player_id, token, "AIMING")
+	_spawn_bird.call_deferred(token, player_id)
 
 
-func _spawn_bird(token: int) -> void:
+func _spawn_bird(token: int, player_id: int = 1) -> void:
 	if _transitioning or token != turns.turn_id or turns.phase != TurnManager.Phase.AIMING:
 		return
 	if is_instance_valid(active_bird):
 		active_bird.queue_free()
 	active_bird = BirdScene.instantiate()
+	active_bird.player_id = player_id
 	$World.add_child(active_bird)
 	active_bird.stopped.connect(_on_bird_stopped.bind(token))
 	sling.set_bird(active_bird)
-	sling.set_enabled(not _ai_chat_open)
-	$HUD.show_launch_hint(turns.turn_number == 1)
-
+	
+	var can_control := not _ai_chat_open
+	if GameState.is_online:
+		can_control = can_control and (player_id == GameState.local_peer_id)
+	sling.set_enabled(can_control)
+	$HUD.show_launch_hint(turns.turn_number == 1 and can_control)
 
 func _launch_bird(velocity: Vector2) -> void:
 	if GameState.current_phase != GameState.Phase.PLAYING or not is_instance_valid(active_bird):
 		return
-	var token := turns.turn_id
-	if turns.try_launch(1, token) != OK:
+	var shooter_id := turns.current_player_id if GameState.is_online else 1
+	if GameState.is_online and not GameState.is_host:
+		# Client only previews aim; authoritative launch is triggered via accept_online_shot on host
 		return
+	_execute_launch(shooter_id, velocity)
+
+
+func _execute_launch(shooter_id: int, velocity: Vector2) -> Error:
+	var token := turns.turn_id
+	var err := turns.try_launch(shooter_id, token)
+	if err != OK:
+		return err
 	_shot_token = token
 	_settling = false
+	if GameState.is_online:
+		_assign_damage_owner_to_level(shooter_id)
+		EventBus.online_turn_changed.emit(shooter_id, token, "RESOLVING")
+	active_bird.player_id = shooter_id
 	sling.current_bird = null
 	sling.set_enabled(false)
 	active_bird.launch(velocity)
 	$HUD.show_launch_hint(false)
 	AudioManager.play_sound("launch")
-	EventBus.bird_launched.emit(1, velocity)
+	EventBus.bird_launched.emit(shooter_id, velocity)
+	return OK
 
 
 func _on_bird_stopped(token: int) -> void:
@@ -116,38 +454,64 @@ func _on_bird_stopped(token: int) -> void:
 func _physics_process(delta: float) -> void:
 	if not _settling or GameState.current_phase != GameState.Phase.PLAYING:
 		return
+	if GameState.is_online and not GameState.is_host:
+		return
 	_settle_time += delta
 	_quiet_time = _quiet_time + delta if _level_is_settled() else 0.0
 	if _quiet_time >= 0.6 or _settle_time > 6.0:
 		_settling = false
+		var active_pid := turns.current_player_id if GameState.is_online else 1
 		if remaining_targets() == 0:
 			_finish_round.call_deferred(true)
 		else:
-			turns.resolve_shot(1, _shot_token)
+			turns.resolve_shot(active_pid, _shot_token)
 
 
 func _level_is_settled() -> bool:
-	if level.has_method("is_settled"):
+	if is_instance_valid(level) and level.has_method("is_settled"):
 		return bool(level.is_settled())
 	for body in get_tree().get_nodes_in_group("level_body"):
-		if level.is_ancestor_of(body) and body is RigidBody2D:
+		if is_instance_valid(level) and level.is_ancestor_of(body) and body is RigidBody2D:
 			if body.linear_velocity.length() > 20.0 or absf(body.angular_velocity) > 0.2:
 				return false
 	return true
 
 
 func _on_turn_state(snapshot: Dictionary) -> void:
-	var birds := int(snapshot["birds_left"].get(1, 0))
-	GameState.players[1]["birds_left"] = birds
-	EventBus.birds_left_updated.emit(1, birds)
-	$Scenery.set_queue(birds - (1 if snapshot["phase"] == TurnManager.Phase.AIMING else 0))
+	var birds_map: Dictionary = snapshot["birds_left"]
+	for pid in birds_map:
+		var id := int(pid)
+		var b_count := int(birds_map[pid])
+		if GameState.players.has(id):
+			GameState.players[id]["birds_left"] = b_count
+		EventBus.birds_left_updated.emit(id, b_count)
+
+	if GameState.is_online:
+		EventBus.online_stats_updated.emit(GameState.players.duplicate(true))
+		var cur_id := int(snapshot.get("current_player_id", -1))
+		var cur_birds := int(birds_map.get(cur_id, 0))
+		$Scenery.set_queue(maxi(0, cur_birds - (1 if snapshot["phase"] == TurnManager.Phase.AIMING else 0)))
+	else:
+		var birds := int(birds_map.get(1, 0))
+		$Scenery.set_queue(birds - (1 if snapshot["phase"] == TurnManager.Phase.AIMING else 0))
 
 
 func _on_structure_destroyed(_kind: String, points: int, player_id: int) -> void:
-	if GameState.current_phase != GameState.Phase.PLAYING or player_id != 1:
+	if GameState.current_phase != GameState.Phase.PLAYING:
 		return
-	GameState.add_score(1, maxi(0, points))
-	_check_targets.call_deferred()
+	if GameState.is_online:
+		if not GameState.is_host:
+			return
+		var credited_id := turns.current_player_id if turns.current_player_id != -1 else player_id
+		if GameState.players.has(credited_id):
+			GameState.add_score(credited_id, maxi(0, points))
+			EventBus.online_stats_updated.emit(GameState.players.duplicate(true))
+		_check_targets.call_deferred()
+	else:
+		if player_id != 1:
+			return
+		GameState.add_score(1, maxi(0, points))
+		_check_targets.call_deferred()
 
 
 func _check_targets() -> void:
@@ -155,23 +519,37 @@ func _check_targets() -> void:
 		return
 	var count := remaining_targets()
 	EventBus.targets_updated.emit(count, _total_targets)
-	if count == 0:
+	if count == 0 and not GameState.is_online:
 		_finish_round(true)
 
 
 func _on_level_cleared(player_id: int) -> void:
-	if player_id == 1:
+	if GameState.is_online:
+		if GameState.is_host and remaining_targets() == 0 and not _settling:
+			_finish_round(true)
+	elif player_id == 1:
 		_finish_round(true)
 
 
 func _on_match_finished(reason: String) -> void:
-	if reason == "birds_exhausted":
+	if reason == "birds_exhausted" or reason == "no_players":
 		_finish_round(remaining_targets() == 0)
 
 
 func _finish_round(won: bool) -> void:
 	if GameState.current_phase != GameState.Phase.PLAYING:
 		return
+
+	if GameState.is_online:
+		sling.set_enabled(false)
+		_settling = false
+		$HUD.show_launch_hint(false)
+		if turns.phase == TurnManager.Phase.AIMING or turns.phase == TurnManager.Phase.RESOLVING:
+			turns.finish_match("level_cleared" if won else "birds_exhausted")
+		_finalize_online_results()
+		return
+
+	# Single-player round completion (preserves unused-bird bonus and CampaignProgress)
 	GameState.current_phase = GameState.Phase.GAME_OVER
 	GameState.round_result = "victory" if won else "defeat"
 	var birds := turns.get_birds_left(1)
@@ -190,6 +568,26 @@ func _finish_round(won: bool) -> void:
 	get_tree().paused = true
 
 
+func _finalize_online_results() -> void:
+	GameState.current_phase = GameState.Phase.GAME_OVER
+	var winner_id := GameState.get_winner()
+	var is_draw := (winner_id == -1)
+	var scores_map: Dictionary = {}
+	for pid in GameState.players:
+		scores_map[pid] = int(GameState.players[pid]["score"])
+	if is_draw:
+		GameState.round_result = "draw"
+	else:
+		GameState.round_result = "victory" if winner_id == GameState.local_peer_id else "defeat"
+	EventBus.online_turn_changed.emit(-1, turns.turn_id, "FINISHED")
+	EventBus.online_match_finished.emit(winner_id, is_draw, scores_map)
+	EventBus.game_over_triggered.emit(winner_id, scores_map)
+
+
+# ==============================================================================
+# PAUSE & SCENE NAVIGATION
+# ==============================================================================
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_pause") and not event.is_echo() and GameState.current_phase == GameState.Phase.PLAYING:
 		get_viewport().set_input_as_handled()
@@ -200,6 +598,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_pause_requested(paused: bool) -> void:
+	if GameState.is_online:
+		return
 	if paused and GameState.current_phase == GameState.Phase.PLAYING:
 		if _ai_chat_open:
 			EventBus.ai_chat_toggled.emit(false)
@@ -232,6 +632,9 @@ func _on_ai_hint_requested(player_id: int, snapshot: Dictionary) -> void:
 func _restart() -> void:
 	if _transitioning:
 		return
+	if GameState.is_online:
+		request_online_rematch()
+		return
 	_transitioning = true
 	AIManager.cancel_pending()
 	AIManager.clear_history()
@@ -241,7 +644,7 @@ func _restart() -> void:
 
 
 func _next_level() -> void:
-	if GameState.round_result != "victory":
+	if GameState.is_online or GameState.round_result != "victory":
 		return
 	var path := Campaign.next_level(GameState.current_level_path)
 	if not path.is_empty():
@@ -253,8 +656,11 @@ func _on_scene_change_requested(path: String) -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	var was_online := GameState.is_online
 	AIManager.cancel_pending()
 	AIManager.clear_history()
 	get_tree().paused = false
 	GameState.reset()
+	if was_online:
+		EventBus.online_session_exited.emit("user_exit")
 	get_tree().change_scene_to_file.call_deferred(path)

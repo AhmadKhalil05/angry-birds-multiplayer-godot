@@ -17,6 +17,7 @@ var _recent_speed := 0.0
 var _age := 0.0
 var _cooldown := 0.0
 var _damage_owner := 1
+var _network_puppet := false
 
 
 func _ready() -> void:
@@ -43,7 +44,39 @@ func get_damage_owner() -> int:
 	return _damage_owner
 
 
+func set_damage_owner(owner_id: int) -> void:
+	_damage_owner = owner_id
+
+
+func set_network_puppet(enabled: bool) -> void:
+	_network_puppet = enabled
+	if _network_puppet:
+		freeze = true
+		damage_enabled = false
+
+
+func apply_network_state(state: Dictionary) -> void:
+	set_network_puppet(true)
+	if state.has("position"):
+		global_position = state["position"]
+	if state.has("rotation"):
+		rotation = float(state["rotation"])
+	if state.has("motion") and state["motion"] is Dictionary:
+		linear_velocity = state["motion"].get("linear_velocity", Vector2.ZERO)
+		angular_velocity = float(state["motion"].get("angular_velocity", 0.0))
+	if state.has("health"):
+		health = float(state["health"])
+	if state.has("ownership"):
+		_damage_owner = int(state["ownership"])
+	queue_redraw()
+	if state.has("alive") and not bool(state["alive"]) and alive:
+		alive = false
+		_finish_destruction.call_deferred()
+
+
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
+	if _network_puppet:
+		return
 	if alive and damage_enabled and _age > 0.65 and _cooldown <= 0.0:
 		var strongest := 0.0
 		var peer_id := 0
@@ -71,15 +104,12 @@ func _dispatch_impact(peer_id: int, impulse: float, speed: float) -> void:
 	if is_instance_valid(other) and other.has_method("get_damage_owner"):
 		owner_id = other.get_damage_owner()
 	receive_physics_impact(impulse, speed, owner_id)
-	# A resting body may not receive an integration callback on the impact frame.
-	# Report the same physical contact to both participants; their cooldowns
-	# reject duplicates if the other body also reports it.
 	if is_instance_valid(other) and other.has_method("receive_physics_impact"):
 		other.receive_physics_impact(impulse, speed, owner_id)
 
 
 func receive_physics_impact(impulse: float, speed: float, player_id: int) -> void:
-	if not alive or not damage_enabled or _age <= 0.65 or _cooldown > 0.0 or speed < impact_threshold:
+	if _network_puppet or not alive or not damage_enabled or _age <= 0.65 or _cooldown > 0.0 or speed < impact_threshold:
 		return
 	var strength := impulse / maxf(0.5, mass)
 	if strength <= impact_threshold * 0.5:
@@ -89,7 +119,7 @@ func receive_physics_impact(impulse: float, speed: float, player_id: int) -> voi
 
 
 func receive_hit(strength: float, player_id: int) -> void:
-	if not alive or not damage_enabled or strength <= impact_threshold * 0.5:
+	if _network_puppet or not alive or not damage_enabled or strength <= impact_threshold * 0.5:
 		return
 	_damage_owner = player_id
 	health -= (strength - impact_threshold * 0.5) * damage_scale
@@ -101,6 +131,8 @@ func receive_hit(strength: float, player_id: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _network_puppet:
+		return
 	_age += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_recent_speed = maxf(_recent_speed * 0.8, _previous_velocity.length())
