@@ -1,0 +1,75 @@
+extends CanvasLayer
+## Two isolated physics worlds. The right camera mirrors presentation, never physics.
+
+const Scenery = preload("res://scenes/game/Scenery.gd")
+const Sling = preload("res://scenes/game/slingshot/Slingshot.tscn")
+var arenas: Array[Dictionary] = []
+var _row: HBoxContainer
+
+
+func _ready() -> void:
+	layer = 1
+	var root := Control.new()
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var backdrop := ColorRect.new()
+	root.add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color("263b42")
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row = HBoxContainer.new()
+	root.add_child(_row)
+	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_row.offset_top = 112
+	_row.offset_bottom = -92
+	_row.add_theme_constant_override("separation", 6)
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func create_arena(floor_template: Node, mirrored: bool) -> Dictionary:
+	var container := SubViewportContainer.new()
+	container.stretch = true
+	container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	container.mouse_filter = Control.MOUSE_FILTER_PASS
+	_row.add_child(container)
+	var viewport := SubViewport.new()
+	viewport.disable_3d = true
+	viewport.world_2d = World2D.new()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport)
+	var scenery := Node2D.new()
+	scenery.set_script(Scenery)
+	scenery.set_queue(0)
+	viewport.add_child(scenery)
+	var world := Node2D.new()
+	viewport.add_child(world)
+	world.add_child(floor_template.duplicate())
+	var sling := Sling.instantiate()
+	world.add_child(sling)
+	sling.set_enabled(false)
+	var arena := {"viewport": viewport, "container": container, "world": world,
+		"scenery": scenery, "sling": sling, "mirrored": mirrored, "right_edge": 1180.0}
+	arenas.append(arena)
+	viewport.size_changed.connect(func(): _frame_arena(arena))
+	return arena
+
+
+func frame_level(index: int, layout: Node2D) -> void:
+	var right := 1120.0
+	for body in layout.get_children():
+		if body is RigidBody2D:
+			right = maxf(right, body.position.x + 100.0)
+	arenas[index].right_edge = right
+	_frame_arena(arenas[index])
+
+
+func _frame_arena(arena: Dictionary) -> void:
+	var viewport: SubViewport = arena.viewport
+	var zoom := maxf(0.01, viewport.size.x / (float(arena.right_edge) - 80.0))
+	var origin := Vector2(-80.0 * zoom, viewport.size.y - 720.0 * zoom)
+	var x_scale := zoom
+	if arena.mirrored:
+		x_scale = -zoom
+		origin.x = viewport.size.x + 80.0 * zoom
+	viewport.canvas_transform = Transform2D(Vector2(x_scale, 0), Vector2(0, zoom), origin)

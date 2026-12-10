@@ -2,6 +2,7 @@ extends Node2D
 
 @export var title := "Outpost"
 @export var birds := 3
+var duel_player_id := 0
 var _random := RandomNumberGenerator.new()
 var _effects: Node2D
 
@@ -14,7 +15,9 @@ func _ready() -> void:
 	for body in get_children():
 		if body.has_signal("destroyed"):
 			body.destroyed.connect(_on_destroyed)
-	EventBus.bird_launched.connect(func(_player_id: int, _velocity: Vector2): arm())
+	EventBus.bird_launched.connect(func(player_id: int, _velocity: Vector2):
+		if duel_player_id == 0 or duel_player_id == player_id: arm()
+	)
 
 
 func arm() -> void:

@@ -4,7 +4,7 @@
 [ext_resource type="Theme" uid="uid://f1vejc44rwre" path="res://scenes/ui/LobbyTheme.tres" id="2"]
 [ext_resource type="Texture2D" uid="uid://cw0jtrvowune7" path="res://assets/backgrounds/colored_grass.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://dsvk822gsvbq3" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_RED.png" id="4"]
-[ext_resource type="Texture2D" uid="uid://cxntrpjy3qc1y" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_YELLOW.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_BLUE.png" id="5"]
 [ext_resource type="FontFile" uid="uid://cowwhh6gashmf" path="res://assets/fonts/Kenney Future Narrow.ttf" id="6"]
 [ext_resource type="PackedScene" uid="uid://40yrmmjfbins" path="res://scenes/ui/ConnectionStatus.tscn" id="7_rergo"]
 
@@ -38,7 +38,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.75, 0.9, 0.98, 0.65)
+color = Color(0.99, 0.97, 0.85, 0.22)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1

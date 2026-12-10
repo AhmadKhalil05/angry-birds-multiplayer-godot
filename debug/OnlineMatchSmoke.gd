@@ -108,7 +108,7 @@ func _run() -> void:
 			return
 		_check(MatchSession.config.starting_player_id != 1, "rematch alternates the starting player")
 		_check(GameState.players[1].score == 0 and GameState.players[multiplayer.get_unique_id()].score == 0, "rematch clears both scores")
-		_check(game.remaining_targets() == 1, "rematch rebuilds the destroyed world")
+		_check(game.remaining_targets() == 2, "rematch rebuilds both independent forts")
 		if role == "host":
 			MatchSession._reliable_snapshot.rpc(old_snapshot)
 		await tree.create_timer(0.15).timeout
@@ -195,6 +195,8 @@ func _verify_result(draw: bool) -> void:
 		var guest_id := int(MatchSession.config.player_ids[1])
 		_check(GameState.players[guest_id].score > 0 and GameState.players[1].score == 0, "real guest impacts award only the guest's destruction points")
 		_check(results._title.text == ("VICTORY!" if role == "client" else "DEFEAT"), "both peers agree on the winner")
+		_check(game.get_player_arena(1).get_remaining_targets() > 0, "guest's shots never destroy the host's separate fort")
+		_check(int(GameState.players[1].fortress) == 100 and int(GameState.players[guest_id].fortress) < 100, "both peers present independent authoritative fortress bars")
 	await _capture("draw" if draw else ("victory" if role == "client" else "defeat"))
 	if role == "client":
 		_report_digest.rpc_id(1, _digest())

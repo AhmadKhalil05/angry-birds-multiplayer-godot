@@ -23,6 +23,7 @@ def resolve_godot(explicit=None):
     requested = explicit or os.environ.get("GODOT_BIN")
     candidates = [requested] if requested else [
         shutil.which("godot4.3"), shutil.which("godot43"),
+        str(Path(__file__).resolve().parents[2] / "godot-runtimes/Godot-4.3.app/Contents/MacOS/Godot"),
         "/Applications/Godot-4.3.app/Contents/MacOS/Godot",
         "/Applications/Godot4.3.app/Contents/MacOS/Godot",
         shutil.which("godot"), shutil.which("godot4"),

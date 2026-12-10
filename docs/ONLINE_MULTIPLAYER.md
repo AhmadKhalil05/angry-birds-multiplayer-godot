@@ -8,7 +8,7 @@ Use Godot **4.3** on both computers. Import `project.godot`, press F5, then choo
 python3 tools/run_lobby.py --godot /path/to/Godot4.3
 ```
 
-The launcher opens Host and Guest windows connected through localhost. Choose a level on Host, click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
+The launcher first imports assets with the selected Godot 4.3 runtime, then opens Host and Guest windows connected through localhost. An import failure stops launch and leaves an actionable log rather than opening screens with missing textures/fonts. Choose a level on Host, click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
 
 ## Two computers
 
@@ -22,7 +22,9 @@ This delivery targets LAN ENet play. The default game port is 7777/UDP. Internet
 
 ## Playing
 
-The highlighted player aims and releases; the other player watches the authoritative host world. Both get the chosen level's bird budget. Structures and pigs award their existing destruction points. The match ends when the pigs are cleared or both budgets are empty. Highest score wins; equal scores draw.
+The screen shows two real forts: Red on the left and Blue on the right, consistently on both computers. Each player attacks an identical copy of the selected level in an isolated physics world. The Blue camera is mirrored, including pointer aiming; canonical shot vectors remain unchanged over the network. The host simulates both worlds and the guest renders both from authoritative snapshots.
+
+The highlighted player aims and releases. Both get the same bird budget. Pigs and structures award destruction points; the fortress bar shows actual remaining structure health. The match ends when both forts are cleared or both budgets are empty. Highest score wins; equal scores draw. Clearing one fort does not remove the other player's remaining attempts. Bird cards represent the actual remaining shots; they do not imply extra bird abilities.
 
 Menu and Coach overlays remain local. They do not pause the other player or grant a turn. A match can return to the lobby without dropping both connections. After results, both players must request a rematch; the starting player then alternates.
 
@@ -46,3 +48,9 @@ A rendering device can capture actual peer screens with `--capture`. Screens are
 The automated two-process tests do not replace checking two physical computers and their LAN/firewall configuration.
 
 See [the gameplay/transport contract](ONLINE_MATCH_CONTRACT.md) for ownership, loading and snapshot details.
+
+## Architecture
+
+The network model is a host-client listen server over ENet/UDP. The host is both a player and the authoritative server; there is no separate dedicated match server or matchmaking service. One persistent MatchSession endpoint validates requests and replicates both arena registries. Each fort has its own World2D and SubViewport, so contacts cannot cross between forts even though both use canonical level coordinates. Bodies carry arena-prefixed IDs. Only presentation is mirrored.
+
+The LLM HTTP proxy is a separate service and is not the multiplayer match server.

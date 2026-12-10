@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
-const MAX_BODIES := 64
+const MAX_BODIES := 128
 
 
 static func valid_config(config: Dictionary, roster: Array = []) -> bool:
@@ -60,6 +60,9 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 			return false
 		if not player.birds_left is int or player.birds_left < 0 or player.birds_left > int(config.birds_per_player):
 			return false
+		for stat in ["fortress", "pigs_left"]:
+			if player.has(stat) and (not player[stat] is int or player[stat] < 0 or player[stat] > 100):
+				return false
 	if not snapshot.bodies is Array or snapshot.bodies.size() > MAX_BODIES:
 		return false
 	var seen := {}

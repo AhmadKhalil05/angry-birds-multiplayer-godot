@@ -44,3 +44,7 @@ Destruction ownership follows the last bird that actually hit the structure. Cha
 Both players must request a rematch. The next config uses a new match ID and alternates the starter; scores, health, ammunition, pending requests and readiness are rebuilt. Returning to the room is synchronized and preserves the connections. A disconnect freezes the round and presents recovery UI; a new connection starts a fresh session.
 
 Online Pause and Coach overlays block local aiming while the shared simulation and transport continue. Closing either overlay rechecks the authoritative turn. Online rounds never write campaign progress.
+
+## Duel arenas
+
+Each peer creates Red and Blue arenas in the same fixed order as player_ids. Red stays left and Blue stays right on both screens. Each arena has an isolated World2D; the host simulates both and clients freeze all replicated bodies. Stable body IDs include the arena index. The active bird moves to its owner's arena on each turn. Right-side input is mapped through the mirrored viewport canvas transform, so RPC shot pulls remain canonical. Optional validated fortress/pigs_left player fields drive real damage feedback in the HUD. A match ends after both forts are cleared or all allotted birds are used.

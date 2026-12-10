@@ -1,349 +1,233 @@
 extends CanvasLayer
 
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
-const BirdTexture = preload("res://assets/characters/birds/red.tres")
-
+const PORTRAITS = [preload("res://assets/characters/birds/red.tres"), preload("res://assets/characters/birds/blue.tres")]
+const ACCENTS = [Color("d74532"), Color("318fb9")]
 signal menu_requested
-
-@export var preview_mode: bool = false
-@export var preview_resolution: Vector2i = Vector2i(960, 540)
-
+@export var preview_mode := false
+@export var preview_resolution := Vector2i(1280, 720)
 var _players: Dictionary = {}
-var _local_id: int = 0
-var _active_id: int = -1
-
+var _local_id := 0
+var _active_id := -1
+var _phase := "LOADING"
+var _chat_open := false
+var _root: Control
+var _turn_label: Label
+var _coach_button: Button
+var _menu_button: Button
 var _cards: Array[PanelContainer] = []
 var _names: Array[Label] = []
 var _scores: Array[Label] = []
 var _birds: Array[Label] = []
 var _statuses: Array[Label] = []
-
-var _turn_label: Label
-var _root: Control
-var _coach_button: Button
-var _menu_button: Button
-var _chat_open := false
-var _phase := "LOADING"
+var _health: Array[ProgressBar] = []
+var _slots: Array = []
 
 
 func _ready() -> void:
-	layer = 2
-	_build_ui()
-	_connect_signals()
-	MatchSession.state_changed.connect(_refresh_session_state)
-
-	if preview_mode:
-		get_window().size = preview_resolution
-		_local_id = 1
-
-		update_players({
-			1: {
-				"name": "WWWWWWWWWWWWWWWW",
-				"score": 1500,
-				"birds_left": 3
-			},
-			2: {
-				"name": "Mohammad Ahmad",
-				"score": 900,
-				"birds_left": 2
-			}
-		})
-
-		update_turn(2, 2, "")
-
-		print("Preview window size: ", get_window().size)
-
-	else:
-		_local_id = multiplayer.get_unique_id()
-		update_players(GameState.players)
+    layer = 2
+    _build_ui()
+    EventBus.online_stats_updated.connect(update_players)
+    EventBus.online_turn_changed.connect(update_turn)
+    EventBus.ai_chat_toggled.connect(func(open: bool): _chat_open = open)
+    MatchSession.state_changed.connect(_refresh_session_state)
+    _local_id = GameState.local_peer_id
+    update_players(GameState.players)
+    if preview_mode:
+        get_window().size = preview_resolution
+        _local_id = 1
+        update_players({1: {"name": "Red", "score": 1500, "birds_left": 3, "fortress": 85}, 77: {"name": "Blue", "score": 900, "birds_left": 2, "fortress": 92}})
+        update_turn(1, 1, "AIMING")
 
 
 func _build_ui() -> void:
-	_root = Control.new()
-	add_child(_root)
-
-	_root.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
-
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = UIStyle.get_theme()
-
-	var margin := MarginContainer.new()
-	_root.add_child(margin)
-
-	margin.anchor_right = 1.0
-	margin.offset_left = 20
-	margin.offset_right = -20
-	margin.offset_top = 18
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var row := HBoxContainer.new()
-	margin.add_child(row)
-
-	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	row.add_child(_create_player_card())
-
-	var center := VBoxContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(center)
-
-	var turn_panel := PanelContainer.new()
-	turn_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	turn_panel.add_theme_stylebox_override(
-		"panel",
-		UIStyle.panel(Color("f4ce55"), 12, 12)
-	)
-
-	center.add_child(turn_panel)
-
-	_turn_label = Label.new()
-	_turn_label.text = "Waiting for match"
-	_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_turn_label.add_theme_font_size_override("font_size", 20)
-	turn_panel.add_child(_turn_label)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(buttons)
-
-	_coach_button = Button.new()
-	_coach_button.name = "CoachBtn"
-	_coach_button.text = "Coach"
-	_coach_button.custom_minimum_size = Vector2(96, 44)
-	_coach_button.theme_type_variation = &"Quiet"
-	_coach_button.focus_mode = Control.FOCUS_ALL
-	_coach_button.tooltip_text = "Open Coach"
-	_coach_button.pressed.connect(_on_coach_pressed)
-	buttons.add_child(_coach_button)
-
-	_menu_button = Button.new()
-	_menu_button.name = "MenuBtn"
-	_menu_button.text = "Menu"
-	_menu_button.custom_minimum_size = Vector2(96, 44)
-	_menu_button.theme_type_variation = &"Quiet"
-	_menu_button.focus_mode = Control.FOCUS_ALL
-	_menu_button.tooltip_text = "Open match menu"
-
-	_menu_button.pressed.connect(func():
-		menu_requested.emit()
-	)
-
-	buttons.add_child(_menu_button)
-
-	row.add_child(_create_player_card())
-
-	_setup_keyboard_focus()
-
-	UIStyle.bind_buttons(self)
+    _root = Control.new()
+    add_child(_root)
+    _root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _root.theme = UIStyle.get_theme()
+    var header := PanelContainer.new()
+    _root.add_child(header)
+    header.anchor_right = 1.0
+    header.offset_bottom = 112
+    header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    header.add_theme_stylebox_override("panel", UIStyle.panel(Color("fff8e6"), 0, 14))
+    var row := HBoxContainer.new()
+    header.add_child(row)
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_theme_constant_override("separation", 16)
+    row.add_child(_create_card(0))
+    var center := VBoxContainer.new()
+    center.custom_minimum_size.x = 220
+    center.alignment = BoxContainer.ALIGNMENT_CENTER
+    center.add_theme_constant_override("separation", 8)
+    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_child(center)
+    _turn_label = _label("LOADING MATCH", 18)
+    _turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    center.add_child(_turn_label)
+    var buttons := HBoxContainer.new()
+    buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+    center.add_child(buttons)
+    _coach_button = _button("Coach")
+    _coach_button.pressed.connect(func(): EventBus.ai_chat_toggled.emit(not _chat_open))
+    buttons.add_child(_coach_button)
+    _menu_button = _button("Menu")
+    _menu_button.pressed.connect(func(): menu_requested.emit())
+    buttons.add_child(_menu_button)
+    row.add_child(_create_card(1))
+    var decks := HBoxContainer.new()
+    _root.add_child(decks)
+    decks.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+    decks.offset_top = -92
+    decks.add_theme_constant_override("separation", 6)
+    decks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    for index in range(2):
+        var deck := PanelContainer.new()
+        deck.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        deck.add_theme_stylebox_override("panel", UIStyle.panel(Color("263b42"), 0, 16))
+        decks.add_child(deck)
+        var content := HBoxContainer.new()
+        content.alignment = BoxContainer.ALIGNMENT_CENTER
+        content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        deck.add_child(content)
+        var count := _label("3 SHOTS", 18)
+        count.custom_minimum_size.x = 115
+        count.add_theme_color_override("font_color", Color("fff8e6"))
+        content.add_child(count)
+        _birds.append(count)
+        var slots: Array[Control] = []
+        for slot in range(5):
+            var card := PanelContainer.new()
+            card.custom_minimum_size = Vector2(50, 57)
+            card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            card.add_theme_stylebox_override("panel", UIStyle.panel(ACCENTS[index].darkened(0.25), 8, 4))
+            card.add_child(_portrait(index, Vector2(40, 42)))
+            content.add_child(card)
+            slots.append(card)
+        _slots.append(slots)
+    var versus := _label("VS", 36)
+    _root.add_child(versus)
+    versus.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    versus.offset_left = -32
+    versus.offset_top = -26
+    versus.offset_right = 32
+    versus.offset_bottom = 26
+    versus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    versus.add_theme_color_override("font_color", Color("fff8e6"))
+    versus.add_theme_color_override("font_outline_color", Color("263b42"))
+    versus.add_theme_constant_override("outline_size", 8)
+    UIStyle.bind_buttons(self)
 
 
-func _setup_keyboard_focus() -> void:
-	_coach_button.focus_next = _coach_button.get_path_to(_menu_button)
-	_coach_button.focus_previous = _coach_button.get_path_to(_menu_button)
-
-	_menu_button.focus_next = _menu_button.get_path_to(_coach_button)
-	_menu_button.focus_previous = _menu_button.get_path_to(_coach_button)
-
-	_coach_button.focus_neighbor_right = _coach_button.get_path_to(_menu_button)
-	_menu_button.focus_neighbor_left = _menu_button.get_path_to(_coach_button)
-
-	if preview_mode:
-		_coach_button.grab_focus.call_deferred()
-
-
-func _create_player_card() -> PanelContainer:
-	var card := PanelContainer.new()
-
-	card.custom_minimum_size = Vector2(240, 110)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	card.add_theme_stylebox_override(
-		"panel",
-		UIStyle.panel(Color("fff8e6"), 15, 14)
-	)
-
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 5)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(content)
-
-	var player_name := Label.new()
-	player_name.text = "Waiting for player"
-	player_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	player_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	player_name.add_theme_font_size_override("font_size", 19)
-	player_name.mouse_filter = Control.MOUSE_FILTER_PASS
-	content.add_child(player_name)
-
-	var status := Label.new()
-	status.text = "WAITING"
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 15)
-	content.add_child(status)
-
-	var score := Label.new()
-	score.text = "Score: 0"
-	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score.add_theme_font_size_override("font_size", 26)
-	content.add_child(score)
-
-	var bird_row := HBoxContainer.new()
-	bird_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	bird_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(bird_row)
-
-	var bird := TextureRect.new()
-	bird.texture = BirdTexture
-	bird.custom_minimum_size = Vector2(32, 32)
-	bird.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bird.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	bird.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bird_row.add_child(bird)
-
-	var birds := Label.new()
-	birds.text = "Birds: 0"
-	birds.add_theme_font_size_override("font_size", 19)
-	bird_row.add_child(birds)
-
-	_cards.append(card)
-	_names.append(player_name)
-	_scores.append(score)
-	_birds.append(birds)
-	_statuses.append(status)
-
-	return card
+func _create_card(index: int) -> PanelContainer:
+    var card := PanelContainer.new()
+    card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _cards.append(card)
+    var row := HBoxContainer.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card.add_child(row)
+    var avatar := _portrait(index, Vector2(62, 62))
+    var content := VBoxContainer.new()
+    content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    content.add_theme_constant_override("separation", 4)
+    content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    if index == 0: row.add_child(avatar)
+    row.add_child(content)
+    if index == 1: row.add_child(avatar)
+    var name_label := _label("RED" if index == 0 else "BLUE", 18)
+    name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    name_label.add_theme_color_override("font_color", ACCENTS[index])
+    content.add_child(name_label)
+    _names.append(name_label)
+    var score := _label("0", 26)
+    content.add_child(score)
+    _scores.append(score)
+    var status := _label("FORTRESS 100%", 13)
+    content.add_child(status)
+    _statuses.append(status)
+    var bar := ProgressBar.new()
+    bar.show_percentage = false
+    bar.custom_minimum_size.y = 12
+    bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    bar.add_theme_stylebox_override("background", UIStyle.panel(Color("263b42"), 5, 0))
+    bar.add_theme_stylebox_override("fill", UIStyle.panel(ACCENTS[index], 5, 0))
+    content.add_child(bar)
+    _health.append(bar)
+    return card
 
 
-func _connect_signals() -> void:
-	if EventBus.has_signal("online_stats_updated"):
-		EventBus.connect(
-			"online_stats_updated",
-			Callable(self, "update_players")
-		)
+func _portrait(index: int, minimum: Vector2) -> TextureRect:
+    var portrait := TextureRect.new()
+    portrait.texture = PORTRAITS[index]
+    portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    portrait.custom_minimum_size = minimum
+    portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return portrait
 
-	if EventBus.has_signal("online_turn_changed"):
-		EventBus.connect(
-			"online_turn_changed",
-			Callable(self, "update_turn")
-		)
 
-	EventBus.ai_chat_toggled.connect(
-		func(opened: bool):
-			_chat_open = opened
-	)
+func _label(value: String, font_size: int) -> Label:
+    var label := Label.new()
+    label.text = value
+    label.add_theme_font_size_override("font_size", font_size)
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return label
+
+
+func _button(value: String) -> Button:
+    var button := Button.new()
+    button.text = value
+    button.add_theme_font_size_override("font_size", 17)
+    button.custom_minimum_size = Vector2(100, 38)
+    return button
 
 
 func update_players(players: Dictionary) -> void:
-	_players = players.duplicate(true)
-	_refresh_cards()
+    _players = players.duplicate(true)
+    _refresh_cards()
 
 
-func update_turn(
-	current_player_id: int,
-	_turn_id: int,
-	phase: String
-) -> void:
-	_active_id = current_player_id
-	_phase = phase
-
-	if phase == "FINISHED":
-		_turn_label.text = "MATCH FINISHED"
-	elif phase == "RESOLVING":
-		_turn_label.text = "SHOT IN PLAY"
-	elif _active_id <= 0:
-		_turn_label.text = "Waiting for match"
-	elif _active_id == _local_id:
-		_turn_label.text = "YOUR TURN"
-	else:
-		_turn_label.text = "OPPONENT'S TURN"
-
-	_refresh_cards()
-	if MatchSession.state == MatchSession.State.LOADING:
-		_turn_label.text = "LOADING MATCH..."
+func update_turn(player_id: int, _turn_id: int, phase: String) -> void:
+    _active_id = player_id
+    _phase = phase
+    _turn_label.text = "YOUR TURN" if player_id == _local_id else "OPPONENT'S TURN"
+    if phase == "FINISHED": _turn_label.text = "MATCH FINISHED"
+    elif phase == "RESOLVING": _turn_label.text = "SHOT IN PLAY"
+    elif player_id <= 0: _turn_label.text = "LOADING MATCH"
+    _refresh_session_state()
+    _refresh_cards()
 
 
 func _refresh_session_state() -> void:
-	update_turn(_active_id, 0, _phase)
+    if MatchSession.state == MatchSession.State.LOADING: _turn_label.text = "LOADING MATCH"
+    elif MatchSession.state == MatchSession.State.CLOSED: _turn_label.text = "DISCONNECTED"
 
 
 func _refresh_cards() -> void:
-	var ids: Array = _players.keys()
-	ids.sort()
-
-	if ids.has(_local_id):
-		ids.erase(_local_id)
-		ids.push_front(_local_id)
-
-	for index in range(2):
-		if index >= ids.size():
-			_names[index].text = "Waiting for player"
-			_names[index].tooltip_text = ""
-			_scores[index].text = "Score: 0"
-			_birds[index].text = "Birds: 0"
-			_statuses[index].text = "WAITING"
-			_style_card(index, false)
-			continue
-
-		var id := int(ids[index])
-		var player: Dictionary = _players[id]
-
-		var fallback_name := "Player %d" % (index + 1)
-		var roster: Dictionary = NetworkManager.players.get(id, {})
-
-		var display_name := str(
-			roster.get("name", player.get("name", fallback_name))
-		)
-
-		if id == _local_id:
-			display_name = "You: " + display_name
-
-		_names[index].text = display_name
-		_names[index].tooltip_text = display_name
-
-		_scores[index].text = "Score: %d" % int(
-			player.get("score", 0)
-		)
-
-		_birds[index].text = "Birds: %d" % int(
-			player.get("birds_left", 0)
-		)
-
-		var active := id == _active_id
-
-		_statuses[index].text = "PLAYING" if active else "WAITING"
-
-		_style_card(index, active)
-
-
-func _style_card(index: int, active: bool) -> void:
-	var fill := Color("fff8e6")
-
-	if active:
-		fill = Color("fff0b5")
-
-	var style := UIStyle.panel(fill, 15, 14)
-
-	if active:
-		style.border_color = Color("e5a539")
-		style.set_border_width_all(4)
-
-	_cards[index].add_theme_stylebox_override(
-		"panel",
-		style
-	)
-
-	_statuses[index].add_theme_color_override(
-		"font_color",
-		Color("18835d") if active else Color("65808f")
-	)
-
-
-func _on_coach_pressed() -> void:
-	EventBus.ai_chat_toggled.emit(not _chat_open)
+    var ids: Array = _players.keys()
+    ids.sort()
+    for index in range(2):
+        if index >= ids.size(): continue
+        var id: int = ids[index]
+        var player: Dictionary = _players[id]
+        var display_name := str(player.get("name", "Red" if index == 0 else "Blue"))
+        _names[index].text = ("P%d " % (index + 1)) + display_name + (" / YOU" if id == _local_id else "")
+        _names[index].tooltip_text = _names[index].text
+        _scores[index].text = "%s pts" % str(player.get("score", 0))
+        var health := int(player.get("fortress", 100))
+        _statuses[index].text = "FORTRESS %d%%" % health
+        _health[index].value = health
+        var birds := int(player.get("birds_left", 0))
+        _birds[index].text = "%d SHOTS" % birds
+        var budget := int(MatchSession.config.get("birds_per_player", 3))
+        for slot in range(5):
+            _slots[index][slot].visible = slot < budget
+            _slots[index][slot].modulate = Color.WHITE if slot < birds else Color(0.45, 0.5, 0.5, 0.35)
+        var style := UIStyle.panel(Color("fff0ce") if id == _active_id else Color("fff8e6"), 12, 8)
+        style.border_color = ACCENTS[index] if id == _active_id else Color("cbbd99")
+        style.set_border_width_all(3 if id == _active_id else 1)
+        style.shadow_size = 0
+        _cards[index].add_theme_stylebox_override("panel", style)

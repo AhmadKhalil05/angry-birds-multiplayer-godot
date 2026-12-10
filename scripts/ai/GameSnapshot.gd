@@ -9,6 +9,8 @@ static func capture(game: Node) -> Dictionary:
 	if not is_instance_valid(game):
 		return {}
 	var level_node: Node = game.get("level")
+	if GameState.is_online and game.has_method("get_player_arena"):
+		level_node = game.get_player_arena(GameState.local_peer_id)
 	var turns_node: Node = game.get("turns")
 	var sling_node: Node = game.get("sling")
 

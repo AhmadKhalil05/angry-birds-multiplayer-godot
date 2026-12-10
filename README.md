@@ -2,7 +2,7 @@
 
 Godot **4.3** · GDScript · 1280 × 720
 
-The game includes a five-level single-player campaign, destructible wood/glass/stone structures, saved records, an AI Coach, and two-player turn-based LAN matches with authoritative host physics.
+The game includes a five-level single-player campaign, destructible wood/glass/stone structures, saved records, an AI Coach, and two-player turn-based LAN duels with separate Red/Blue forts and authoritative host physics.
 
 ## Run
 
@@ -26,7 +26,7 @@ T, Y and G are not cheats in the real game. The separate `debug/UIDemo.tscn` sup
 | UI | Main Menu, level selection, HUD, Pause, results and Settings share styling and real game events |
 | Audio | Persistent music, hover/click/launch/impact/result sounds, independent master/music/effects volume |
 | Settings | Saved audio and fullscreen choices, including while paused |
-| Multiplayer | Host/join, five-level selection, synchronized turns and physics, scores, draw/win/loss, rematch voting and disconnect recovery |
+| Multiplayer | Host/join, five-level selection, mirrored Red/Blue arenas, synchronized turns and physics, real fortress bars, scores, rematch voting and disconnect recovery |
 | TurnManager | Independent rules, now also used by the single-player Game scene |
 | AI Coach | In-game text chat through a key-safe proxy, tactical context, fallback and optional voice; see `docs/AI_CHATBOT.md` |
 

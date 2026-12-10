@@ -11,6 +11,7 @@ func set_queue(count: int) -> void:
 
 
 func _draw() -> void:
+	draw_rect(Rect2(0, -1600, 1280, 1600), Color("cef3f7"))
 	draw_texture_rect(BACKGROUND, Rect2(0, 0, 1280, 720), false)
 	draw_rect(Rect2(0, 624, 1280, 96), Color("8b6239"))
 	draw_rect(Rect2(0, 624, 1280, 12), Color("649a32"))

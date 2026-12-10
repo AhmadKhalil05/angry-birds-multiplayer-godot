@@ -35,6 +35,9 @@ func _run() -> void:
 	game = tree.current_scene
 	_check(game.begin_online_match(config) == OK, "host initializes the gameplay contract")
 	await _frames(4)
+	_check(game._arenas.size() == 2 and game.remaining_targets() == 2, "a duel creates two complete forts")
+	_check(game._arenas[1].world.get_world_2d() != game._arenas[77].world.get_world_2d(), "the two forts use isolated physics spaces")
+	_check(game._arenas[77].viewport.canvas_transform.x.x < 0, "blue's camera mirrors the actual second arena")
 	var token: int = game.turns.turn_id
 	for pull in [Vector2.ZERO, Vector2(1, 1), Vector2(106, 0), Vector2(NAN, 1), Vector2(INF, 1)]:
 		_check(game.accept_online_shot(1, {"match_id": config.match_id, "turn_id": token, "pull": pull}) == ERR_INVALID_PARAMETER, "invalid or nonfinite pull is rejected before simulation")
@@ -82,6 +85,10 @@ func _run() -> void:
 	for body in next.bodies:
 		if body.id == "active_bird": body.ownership = 77
 	_check(game.apply_online_snapshot(next) == OK and game.sling.enabled, "guest aiming is enabled only by the host's turn snapshot")
+	_check(game.active_bird.get_world_2d() == game._arenas[77].world.get_world_2d(), "guest's bird belongs to the second physics world")
+	_check(game.active_bird.get_node("Sprite2D").texture == preload("res://assets/characters/birds/blue.tres"), "guest uses the blue bird")
+	_check(game.get_node("MultiplayerHUD")._names[0].text.begins_with("P1 Host"), "both clients keep red left and blue right")
+	await _drag_in_blue_view()
 	_check(game.active_bird.freeze and game.active_bird.collision_layer == 0, "client bird has no independent physics contacts")
 	game.sling.aim_at(Vector2(-90, 34))
 	var held: Vector2 = game.active_bird.global_position
@@ -113,8 +120,43 @@ func _run() -> void:
 	_check(GameState.round_result == "victory" and not tree.paused, "client winner is derived from authoritative scores without pausing transport")
 	_check(game.get_node("MultiplayerResults")._result_visible and not game.get_node("GameOverScreen").visible, "online results use the multiplayer presentation")
 	_check(game.apply_online_snapshot(snapshot) == ERR_SKIP, "late packets cannot undo a completed match")
+	GameState.local_peer_id = 1
+	_check(game.begin_online_match(config) == OK, "duel can rebuild both physics worlds for another round")
+	await _frames(100)
+	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Vector2(-90, 34)}
+	_check(game.accept_online_shot(1, request) == OK, "host fires a physical shot in the red arena")
+	await _frames(1000)
+	_check(game.get_player_arena(1).get_remaining_targets() == 0, "the red bird collapses its real fort")
+	_check(game.get_player_arena(77).get_remaining_targets() == 1 and GameState.players[77].score == 0, "red impacts leave the blue fort and score untouched")
+	_check(GameState.current_phase == GameState.Phase.PLAYING and game.turns.current_player_id == 77, "clearing one fort leaves the other player's equal attempt available")
+	var damaged: Dictionary = game.capture_online_snapshot()
+	_check(damaged.players[1].fortress < 100 and damaged.players[77].fortress == 100, "fortress bars derive from real independent damage")
 	print("MATCH_PROTOCOL_RESULT:" + JSON.stringify({"checks": checks, "failures": failures}))
 	tree.quit(0 if failures.is_empty() else 1)
+
+
+func _drag_in_blue_view() -> void:
+	var arena: Dictionary = game._arenas[77]
+	var canvas: Transform2D = game.sling.get_global_transform_with_canvas()
+	var origin: Vector2 = arena.container.global_position + canvas * Vector2.ZERO
+	var pull := Vector2(-80, 30)
+	var point: Vector2 = arena.container.global_position + canvas * pull
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = tree.root.get_final_transform() * origin
+	button.global_position = button.position
+	button.pressed = true
+	Input.parse_input_event(button)
+	await _frames(3)
+	var motion := InputEventMouseMotion.new()
+	motion.position = tree.root.get_final_transform() * point
+	Input.parse_input_event(motion)
+	await _frames(3)
+	_check(game.sling.is_dragging and (game.active_bird.global_position - game.sling.anchor.global_position).distance_to(pull) < 2.0, "mouse dragging in the mirrored view maps to canonical launch coordinates")
+	game.sling.cancel_drag()
+	button.pressed = false
+	Input.parse_input_event(button)
+	await _frames(2)
 
 
 func _frames(count: int) -> void:
