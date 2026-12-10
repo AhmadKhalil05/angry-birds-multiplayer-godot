@@ -39,6 +39,14 @@ func _run() -> void:
 	_check(game._arenas[1].world.get_world_2d() != game._arenas[77].world.get_world_2d(), "the two forts use isolated physics spaces")
 	_check(game._arenas[77].viewport.canvas_transform.x.x < 0, "blue's camera mirrors the actual second arena")
 	var token: int = game.turns.turn_id
+	var hud: Node = game.get_node("MultiplayerHUD")
+	MatchSession.state = MatchSession.State.LOADING
+	hud.update_turn(1, token, "AIMING")
+	_check(hud._turn_label.text == "LOADING MATCH", "the HUD reflects the real loading barrier")
+	MatchSession.state = MatchSession.State.PLAYING
+	MatchSession.state_changed.emit()
+	_check(hud._turn_label.text == "YOUR TURN", "opening the loading barrier immediately restores the host's aiming label")
+	MatchSession.state = MatchSession.State.IDLE
 	for pull in [Vector2.ZERO, Vector2(1, 1), Vector2(106, 0), Vector2(NAN, 1), Vector2(INF, 1)]:
 		_check(game.accept_online_shot(1, {"match_id": config.match_id, "turn_id": token, "pull": pull}) == ERR_INVALID_PARAMETER, "invalid or nonfinite pull is rejected before simulation")
 	_check(game.accept_online_shot(77, {"match_id": config.match_id, "turn_id": token, "pull": Vector2(-90, 34)}) == ERR_UNAUTHORIZED, "a different player cannot take the host's turn")

@@ -193,17 +193,16 @@ func update_players(players: Dictionary) -> void:
 func update_turn(player_id: int, _turn_id: int, phase: String) -> void:
     _active_id = player_id
     _phase = phase
-    _turn_label.text = "YOUR TURN" if player_id == _local_id else "OPPONENT'S TURN"
-    if phase == "FINISHED": _turn_label.text = "MATCH FINISHED"
-    elif phase == "RESOLVING": _turn_label.text = "SHOT IN PLAY"
-    elif player_id <= 0: _turn_label.text = "LOADING MATCH"
     _refresh_session_state()
     _refresh_cards()
 
 
 func _refresh_session_state() -> void:
-    if MatchSession.state == MatchSession.State.LOADING: _turn_label.text = "LOADING MATCH"
+    if MatchSession.state == MatchSession.State.LOADING or _active_id <= 0 and _phase != "FINISHED": _turn_label.text = "LOADING MATCH"
     elif MatchSession.state == MatchSession.State.CLOSED: _turn_label.text = "DISCONNECTED"
+    elif _phase == "FINISHED": _turn_label.text = "MATCH FINISHED"
+    elif _phase == "RESOLVING": _turn_label.text = "SHOT IN PLAY"
+    else: _turn_label.text = "YOUR TURN" if _active_id == _local_id else "OPPONENT'S TURN"
 
 
 func _refresh_cards() -> void:

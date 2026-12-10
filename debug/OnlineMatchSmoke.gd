@@ -77,6 +77,7 @@ func _run() -> void:
 	else:
 		if not await _until(func(): return _client_ready, "guest confirms its loaded world"):
 			return
+	_check(game.get_node("MultiplayerHUD")._turn_label.text == ("YOUR TURN" if role == "host" else "OPPONENT'S TURN"), "the loading barrier opens onto the correct visible turn")
 	await _capture("game")
 
 	if scenario == "draw_rematch":
