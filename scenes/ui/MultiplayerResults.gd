@@ -55,6 +55,7 @@ func _ready() -> void:
 	else:
 		_connect_signals()
 		MatchSession.rematch_changed.connect(_on_rematch_readiness)
+		MatchSession.session_closed.connect(func(_reason: String): hide_results())
 
 
 func _build_ui() -> void:

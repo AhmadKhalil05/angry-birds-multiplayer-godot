@@ -90,6 +90,7 @@ jobs:
               print(result.stdout + result.stderr)
               assert result.returncode == 0, case
           required = ['draw_rematch-1-host-round1-draw.png', 'draw_rematch-1-client-round1-draw.png',
+                      'draw_rematch-1-host-round1-waiting-rematch.png',
                       'draw_rematch-1-host-round2-defeat.png', 'draw_rematch-1-client-round2-victory.png',
                       'host_loss-1-client-round1-disconnected.png', 'guest_loss-1-host-round1-disconnected.png',
                       'menu-1-client-round1-coach.png', 'menu-1-client-round1-menu.png']

@@ -20,6 +20,7 @@ var _shots_taken := 0
 var _round := 1
 var _rejoined := false
 var _resume_ready := false
+var _rematch_reviewed := false
 
 
 func _ready() -> void:
@@ -93,11 +94,15 @@ func _run() -> void:
 			game.get_node("MultiplayerResults")._rematch_button.pressed.emit()
 			await tree.create_timer(0.4).timeout
 			_check(GameState.match_id == old_id and MatchSession.state == MatchSession.State.FINISHED, "one rematch vote cannot restart the match")
+			var results := game.get_node("MultiplayerResults")
+			_check(results._root.visible and results._rematch_button.disabled and results._ready_one.text == "READY", "the host sees its pending rematch vote")
 			await _capture("waiting-rematch")
+			_allow_rematch.rpc()
 		else:
 			if not await _until(func(): return MatchSession.rematch_readiness.get(1, false), "host's rematch readiness reaches the guest"):
 				return
-			await tree.create_timer(0.6).timeout
+			if not await _until(func(): return _rematch_reviewed, "host finishes reviewing its waiting state before the guest votes"):
+				return
 			game.get_node("MultiplayerResults")._rematch_button.pressed.emit()
 		if not await _until(func(): return GameState.match_id != old_id and MatchSession.state == MatchSession.State.PLAYING, "both votes start a fresh synchronized match"):
 			return
@@ -214,6 +219,9 @@ func _return_to_room() -> void:
 	_check(NetworkManager.has_session() and NetworkManager.players.size() == 2, "returning to lobby preserves both connections")
 	_check(not NetworkManager.match_running and not NetworkManager.all_players_ready(), "returning resets match and readiness")
 	_check(not GameState.is_online and not tree.paused, "returning clears online gameplay state")
+	var lobby := tree.current_scene
+	_check(lobby.get_node("%PlayerName").text == NetworkManager.local_name, "returned room displays the actual connected player name")
+	_check(int(lobby.get_node("%Port").value) == NetworkManager.server_port and lobby.get_node("%HostAddress").text == NetworkManager.server_address, "returned room displays the actual connection address and port")
 	await _capture("returned-lobby")
 	await tree.create_timer(0.3).timeout
 
@@ -234,6 +242,7 @@ func _disconnect_case() -> void:
 	_check(GameState.current_phase == GameState.Phase.GAME_OVER and not game.sling.enabled, "disconnect freezes the match and blocks further shots")
 	_check(MatchSession.last_error == ("host_disconnected" if scenario == "host_loss" else "opponent_disconnected"), "disconnect reason identifies the departed peer")
 	_check(game.get_node("ConnectionStatus")._root.visible, "disconnect feedback is visible")
+	_check(not game.get_node("MultiplayerResults")._root.visible, "disconnect recovery replaces any finished-match popup")
 	await _capture("disconnected")
 	game.get_node("ConnectionStatus")._lobby_button.pressed.emit()
 	if not await _until(func(): return _scene_is(MatchSession.LOBBY), "survivor can return to the lobby"):
@@ -333,6 +342,11 @@ func _guest_rejoined() -> void:
 @rpc("authority", "call_local", "reliable")
 func _resume_reconnected() -> void:
 	_resume_ready = true
+
+
+@rpc("authority", "call_local", "reliable")
+func _allow_rematch() -> void:
+	_rematch_reviewed = true
 
 
 func _capture(point: String) -> void:

@@ -92,6 +92,10 @@ func _refresh() -> void:
 	var connected := NetworkManager.has_session()
 	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING
 	var idle := not connected and not connecting
+	if connected or connecting:
+		player_name.text = NetworkManager.local_name
+		host_address.text = NetworkManager.server_address
+		port.value = NetworkManager.server_port
 	player_name.editable = idle
 	host_address.editable = idle
 	port.editable = idle
