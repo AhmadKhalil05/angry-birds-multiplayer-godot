@@ -30,6 +30,7 @@ NetworkManager="*res://autoloads/NetworkManager.gd"
 Preferences="*res://autoloads/Preferences.gd"
 AudioManager="*res://autoloads/AudioManager.gd"
 AIManager="*res://autoloads/AIManager.gd"
+MatchSession="*res://autoloads/MatchSession.gd"
 
 [display]
 

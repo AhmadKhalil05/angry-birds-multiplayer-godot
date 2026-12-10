@@ -102,7 +102,7 @@ func _submit_question(question: String) -> void:
 
 	var snapshot := _capture_snapshot()
 
-	AIManager.ask(clean, snapshot, 1)
+	AIManager.ask(clean, snapshot, GameState.local_peer_id if GameState.is_online else 1)
 
 
 func _capture_snapshot() -> Dictionary:

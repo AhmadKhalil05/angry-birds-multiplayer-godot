@@ -20,7 +20,7 @@ def main():
     log_dir = ROOT / ".godot/lobby-demo"
     log_dir.mkdir(parents=True, exist_ok=True)
     for role, x in [("host", 20), ("client", 180)]:
-        command = [args.godot, "--path", str(ROOT), "--resolution", "900x600",
+        command = [args.godot, "--path", str(ROOT), "--resolution", "960x540",
                    "--position", f"{x},80", "--log-file", str(log_dir / f"{role}.log"),
                    "res://debug/LobbyDemo.tscn", "--", f"--lobby-role={role}",
                    f"--lobby-port={args.port}"]

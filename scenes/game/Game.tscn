@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://ycvt4y5ku7vr"]
+[gd_scene load_steps=14 format=3 uid="uid://ycvt4y5ku7vr"]
 
 [ext_resource type="Script" path="res://scenes/game/Game.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="2"]
@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" uid="uid://bjpbsv73t6bbw" path="res://scenes/game/network/TurnManager.tscn" id="6"]
 [ext_resource type="Script" path="res://scenes/game/Scenery.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/AIChat.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MultiplayerHUD.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MultiplayerResults.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ConnectionStatus.tscn" id="11"]
 
 [sub_resource type="RectangleShape2D" id="Floor"]
 size = Vector2(1800, 80)
@@ -46,3 +49,9 @@ tile_set = SubResource("TileSet_thi0u")
 [node name="PauseMenu" parent="." instance=ExtResource("3")]
 
 [node name="GameOverScreen" parent="." instance=ExtResource("4")]
+
+[node name="MultiplayerHUD" parent="." instance=ExtResource("9")]
+
+[node name="MultiplayerResults" parent="." instance=ExtResource("10")]
+
+[node name="ConnectionStatus" parent="." instance=ExtResource("11")]

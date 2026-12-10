@@ -1,6 +1,7 @@
 extends RigidBody2D
 
 signal stopped
+signal structure_hit(player_id: int)
 
 @export var player_id := 1
 var launched := false
@@ -8,6 +9,7 @@ var _finished := false
 var _rest_time := 0.0
 var _flight_time := 0.0
 var _impact_speed := 0.0
+var _reported_structure_hit := false
 
 
 func _ready() -> void:
@@ -37,6 +39,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
+	if launched and body.is_in_group("level_body") and not _reported_structure_hit:
+		_reported_structure_hit = true
+		structure_hit.emit(player_id)
 	if launched and not body.is_in_group("level_body") and body.has_method("receive_hit"):
 		body.receive_hit(_impact_speed, player_id)
 

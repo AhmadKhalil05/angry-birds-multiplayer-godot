@@ -43,6 +43,14 @@ func _ready() -> void:
 	else:
 		_connect_network_signals()
 		_sync_network_state()
+		MatchSession.session_closed.connect(_on_session_closed)
+
+
+func _on_session_closed(reason: String) -> void:
+	show_status(Status.HOST_DISCONNECTED if reason == "host_disconnected" else Status.OPPONENT_DISCONNECTED)
+	if reason in ["level_load_failed", "level_load_timeout"]:
+		_title_label.text = "Unable to start match"
+		_message_label.text = "Return to the lobby and try again."
 
 
 func _build_ui() -> void:
@@ -54,7 +62,13 @@ func _build_ui() -> void:
 	)
 
 	_root.theme = UIStyle.get_theme()
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.40)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var center := CenterContainer.new()
 	_root.add_child(center)
@@ -257,6 +271,8 @@ func _connect_network_signals() -> void:
 
 
 func _sync_network_state() -> void:
+	if GameState.is_online and MatchSession.state == MatchSession.State.CLOSED:
+		return
 	var state = NetworkManager.state
 
 	if state == NetworkManager.ConnectionState.CONNECTING:

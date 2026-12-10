@@ -32,6 +32,7 @@ var _countdown_timer: Timer
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_ok)
 	multiplayer.connection_failed.connect(_on_connection_failed)
@@ -166,6 +167,7 @@ func end_match() -> void:
 
 
 func _on_connected_ok() -> void:
+	_configure_timeout(1)
 	_register_player.rpc_id(1, local_name)
 
 
@@ -206,6 +208,7 @@ func _register_player(player_name: String) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender <= 1 or not multiplayer.get_peers().has(sender):
 		return
+	_configure_timeout(sender)
 	if match_running or (not players.has(sender) and players.size() >= MAX_PLAYERS):
 		_peer.disconnect_peer(sender)
 		return
@@ -325,3 +328,10 @@ func _clean_name(value: String) -> String:
 			result += character
 	result = result.left(16)
 	return result if not result.is_empty() else "Player"
+
+
+func _configure_timeout(peer_id: int) -> void:
+	if is_instance_valid(_peer):
+		var remote := _peer.get_peer(peer_id)
+		if remote != null:
+			remote.set_timeout(8, 1500, 5000)

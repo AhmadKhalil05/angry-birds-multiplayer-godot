@@ -1,9 +1,9 @@
 extends Control
-## Stage-one lobby. Set game_scene_path when the gameplay scene is ready.
-## All multiplayer authority and RPCs live in NetworkManager, not this screen.
+## Room controls. MatchSession owns synchronized game loading and match RPCs.
 
 @export_file("*.tscn") var game_scene_path: String = ""
 const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
+const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 const CLICK = preload("res://assets/audio/ui/click_001.ogg")
 const CONFIRM = preload("res://assets/audio/ui/confirmation_001.ogg")
 const ERROR_SOUND = preload("res://assets/audio/ui/error_001.ogg")
@@ -20,6 +20,12 @@ const RED := Color("b73842")
 
 
 func _ready() -> void:
+	for index in range(Campaign.LEVELS.size()):
+		var layout := (load(Campaign.LEVELS[index]) as PackedScene).instantiate()
+		%LevelSelect.add_item("%d · %s" % [index + 1, layout.title])
+		layout.free()
+	%LevelSelect.item_selected.connect(func(index: int): MatchSession.set_level(Campaign.LEVELS[index]))
+	MatchSession.selection_changed.connect(_refresh)
 	%HostBtn.pressed.connect(_on_host_pressed)
 	%JoinBtn.pressed.connect(_on_join_pressed)
 	%LeaveBtn.pressed.connect(_on_leave_pressed)
@@ -76,16 +82,20 @@ func _on_copy_pressed() -> void:
 
 func _on_match_started() -> void:
 	_play_sound(CONFIRM)
-	# EventBus.match_started is already emitted on BOTH peers with the same seed.
-	# Leave the lobby visible for milestone 1 until the team supplies the level.
-	if not game_scene_path.is_empty():
-		Navigation.go_to(get_tree(), game_scene_path)
+	if NetworkManager.is_host():
+		MatchSession.begin_from_lobby()
 
 
 func _refresh() -> void:
+	%LevelSelect.disabled = not NetworkManager.is_host() or NetworkManager.match_running
+	%LevelSelect.select(Campaign.LEVELS.find(MatchSession.selected_level))
 	var connected := NetworkManager.has_session()
 	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING
 	var idle := not connected and not connecting
+	if connected or connecting:
+		player_name.text = NetworkManager.local_name
+		host_address.text = NetworkManager.server_address
+		port.value = NetworkManager.server_port
 	player_name.editable = idle
 	host_address.editable = idle
 	port.editable = idle

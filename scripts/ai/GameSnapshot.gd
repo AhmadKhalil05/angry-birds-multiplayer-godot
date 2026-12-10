@@ -67,7 +67,10 @@ static func capture(game: Node) -> Dictionary:
 		launch_power = float(sling_node.get("launch_power"))
 
 	var birds_left := 0
-	if is_instance_valid(turns_node) and turns_node.has_method("get_birds_left"):
+	var local_id := GameState.local_peer_id if GameState.is_online else 1
+	if GameState.is_online:
+		birds_left = int(GameState.players.get(local_id, {}).get("birds_left", 0))
+	elif is_instance_valid(turns_node) and turns_node.has_method("get_birds_left"):
 		birds_left = int(turns_node.call("get_birds_left", 1))
 	elif GameState.players.has(1):
 		birds_left = int(GameState.players[1].get("birds_left", 0))
@@ -77,11 +80,13 @@ static func capture(game: Node) -> Dictionary:
 		title = str(level_node.get("title"))
 
 	return {
+		"player_id": local_id,
+		"match_id": GameState.match_id,
 		"level_title": title,
 		"level_path": GameState.current_level_path,
 		"birds_left": birds_left,
 		"targets_left": pigs.size(),
-		"score": int(GameState.players.get(1, {}).get("score", 0)),
+		"score": int(GameState.players.get(local_id, {}).get("score", 0)),
 		"slingshot": {
 			"x": roundi(sling_pos.x),
 			"y": roundi(sling_pos.y),

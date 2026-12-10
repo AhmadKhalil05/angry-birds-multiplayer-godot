@@ -18,6 +18,8 @@ func _ready() -> void:
 
 
 func _on_game_over(winner_id: int, scores: Dictionary) -> void:
+	if GameState.is_online:
+		return
 	if result_visible:
 		return
 	result_visible = true

@@ -54,6 +54,8 @@ func _ready() -> void:
 
 	else:
 		_connect_signals()
+		MatchSession.rematch_changed.connect(_on_rematch_readiness)
+		MatchSession.session_closed.connect(func(_reason: String): hide_results())
 
 
 func _build_ui() -> void:
@@ -429,6 +431,9 @@ func update_rematch_readiness(
 
 
 func _refresh_readiness() -> void:
+	if MatchSession.is_active():
+		_on_rematch_readiness(MatchSession.rematch_readiness)
+		return
 	if not _result_visible:
 		return
 
@@ -450,6 +455,11 @@ func _refresh_readiness() -> void:
 		bool(local_player.get("ready", false)),
 		bool(opponent.get("ready", false))
 	)
+
+
+func _on_rematch_readiness(readiness: Dictionary) -> void:
+	if _result_visible:
+		update_rematch_readiness(bool(readiness.get(_local_id, false)), bool(readiness.get(_opponent_id, false)))
 
 
 func _on_rematch_pressed() -> void:

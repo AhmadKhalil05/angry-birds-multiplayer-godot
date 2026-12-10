@@ -15,6 +15,9 @@ func _ready() -> void:
 	%QuitBtn.pressed.connect(func(): Navigation.go_to(get_tree(), "res://scenes/ui/MainMenu.tscn"))
 	EventBus.pause_toggled.connect(_on_pause_toggled)
 	UIStyle.bind_buttons(self)
+	if GameState.is_online:
+		%RestartBtn.hide()
+		%QuitBtn.text = "Leave match"
 	hide()
 
 
