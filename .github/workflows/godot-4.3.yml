@@ -3,7 +3,7 @@ name: Godot 4.3
 on:
   pull_request:
   push:
-    branches: [main, 'fix/**', 'integration/**', 'feature/campaign-*']
+    branches: [main, 'fix/**', 'integration/**', 'feature/campaign-*', 'feature/network/**']
   workflow_dispatch:
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   compatibility:
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,6 +61,8 @@ jobs:
         run: |
           python3 -m unittest ai_proxy/test_server.py
           python3 tools/test_ai.py
+      - name: Real online matches, replication, rematches and disconnect recovery
+        run: python3 tools/test_online_match.py --output-dir .godot/test-results
       - name: Render the game and every UI screen
         run: |
           sudo apt-get update -qq
@@ -82,6 +84,14 @@ jobs:
         with:
           name: stage-one-screens
           path: .godot/previews/*.png
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: online-match-logs
+          path: .godot/test-results/
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

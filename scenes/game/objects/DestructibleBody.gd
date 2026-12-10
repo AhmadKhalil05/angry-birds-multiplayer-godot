@@ -18,6 +18,9 @@ var _age := 0.0
 var _cooldown := 0.0
 var _damage_owner := 1
 var _network_puppet := false
+var _network_target := Vector2.ZERO
+var _network_rotation := 0.0
+var _interpolate := false
 
 
 func _ready() -> void:
@@ -55,12 +58,17 @@ func set_network_puppet(enabled: bool) -> void:
 		damage_enabled = false
 
 
-func apply_network_state(state: Dictionary) -> void:
+func apply_network_state(state: Dictionary, interpolate: bool = false) -> void:
 	set_network_puppet(true)
+	_interpolate = interpolate
 	if state.has("position"):
-		global_position = state["position"]
+		_network_target = state.position
+		if not _interpolate or global_position.distance_to(_network_target) > 180.0:
+			global_position = _network_target
 	if state.has("rotation"):
-		rotation = float(state["rotation"])
+		_network_rotation = float(state.rotation)
+		if not _interpolate:
+			rotation = _network_rotation
 	if state.has("motion") and state["motion"] is Dictionary:
 		linear_velocity = state["motion"].get("linear_velocity", Vector2.ZERO)
 		angular_velocity = float(state["motion"].get("angular_velocity", 0.0))
@@ -150,5 +158,13 @@ func _die() -> void:
 func _finish_destruction() -> void:
 	AudioManager.play_sound("pig" if kind == "pig" else hit_sound)
 	destroyed.emit(kind, points, _damage_owner, global_position, fragment_color)
-	EventBus.structure_destroyed.emit(kind, points, _damage_owner)
+	if not _network_puppet:
+		EventBus.structure_destroyed.emit(kind, points, _damage_owner)
 	queue_free()
+
+
+func _process(delta: float) -> void:
+	if _network_puppet and _interpolate:
+		var weight := 1.0 - exp(-25.0 * delta)
+		global_position = global_position.lerp(_network_target, weight)
+		rotation = lerp_angle(rotation, _network_rotation, weight)

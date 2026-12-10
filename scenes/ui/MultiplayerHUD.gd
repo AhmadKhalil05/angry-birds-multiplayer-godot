@@ -246,11 +246,15 @@ func update_players(players: Dictionary) -> void:
 func update_turn(
 	current_player_id: int,
 	_turn_id: int,
-	_phase: String
+	phase: String
 ) -> void:
 	_active_id = current_player_id
 
-	if _active_id <= 0:
+	if phase == "FINISHED":
+		_turn_label.text = "MATCH FINISHED"
+	elif phase == "RESOLVING":
+		_turn_label.text = "SHOT IN PLAY"
+	elif _active_id <= 0:
 		_turn_label.text = "Waiting for match"
 	elif _active_id == _local_id:
 		_turn_label.text = "YOUR TURN"
