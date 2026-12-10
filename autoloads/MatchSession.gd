@@ -335,6 +335,8 @@ func _return_to_lobby() -> void:
 
 
 func _go_to_lobby() -> void:
+	AIManager.cancel_pending()
+	AIManager.clear_history()
 	state = State.IDLE
 	_game = null
 	pending_shot = false

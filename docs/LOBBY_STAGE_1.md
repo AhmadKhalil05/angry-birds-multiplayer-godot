@@ -1,5 +1,7 @@
 # Multiplayer milestone 1: two-player lobby
 
+These are historical first-milestone notes. The final lobby now launches synchronized matches through `MatchSession`; the earlier `game_scene_path` handoff is superseded. Use [the LAN multiplayer guide](ONLINE_MULTIPLAYER.md) for current run instructions.
+
 This delivery covers the **first networking task**: a lobby that can run in two game instances. `TurnManager v1` is the next task and is not included in this milestone. The baseline project was copied with the existing local edits from branch `feature/network/lobby-base`.
 
 ## Run it

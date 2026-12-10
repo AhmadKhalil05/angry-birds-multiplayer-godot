@@ -265,6 +265,8 @@ func _connect_network_signals() -> void:
 
 
 func _sync_network_state() -> void:
+	if GameState.is_online and MatchSession.state == MatchSession.State.CLOSED:
+		return
 	var state = NetworkManager.state
 
 	if state == NetworkManager.ConnectionState.CONNECTING:

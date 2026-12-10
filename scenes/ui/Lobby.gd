@@ -1,6 +1,5 @@
 extends Control
-## Stage-one lobby. Set game_scene_path when the gameplay scene is ready.
-## All multiplayer authority and RPCs live in NetworkManager, not this screen.
+## Room controls. MatchSession owns synchronized game loading and match RPCs.
 
 @export_file("*.tscn") var game_scene_path: String = ""
 const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
@@ -85,8 +84,6 @@ func _on_match_started() -> void:
 	_play_sound(CONFIRM)
 	if NetworkManager.is_host():
 		MatchSession.begin_from_lobby()
-	elif not game_scene_path.is_empty():
-		Navigation.go_to(get_tree(), game_scene_path)
 
 
 func _refresh() -> void:

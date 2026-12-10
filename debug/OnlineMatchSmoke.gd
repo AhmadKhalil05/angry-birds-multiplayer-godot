@@ -18,6 +18,8 @@ var _remote_digest: Dictionary = {}
 var _last_acted_turn := -1
 var _shots_taken := 0
 var _round := 1
+var _rejoined := false
+var _resume_ready := false
 
 
 func _ready() -> void:
@@ -117,6 +119,8 @@ func _run() -> void:
 		await _disconnect_case()
 	elif scenario == "menu":
 		await _menu_case()
+	elif scenario == "reconnect":
+		await _reconnect_case()
 	else:
 		await _play_round(false)
 		await _verify_result(false)
@@ -198,6 +202,7 @@ func _verify_result(draw: bool) -> void:
 		for id in local.bodies:
 			if _remote_digest.bodies.has(id):
 				_check(local.bodies[id].position.distance_to(_remote_digest.bodies[id].position) < 0.5, "settled body poses agree: " + str(id))
+				_check(is_equal_approx(float(local.bodies[id].health), float(_remote_digest.bodies[id].health)), "surviving body health agrees: " + str(id))
 	await tree.create_timer(0.2).timeout
 
 
@@ -269,6 +274,65 @@ func _digest() -> Dictionary:
 		if is_instance_valid(body) and body.alive:
 			bodies[id] = {"position": body.global_position, "health": body.health}
 	return {"players": GameState.players.duplicate(true), "pigs": game.remaining_targets(), "bodies": bodies}
+
+
+func _reconnect_case() -> void:
+	var old_match := GameState.match_id
+	if role == "host":
+		game.sling.aim_at(Vector2(-96, 42))
+		_check(game.sling.release(), "host starts the interrupted round")
+	if not await _until(func(): return MatchSession.latest_snapshot.get("phase") == "RESOLVING", "old match is in flight"):
+		return
+	if role == "client":
+		game._on_scene_change_requested("res://scenes/ui/MainMenu.tscn")
+		if not await _until(func(): return _scene_is("res://scenes/ui/MainMenu.tscn"), "guest leaves through the real scene router"):
+			return
+		tree.change_scene_to_file(MatchSession.LOBBY)
+		if not await _until(func(): return _scene_is(MatchSession.LOBBY), "guest opens a fresh lobby"):
+			return
+		var lobby := tree.current_scene
+		lobby.get_node("%PlayerName").text = "Guest player"
+		lobby.get_node("%Port").value = port
+		lobby.get_node("%HostAddress").text = "127.0.0.1"
+		lobby.get_node("%JoinBtn").pressed.emit()
+		if not await _until(func(): return NetworkManager.state == NetworkManager.ConnectionState.CONNECTED, "guest reconnects to the surviving room"):
+			return
+		_guest_rejoined.rpc_id(1)
+		if not await _until(func(): return _resume_ready and _scene_is(MatchSession.LOBBY), "host returns from disconnect feedback"):
+			return
+	else:
+		if not await _until(func(): return MatchSession.state == MatchSession.State.CLOSED and _rejoined, "host observes disconnect and the newly registered guest"):
+			return
+		_check(game.get_node("ConnectionStatus")._root.visible, "a new join cannot hide recovery UI in a closed match")
+		game.get_node("ConnectionStatus")._lobby_button.pressed.emit()
+		if not await _until(func(): return _scene_is(MatchSession.LOBBY), "host returns to its preserved room"):
+			return
+		_resume_reconnected.rpc()
+	tree.current_scene.get_node("%ReadyBtn").set_pressed(true)
+	if role == "host":
+		if not await _until(NetworkManager.all_players_ready, "reconnected players get ready"):
+			return
+		tree.current_scene.get_node("%StartBtn").pressed.emit()
+	if not await _until(func(): return MatchSession.state == MatchSession.State.PLAYING and GameState.match_id != old_match, "reconnected peers enter a fresh match"):
+		return
+	game = tree.current_scene
+	_check(GameState.local_peer_id == multiplayer.get_unique_id(), "fresh match uses the new connection's peer identity")
+	_last_acted_turn = -1
+	_shots_taken = 0
+	_remote_digest.clear()
+	await _play_round(true)
+	await _verify_result(true)
+	await _return_to_room()
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _guest_rejoined() -> void:
+	_rejoined = true
+
+
+@rpc("authority", "call_local", "reliable")
+func _resume_reconnected() -> void:
+	_resume_ready = true
 
 
 func _capture(point: String) -> void:

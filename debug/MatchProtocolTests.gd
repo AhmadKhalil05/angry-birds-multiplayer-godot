@@ -60,6 +60,18 @@ func _run() -> void:
 		invalid.merge(change, true)
 		_check(game.apply_online_snapshot(invalid) == ERR_INVALID_PARAMETER, "malformed snapshot is rejected: " + str(change.keys()))
 	_check(game._snapshot_revision == 0 and GameState.players[77].score == 0, "malformed snapshots cannot partially mutate the client")
+	var invalid_body := snapshot.duplicate(true)
+	invalid_body.bodies[0].position = Vector2(NAN, 0)
+	_check(game.apply_online_snapshot(invalid_body) == ERR_INVALID_PARAMETER, "nonfinite body poses are rejected")
+	invalid_body = snapshot.duplicate(true)
+	invalid_body.bodies[0].health = -1.0
+	_check(game.apply_online_snapshot(invalid_body) == ERR_INVALID_PARAMETER, "negative body health is rejected")
+	invalid_body = snapshot.duplicate(true)
+	invalid_body.bodies.append(invalid_body.bodies[0].duplicate(true))
+	_check(game.apply_online_snapshot(invalid_body) == ERR_INVALID_PARAMETER, "duplicate stable body IDs are rejected")
+	invalid_body = snapshot.duplicate(true)
+	invalid_body.players[77].birds_left = 999
+	_check(game.apply_online_snapshot(invalid_body) == ERR_INVALID_PARAMETER, "snapshot ammunition cannot exceed the agreed budget")
 	_check(game.apply_online_snapshot(snapshot) == OK, "client applies the initial authoritative world")
 	_check(game.apply_online_snapshot(snapshot) == ERR_SKIP, "duplicate revisions are ignored")
 	_check(not game.sling.enabled, "client cannot aim during the host turn")

@@ -34,7 +34,7 @@ An interrupted connection freezes the current round and shows which peer disconn
 python3 tools/test_online_match.py --godot /path/to/Godot4.3
 ```
 
-The suite checks the protocol at 1280×720 and 960×540, then runs real host/guest processes through the actual Lobby and Game scenes. Scenarios cover all five levels, a full draw, guest-attributed physical damage, matched scores and settled object poses, invalid/duplicate/stale requests, rematch voting, old-match packet rejection, menu/chat behavior, return during flight, and abruptly killed host/guest processes.
+The suite checks the protocol at 1280×720 and 960×540, then runs real host/guest processes through the actual Lobby and Game scenes. Scenarios cover all five levels, a full draw, guest-attributed physical damage, matched scores, settled object poses and health, invalid/duplicate/stale requests, rematch voting, old-match packet rejection, menu/chat behavior, return during flight, abruptly killed host/guest processes, and reconnecting to play a fresh round.
 
 ```bash
 python3 tools/test_online_match.py --godot /path/to/Godot4.3 --case draw_rematch
