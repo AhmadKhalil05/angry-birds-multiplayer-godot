@@ -50,6 +50,7 @@ func _run() -> void:
 	if not await _until(func(): return NetworkManager.players.size() == 2 and NetworkManager.has_session(), "both peers register"):
 		return
 	_check(NetworkManager.players.has(multiplayer.get_unique_id()), "roster contains the actual local peer ID")
+	await _capture("lobby")
 	lobby.get_node("%ReadyBtn").set_pressed(true)
 	if role == "host":
 		if not await _until(NetworkManager.all_players_ready, "both players ready"):
@@ -73,6 +74,7 @@ func _run() -> void:
 	else:
 		if not await _until(func(): return _client_ready, "guest confirms its loaded world"):
 			return
+	await _capture("game")
 
 	if scenario == "draw_rematch":
 		await _invalid_requests()
@@ -89,6 +91,7 @@ func _run() -> void:
 			game.get_node("MultiplayerResults")._rematch_button.pressed.emit()
 			await tree.create_timer(0.4).timeout
 			_check(GameState.match_id == old_id and MatchSession.state == MatchSession.State.FINISHED, "one rematch vote cannot restart the match")
+			await _capture("waiting-rematch")
 		else:
 			if not await _until(func(): return MatchSession.rematch_readiness.get(1, false), "host's rematch readiness reaches the guest"):
 				return
@@ -137,6 +140,10 @@ func _play_round(misses: bool) -> void:
 			pull = recipe[mini(_shots_taken, recipe.size() - 1)]
 		_shots_taken += 1
 		game.sling.aim_at(pull)
+		if not misses and role == "client" and _shots_taken == 1:
+			game.sling.is_dragging = true
+			game.sling.queue_redraw()
+			await _capture("aim")
 		_check(game.sling.release(), "local slingshot submits one legal shot over the match transport")
 		print("REAL_SHOT:", role, ":", _round, ":", _last_acted_turn)
 	_check(false, "match finishes before its frame deadline")
@@ -179,6 +186,7 @@ func _verify_result(draw: bool) -> void:
 		var guest_id := int(MatchSession.config.player_ids[1])
 		_check(GameState.players[guest_id].score > 0 and GameState.players[1].score == 0, "real guest impacts award only the guest's destruction points")
 		_check(results._title.text == ("VICTORY!" if role == "client" else "DEFEAT"), "both peers agree on the winner")
+	await _capture("draw" if draw else ("victory" if role == "client" else "defeat"))
 	if role == "client":
 		_report_digest.rpc_id(1, _digest())
 	else:
@@ -201,6 +209,7 @@ func _return_to_room() -> void:
 	_check(NetworkManager.has_session() and NetworkManager.players.size() == 2, "returning to lobby preserves both connections")
 	_check(not NetworkManager.match_running and not NetworkManager.all_players_ready(), "returning resets match and readiness")
 	_check(not GameState.is_online and not tree.paused, "returning clears online gameplay state")
+	await _capture("returned-lobby")
 	await tree.create_timer(0.3).timeout
 
 
@@ -220,6 +229,7 @@ func _disconnect_case() -> void:
 	_check(GameState.current_phase == GameState.Phase.GAME_OVER and not game.sling.enabled, "disconnect freezes the match and blocks further shots")
 	_check(MatchSession.last_error == ("host_disconnected" if scenario == "host_loss" else "opponent_disconnected"), "disconnect reason identifies the departed peer")
 	_check(game.get_node("ConnectionStatus")._root.visible, "disconnect feedback is visible")
+	await _capture("disconnected")
 	game.get_node("ConnectionStatus")._lobby_button.pressed.emit()
 	if not await _until(func(): return _scene_is(MatchSession.LOBBY), "survivor can return to the lobby"):
 		return
@@ -235,12 +245,16 @@ func _menu_case() -> void:
 	if role == "client":
 		game.get_node("MultiplayerHUD").menu_requested.emit()
 		_check(game.get_node("PauseMenu").visible and not tree.paused, "online menu is local and leaves simulation running")
+		await _capture("menu")
 		EventBus.pause_toggled.emit(false)
 		EventBus.ai_chat_toggled.emit(true)
 		_check(not tree.paused and not game.sling.enabled, "Coach blocks local aiming without stopping the match")
+		await _capture("coach")
 		await tree.create_timer(0.2).timeout
 		EventBus.ai_chat_toggled.emit(false)
-		_check(not game.sling.enabled, "closing Coach during the opponent's flight cannot grant aiming")
+		var current := MatchSession.latest_snapshot
+		var may_aim: bool = current.phase == "AIMING" and current.current_player_id == GameState.local_peer_id
+		_check(game.sling.enabled == may_aim, "closing Coach respects the latest authoritative turn")
 		MatchSession.return_to_lobby()
 	if not await _until(func(): return _scene_is(MatchSession.LOBBY), "return to room during flight reaches both peers"):
 		return
@@ -255,6 +269,17 @@ func _digest() -> Dictionary:
 		if is_instance_valid(body) and body.alive:
 			bodies[id] = {"position": body.global_position, "health": body.health}
 	return {"players": GameState.players.duplicate(true), "pigs": game.remaining_targets(), "bodies": bodies}
+
+
+func _capture(point: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for _frame in range(35): await tree.process_frame
+	await RenderingServer.frame_post_draw
+	var directory := "res://.godot/previews-online"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	var name := "%s-%d-%s-round%d-%s.png" % [scenario, level_index + 1, role, _round, point]
+	_check(tree.root.get_texture().get_image().save_png(directory.path_join(name)) == OK, "rendered " + point)
 
 
 @rpc("any_peer", "call_remote", "reliable")

@@ -444,7 +444,6 @@ func _on_turn_started(player_id: int, token: int) -> void:
 	if GameState.is_online and not GameState.is_host:
 		return
 	if GameState.is_online:
-		_assign_damage_owner_to_level(player_id)
 		EventBus.online_turn_changed.emit(player_id, token, "AIMING")
 	_spawn_bird.call_deferred(token, player_id)
 
@@ -458,6 +457,8 @@ func _spawn_bird(token: int, player_id: int = 1) -> void:
 	active_bird.player_id = player_id
 	$World.add_child(active_bird)
 	active_bird.stopped.connect(_on_bird_stopped.bind(token))
+	if GameState.is_online:
+		active_bird.structure_hit.connect(_assign_damage_owner_to_level)
 	sling.set_bird(active_bird)
 	
 	var can_control := not _ai_chat_open
@@ -488,7 +489,6 @@ func _execute_launch(shooter_id: int, velocity: Vector2) -> Error:
 	_shot_token = token
 	_settling = false
 	if GameState.is_online:
-		_assign_damage_owner_to_level(shooter_id)
 		EventBus.online_turn_changed.emit(shooter_id, token, "RESOLVING")
 	active_bird.player_id = shooter_id
 	sling.current_bird = null

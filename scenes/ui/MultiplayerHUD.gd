@@ -23,12 +23,14 @@ var _root: Control
 var _coach_button: Button
 var _menu_button: Button
 var _chat_open := false
+var _phase := "LOADING"
 
 
 func _ready() -> void:
 	layer = 2
 	_build_ui()
 	_connect_signals()
+	MatchSession.state_changed.connect(_refresh_session_state)
 
 	if preview_mode:
 		get_window().size = preview_resolution
@@ -249,6 +251,7 @@ func update_turn(
 	phase: String
 ) -> void:
 	_active_id = current_player_id
+	_phase = phase
 
 	if phase == "FINISHED":
 		_turn_label.text = "MATCH FINISHED"
@@ -262,6 +265,12 @@ func update_turn(
 		_turn_label.text = "OPPONENT'S TURN"
 
 	_refresh_cards()
+	if MatchSession.state == MatchSession.State.LOADING:
+		_turn_label.text = "LOADING MATCH..."
+
+
+func _refresh_session_state() -> void:
+	update_turn(_active_id, 0, _phase)
 
 
 func _refresh_cards() -> void:

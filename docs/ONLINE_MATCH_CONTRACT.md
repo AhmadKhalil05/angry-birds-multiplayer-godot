@@ -1,0 +1,46 @@
+# Online match contract
+
+The production transport is `autoloads/MatchSession.gd`. Its persistent `/root/MatchSession` RPC path stays available while peers replace the Lobby and Game scenes. `NetworkManager` continues to own ENet connection and lobby state; Game owns rules and physics.
+
+## Configuration and loading
+
+The host chooses one of the five campaign scenes and creates a config with `match_id`, `level_path`, `player_ids`, `starting_player_id`, `birds_per_player`, `seed`, and `player_names`. The IDs must be the registered host and guest; resource paths are restricted to the campaign allowlist. The chosen scene supplies the same bird budget to both players.
+
+Both peers load Game and call `begin_online_match(config) -> Error`. The guest freezes its level bodies and reports ready. The host opens input only after both worlds are ready. A loading timeout closes the round with recoverable feedback.
+
+## Gameplay API
+
+| Method | Authority and purpose |
+|---|---|
+| `begin_online_match(config: Dictionary) -> Error` | Initialize a fresh host or presentation world |
+| `accept_online_shot(sender_id: int, request: Dictionary) -> Error` | Host validates and executes a shot |
+| `capture_online_snapshot() -> Dictionary` | Host captures the world; a client receives an empty result |
+| `apply_online_snapshot(snapshot: Dictionary) -> Error` | Client validates and applies authoritative state |
+| `refresh_online_controls()` | Reconcile local aiming with loading, turn, chat, menu and pending-request state |
+| `stop_online_match()` | Freeze gameplay while networking and recovery UI keep running |
+
+A shot contains only `match_id`, `turn_id`, and `pull: Vector2`. The sender comes from the RPC transport, never a claimed player field. Both host and guest use the same validation path. Wrong actors/tokens, duplicates, missing fields, nonfinite vectors, and pulls outside the 8–105 pixel range leave ammunition and gameplay state unchanged.
+
+## Snapshot
+
+Each complete snapshot has:
+
+- `match_id`, strictly increasing `revision`, and the agreed `level_path`.
+- `phase`: `AIMING`, `RESOLVING`, or `FINISHED`.
+- `current_player_id` and `turn_id`.
+- `players`: actual peer ID to `{name, score, birds_left}`.
+- `bodies`: stable ID, kind, world position, rotation, linear/angular motion, health, alive state, and ownership.
+
+A dead body's tombstone needs only ID, alive=false and zero health. The active bird uses `active_bird`; the turn token distinguishes consecutive birds. Client puppets show destruction effects without emitting authoritative scoring events.
+
+The host sends complete motion snapshots at 20 Hz using unreliable ordered RPCs. Loading, semantic world changes, scores, turn transitions, destruction and final state use reliable delivery. Full packets include tombstones so a dropped motion packet cannot permanently lose an object removal. Clients ignore malformed, duplicate, old-revision and wrong-match packets. Motion is smoothed during flight, with exact poses at settled and finished states.
+
+## Rules and lifecycle
+
+Only the host runs TurnManager and physical damage. Each player gets the same bird budget. Turns advance after bird/world settlement. The highest destruction score wins once pigs are cleared or both players exhaust their birds; equal scores draw. Single-player's unused-bird bonus does not apply online.
+
+Destruction ownership follows the last bird that actually hit the structure. Changing the active turn or launching a miss does not transfer an existing collapse to the other player.
+
+Both players must request a rematch. The next config uses a new match ID and alternates the starter; scores, health, ammunition, pending requests and readiness are rebuilt. Returning to the room is synchronized and preserves the connections. A disconnect freezes the round and presents recovery UI; a new connection starts a fresh session.
+
+Online Pause and Coach overlays block local aiming while the shared simulation and transport continue. Closing either overlay rechecks the authoritative turn. Online rounds never write campaign progress.

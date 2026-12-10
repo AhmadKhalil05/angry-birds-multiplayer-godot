@@ -264,9 +264,11 @@ func _receive_snapshot(snapshot: Dictionary) -> void:
 	if pending_shot and (snapshot.turn_id != _pending_turn or snapshot.phase != "AIMING"):
 		pending_shot = false
 		_pending_turn = -1
+	var previous_state := state
 	state = State.FINISHED if snapshot.phase == "FINISHED" else State.PLAYING
 	_game.refresh_online_controls()
-	state_changed.emit()
+	if state != previous_state:
+		state_changed.emit()
 
 
 func request_rematch() -> Error:
