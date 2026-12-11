@@ -58,3 +58,13 @@ See [the gameplay/transport contract](ONLINE_MATCH_CONTRACT.md) for ownership, l
 The network model is a host-client listen server over ENet/UDP. The host is both a player and the authoritative server; there is no separate dedicated match server or matchmaking service. One persistent MatchSession endpoint validates requests and replicates both arena registries. Each fort has its own World2D and SubViewport, so contacts cannot cross between forts even though both use canonical level coordinates. Bodies carry arena-prefixed IDs. Only presentation is mirrored.
 
 The LLM HTTP proxy is a separate service and is not the multiplayer match server.
+
+## Fortress Cup
+
+The default lobby format is **Fortress Cup / 5 rounds**. Both players visit Outpost, Twin towers, Citadel, The bridge and Stronghold in that order. Each round rebuilds both identical forts and uses that level's authored bird budget. The opening player alternates. Choose **Single round** to keep the selected-level/rematch flow.
+
+Higher destruction points win each round; equal points draw and award neither player a win. After all five rounds, most round wins take the cup. Cumulative destruction points (including bird bonuses) break equal round wins; equal wins and totals produce a cup draw. All five rounds are played. There is no speed bonus: the existing 60-second aiming deadline still applies equally to both players.
+
+The HUD shows round number and round wins. Results show cumulative points, a five-round color-coded ledger and actual play time, with per-round points/time in ledger tooltips. Play time excludes loading and between-round voting. **Next round** requires both players' votes; after round five it becomes **New cup**, which starts an empty ledger at Outpost. Return to lobby ends the current cup. Disconnect recovery closes it rather than awarding unplayed rounds.
+
+Only the host records completed rounds and chooses the next fort. Each round has a unique match ID; duplicate completion callbacks cannot award an extra win. Reliable configs and snapshots carry validated history, with the current entry required to match the authoritative final scores. Previous-round packets cannot modify the next round or a new cup.

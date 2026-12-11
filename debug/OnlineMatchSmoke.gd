@@ -21,6 +21,7 @@ var _round := 1
 var _rejoined := false
 var _resume_ready := false
 var _rematch_reviewed := false
+var _next_cup_vote := 0
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func _run() -> void:
 	lobby.get_node("%Port").value = port
 	if role == "host":
 		lobby.get_node("%HostBtn").pressed.emit()
+		_check(MatchSession.set_cup_mode(scenario == "cup") == OK, "host chooses the round format")
 		_check(NetworkManager.is_host(), "host opens the real room")
 		_check(MatchSession.set_level(Campaign.LEVELS[level_index]) == OK, "host selects an authored level")
 		print("ROOM_OPEN")
@@ -77,10 +79,12 @@ func _run() -> void:
 	else:
 		if not await _until(func(): return _client_ready, "guest confirms its loaded world"):
 			return
-	_check(game.get_node("MultiplayerHUD")._turn_label.text == ("YOUR TURN" if role == "host" else "OPPONENT'S TURN"), "the loading barrier opens onto the correct visible turn")
+	_check(game.get_node("MultiplayerHUD")._turn_label.text.ends_with("YOUR TURN" if role == "host" else "OPPONENT'S TURN"), "the loading barrier opens onto the correct visible turn")
 	await _capture("game")
 
-	if scenario == "draw_rematch":
+	if scenario == "cup":
+		await _cup_case()
+	elif scenario == "draw_rematch":
 		await _invalid_requests()
 		if not failures.is_empty():
 			_finish()
@@ -133,6 +137,49 @@ func _run() -> void:
 		await _play_round(false)
 		await _verify_result(false)
 	_finish()
+
+
+func _cup_case() -> void:
+	var cup_id: String = MatchSession.series.id
+	for round_number in range(1, 6):
+		_round = round_number
+		level_index = round_number - 1
+		_shots_taken = 0
+		_last_acted_turn = -1
+		_remote_digest.clear()
+		_check(GameState.current_level_path == Campaign.LEVELS[level_index], "cup advances through the five authored forts")
+		_check(MatchSession.config.starting_player_id == (1 if round_number % 2 == 1 else MatchSession.config.player_ids[1]), "cup alternates the opening player")
+		await _play_round(false)
+		await _verify_result(false)
+		if not failures.is_empty(): return
+		_check(MatchSession.series.id == cup_id and MatchSession.series.history.size() == round_number, "both peers retain one immutable result per completed round")
+		var standings := MatchSession.Series.standings(MatchSession.series)
+		var guest_id: int = MatchSession.config.player_ids[1]
+		_check(standings.wins[guest_id] == round_number and standings.wins[1] == 0, "actual fort destruction accumulates round wins")
+		_check(standings.totals[guest_id] >= GameState.players[guest_id].score and standings.seconds > 0, "cup tracks cumulative points and actual play time")
+		_check(game.get_node("MultiplayerResults")._rematch_button.text == ("New cup" if round_number == 5 else "Next round"), "results present the correct next step")
+		await _capture("cup-standings")
+		var old_id: String = GameState.match_id
+		if role == "host":
+			var previous: Dictionary = MatchSession.series.duplicate(true)
+			MatchSession.record_round({1: 0, guest_id: GameState.players[guest_id].score})
+			_check(MatchSession.series == previous, "duplicate completion cannot award a second win")
+			game.get_node("MultiplayerResults")._rematch_button.pressed.emit()
+			await tree.create_timer(0.25).timeout
+			_check(GameState.match_id == old_id, "one vote cannot advance or reset the cup")
+			_allow_cup_vote.rpc(round_number)
+		else:
+			if not await _until(func(): return _next_cup_vote == round_number, "host confirms its pending cup vote"): return
+			game.get_node("MultiplayerResults")._rematch_button.pressed.emit()
+		if not await _until(func(): return GameState.match_id != old_id and MatchSession.state == MatchSession.State.PLAYING, "two votes load the next synchronized fort"): return
+		_check(GameState.players[1].score == 0 and GameState.players[guest_id].score == 0, "new round resets destruction points without carrying bodies")
+	_check(MatchSession.series.id != cup_id and MatchSession.series.round_index == 1 and MatchSession.series.history.is_empty(), "new cup starts a fresh history after five rounds")
+	await _return_to_room()
+
+
+@rpc("authority", "call_remote", "reliable")
+func _allow_cup_vote(round_number: int) -> void:
+	_next_cup_vote = round_number
 
 
 func _timeout_case() -> void:
@@ -218,7 +265,8 @@ func _verify_result(draw: bool) -> void:
 	else:
 		var guest_id := int(MatchSession.config.player_ids[1])
 		_check(GameState.players[guest_id].score > 0 and GameState.players[1].score == 0, "real guest impacts award only the guest's destruction points")
-		_check(results._title.text == ("VICTORY!" if role == "client" else "DEFEAT"), "both peers agree on the winner")
+		var final_cup := scenario == "cup" and _round == 5
+		_check(results._title.text == (("CUP CHAMPION" if role == "client" else "CUP DEFEAT") if final_cup else ("VICTORY!" if role == "client" else "DEFEAT")), "both peers agree on the winner")
 		_check(game.get_player_arena(1).get_remaining_targets() > 0, "guest's shots never destroy the host's separate fort")
 		_check(int(GameState.players[1].fortress) == 100 and int(GameState.players[guest_id].fortress) < 100, "both peers present independent authoritative fortress bars")
 	await _capture("draw" if draw else ("victory" if role == "client" else "defeat"))

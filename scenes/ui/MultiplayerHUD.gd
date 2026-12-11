@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const PORTRAITS = [preload("res://assets/characters/birds/red.tres"), preload("res://assets/characters/birds/blue.tres")]
 const ACCENTS = [Color("d74532"), Color("318fb9")]
 signal menu_requested
@@ -40,6 +41,10 @@ func _ready() -> void:
     EventBus.online_clock_updated.connect(update_clock)
     EventBus.ai_chat_toggled.connect(func(open: bool): _chat_open = open)
     MatchSession.state_changed.connect(_refresh_session_state)
+    MatchSession.series_changed.connect(func():
+        _refresh_session_state()
+        _refresh_cards()
+    )
     _local_id = GameState.local_peer_id
     update_players(GameState.players)
     if preview_mode:
@@ -226,6 +231,8 @@ func _refresh_session_state() -> void:
     elif _phase == "FINISHED": _turn_label.text = "MATCH FINISHED"
     elif _phase == "RESOLVING": _turn_label.text = "TIME UP" if _turn_expired else "SHOT IN PLAY"
     else: _turn_label.text = "YOUR TURN" if _active_id == _local_id else "OPPONENT'S TURN"
+    if not MatchSession.series.is_empty() and MatchSession.state not in [MatchSession.State.LOADING, MatchSession.State.CLOSED]:
+        _turn_label.text = "R%d/5 / %s" % [MatchSession.series.round_index, _turn_label.text] if _phase != "FINISHED" else ("CUP FINISHED" if MatchSession.series.history.size() == 5 else "ROUND %d/5 DONE" % MatchSession.series.round_index)
     _refresh_clock()
 
 
@@ -268,6 +275,9 @@ func _refresh_cards() -> void:
         var health := int(player.get("fortress", 100))
         var cleared := bool(player.get("cleared", false))
         _statuses[index].text = "FORT CLEARED" if cleared else ("%d PIGS LEFT" % int(player.pigs_left) if player.has("pigs_left") else "TARGETS READY")
+        if not MatchSession.series.is_empty():
+            var standings := Series.standings(MatchSession.series)
+            _statuses[index].text = "%d W / %s" % [standings.wins.get(id, 0), _statuses[index].text]
         _health[index].value = health
         var birds := int(player.get("birds_left", 0))
         _birds[index].text = "BONUS\n+%d" % int(player.get("bird_bonus", 0)) if cleared else "%d SHOTS" % birds

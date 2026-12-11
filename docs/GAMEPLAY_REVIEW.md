@@ -5,6 +5,7 @@ Focus: readable aiming, meaningful turns and predictable round completion.
 | Finding | Implemented behavior |
 |---|---|
 | Forts and birds were too small in equal-width views | Active-arena focus uses more width; Duel view restores equal halves. Physics coordinates remain unchanged. |
+| A duel ended after a single fort with no lasting standings | Fortress Cup progresses through five authored forts, records round wins/total points/play time and requires both votes to advance. Single round remains available. |
 | Players had to spend birds after clearing a fort | A settled clear banks 500 points per unused bird and retires that player's remaining budget. The opponent retains every attempt. |
 | An idle player could hold a round indefinitely | A host-owned 60-second aiming deadline consumes one idle bird. Loading/flight stop the aiming clock. |
 | Input and progress were difficult to read | Pull power/angle, flight trails, target counts/health, clear notifications and explicit included bonuses. |

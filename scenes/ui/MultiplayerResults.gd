@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 
 signal rematch_requested
@@ -28,6 +29,9 @@ var _name_two: Label
 
 var _score_one: Label
 var _score_two: Label
+var _totals: Array[Label] = []
+var _history: HBoxContainer
+var _series_time: Label
 var _bonuses: Array[Label] = []
 
 var _ready_one: Label
@@ -55,6 +59,7 @@ func _ready() -> void:
 
 	else:
 		_connect_signals()
+		MatchSession.series_changed.connect(_refresh_series)
 		MatchSession.rematch_changed.connect(_on_rematch_readiness)
 		MatchSession.session_closed.connect(func(_reason: String): hide_results())
 
@@ -140,6 +145,15 @@ func _build_ui() -> void:
 	players_row.add_child(_create_player_card(true))
 	players_row.add_child(_create_player_card(false))
 
+	_history = HBoxContainer.new()
+	_history.alignment = BoxContainer.ALIGNMENT_CENTER
+	_history.add_theme_constant_override("separation", 8)
+	content.add_child(_history)
+	_series_time = Label.new()
+	_series_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_series_time.add_theme_font_size_override("font_size", 15)
+	content.add_child(_series_time)
+
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 
@@ -217,6 +231,11 @@ func _create_player_card(is_local: bool) -> PanelContainer:
 	content.add_child(bonus)
 	_bonuses.append(bonus)
 
+	var total := Label.new()
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	total.add_theme_font_size_override("font_size", 15)
+	content.add_child(total)
+	_totals.append(total)
 	var ready_status := Label.new()
 
 	ready_status.text = "Not ready"
@@ -338,6 +357,7 @@ func show_results(
 ) -> void:
 
 	_result_visible = true
+	_symbol.add_theme_font_size_override("font_size", 38)
 	_rematch_pending = false
 
 	_rematch_button.disabled = false
@@ -403,13 +423,73 @@ func show_results(
 		"panel", style
 	)
 
+	_refresh_series()
 	_root.show()
 	if not preview_mode:
-		AudioManager.play_sound("victory" if result == Result.VICTORY else ("defeat" if result == Result.DEFEAT else "click"))
+		_play_result_sound.call_deferred(result)
 
 	UIStyle.appear(_panel)
 
 	_rematch_button.grab_focus.call_deferred()
+
+
+func _play_result_sound(result: int) -> void:
+	if not MatchSession.series.is_empty() and MatchSession.series.history.size() == Series.ROUNDS:
+		var winner: int = Series.standings(MatchSession.series).winner
+		result = Result.DRAW if winner == -1 else (Result.VICTORY if winner == _local_id else Result.DEFEAT)
+	AudioManager.play_sound("victory" if result == Result.VICTORY else ("defeat" if result == Result.DEFEAT else "click"))
+
+
+func _advance_label() -> String:
+	if MatchSession.series.is_empty(): return "Rematch"
+	return "New cup" if MatchSession.series.history.size() == Series.ROUNDS else "Next round"
+
+
+func _refresh_series() -> void:
+	var cup: Dictionary = MatchSession.series
+	_history.visible = not cup.is_empty()
+	_series_time.visible = not cup.is_empty()
+	for total in _totals: total.visible = not cup.is_empty()
+	if not _result_visible or cup.is_empty(): return
+	var table := Series.standings(cup)
+	var ids := [_local_id, _opponent_id]
+	for index in range(2):
+		_totals[index].text = "%d WINS / TOTAL %d" % [table.wins.get(ids[index], 0), table.totals.get(ids[index], 0)]
+	for child in _history.get_children():
+		_history.remove_child(child)
+		child.queue_free()
+	for index in range(Series.ROUNDS):
+		var chip := Label.new()
+		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chip.custom_minimum_size.x = 90
+		chip.add_theme_font_size_override("font_size", 16)
+		chip.text = "%d / --" % (index + 1)
+		var color := Color("807761")
+		if index < cup.history.size():
+			var entry: Dictionary = cup.history[index]
+			var red: int = entry.scores[cup.player_ids[0]]
+			var blue: int = entry.scores[cup.player_ids[1]]
+			chip.text = "%d / %s" % [index + 1, "DRAW" if red == blue else ("RED" if red > blue else "BLUE")]
+			color = Color("b18330") if red == blue else (Color("d74532") if red > blue else Color("318fb9"))
+			chip.tooltip_text = "%s: %d - %d / %s" % [Series.TITLES[index], red, blue, Series.clock(entry.seconds)]
+		chip.add_theme_color_override("font_color", color)
+		_history.add_child(chip)
+	_symbol.text = "ROUND %d / 5" % cup.round_index
+	_symbol.add_theme_font_size_override("font_size", 22)
+	_series_time.text = "CUP PLAY TIME " + Series.clock(table.seconds)
+	if cup.history.size() == Series.ROUNDS:
+		var accent := Color("4386b8") if table.winner == -1 else (Color("b18330") if table.winner == _local_id else Color("b73842"))
+		_symbol.add_theme_color_override("font_color", accent)
+		_title.add_theme_color_override("font_color", accent)
+		var style := UIStyle.panel(Color("fff8e6"), 22, 28)
+		style.border_color = accent
+		style.set_border_width_all(3)
+		_panel.add_theme_stylebox_override("panel", style)
+		_title.text = "CUP DRAW" if table.winner == -1 else ("CUP CHAMPION" if table.winner == _local_id else "CUP DEFEAT")
+		_message.text = "5 rounds complete. Wins first, total points break ties."
+	else:
+		_message.text = "NEXT: " + Series.TITLES[mini(int(cup.round_index), 4)].to_upper()
+	_rematch_button.text = "Waiting..." if _rematch_pending else _advance_label()
 
 
 func update_rematch_readiness(
@@ -435,7 +515,7 @@ func update_rematch_readiness(
 		_rematch_button.disabled = true
 
 	else:
-		_rematch_button.text = "Rematch"
+		_rematch_button.text = _advance_label()
 		_rematch_button.disabled = _rematch_pending
 
 	if local_ready and opponent_ready:
@@ -498,7 +578,7 @@ func _on_rematch_pressed() -> void:
 			_message.text = "Waiting for your opponent..."
 
 	else:
-		_message.text = "Rematch requested."
+		_message.text = "Waiting for your opponent."
 		rematch_requested.emit()
 
 	_lobby_button.grab_focus.call_deferred()
