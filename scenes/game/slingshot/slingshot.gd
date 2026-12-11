@@ -1,6 +1,7 @@
 extends Node2D
 
 signal launch_requested(velocity: Vector2)
+signal aim_changed(pull: Vector2)
 
 @export var max_drag_distance := 105.0
 @export var launch_power := 10.0
@@ -25,6 +26,7 @@ func set_bird(bird: RigidBody2D) -> void:
 	_keyboard_aiming = false
 	bird.global_position = anchor.global_position
 	queue_redraw()
+	aim_changed.emit(Vector2.ZERO)
 
 
 func set_enabled(value: bool) -> void:
@@ -41,6 +43,7 @@ func cancel_drag() -> void:
 	if is_instance_valid(current_bird):
 		current_bird.global_position = anchor.global_position
 	queue_redraw()
+	aim_changed.emit(Vector2.ZERO)
 
 
 func aim_at(pull: Vector2) -> void:
@@ -49,6 +52,7 @@ func aim_at(pull: Vector2) -> void:
 	_pull = pull.limit_length(max_drag_distance)
 	current_bird.global_position = anchor.global_position + _pull
 	current_bird.rotation = 0.0
+	aim_changed.emit(_pull)
 	queue_redraw()
 
 
@@ -66,6 +70,7 @@ func release() -> bool:
 	_pull = Vector2.ZERO
 	_keyboard_aiming = false
 	queue_redraw()
+	aim_changed.emit(Vector2.ZERO)
 	return current_bird == null
 
 

@@ -28,6 +28,7 @@ var _name_two: Label
 
 var _score_one: Label
 var _score_two: Label
+var _bonuses: Array[Label] = []
 
 var _ready_one: Label
 var _ready_two: Label
@@ -210,6 +211,11 @@ func _create_player_card(is_local: bool) -> PanelContainer:
 	player_score.add_theme_font_size_override("font_size", 30)
 
 	content.add_child(player_score)
+	var bonus := Label.new()
+	bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bonus.add_theme_font_size_override("font_size", 15)
+	content.add_child(bonus)
+	_bonuses.append(bonus)
 
 	var ready_status := Label.new()
 
@@ -345,6 +351,11 @@ func show_results(
 
 	_score_one.text = str(local_score)
 	_score_two.text = str(opponent_score)
+	var ids := [_local_id, _opponent_id]
+	for index in range(2):
+		var bonus := int(GameState.players.get(ids[index], {}).get("bird_bonus", 0))
+		_bonuses[index].text = "BIRD BONUS +%d" % bonus
+		_bonuses[index].visible = bonus > 0
 
 	update_rematch_readiness(false, false)
 
@@ -355,14 +366,14 @@ func show_results(
 		Result.VICTORY:
 			_symbol.text = "***"
 			_title.text = "VICTORY!"
-			_message.text = "Great job! You won the match."
+			_message.text = "Your score takes the round."
 
 			accent = Color("b18330")
 
 		Result.DEFEAT:
 			_symbol.text = "!"
 			_title.text = "DEFEAT"
-			_message.text = "Good effort! Give it another shot."
+			_message.text = "Round complete. Ready for a rematch?"
 
 			accent = Color("b73842")
 
@@ -393,6 +404,8 @@ func show_results(
 	)
 
 	_root.show()
+	if not preview_mode:
+		AudioManager.play_sound("victory" if result == Result.VICTORY else ("defeat" if result == Result.DEFEAT else "click"))
 
 	UIStyle.appear(_panel)
 

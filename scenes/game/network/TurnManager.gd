@@ -87,7 +87,7 @@ func try_launch(player_id: int, expected_turn_id: int) -> Error:
 
 
 ## Call once the bird AND affected bodies settle, not immediately after launch.
-func resolve_shot(player_id: int, expected_turn_id: int) -> Error:
+func resolve_shot(player_id: int, expected_turn_id: int, retire_remaining_birds: bool = false) -> Error:
 	if _notifying:
 		return ERR_BUSY
 	if _phase != Phase.RESOLVING:
@@ -98,6 +98,8 @@ func resolve_shot(player_id: int, expected_turn_id: int) -> Error:
 		return ERR_UNAUTHORIZED
 	var previous_id := current_player_id
 	var previous_token := _turn_id
+	if retire_remaining_birds:
+		_birds[player_id] = 0
 	_advance((_current_index + 1) % _players.size())
 	_notify(previous_id, previous_token, _phase == Phase.AIMING)
 	return OK

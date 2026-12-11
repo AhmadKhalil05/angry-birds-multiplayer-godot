@@ -9,6 +9,7 @@ signal session_closed(reason: String)
 
 const Protocol = preload("res://scenes/game/network/MatchProtocol.gd")
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Clock = preload("res://scenes/game/network/TurnClock.gd")
 const GAME := "res://scenes/game/Game.tscn"
 const LOBBY := "res://scenes/ui/Lobby.tscn"
 const SNAPSHOT_INTERVAL := 0.05
@@ -33,10 +34,13 @@ var _last_lifecycle: Array = []
 var _closing := false
 var _pending_turn := -1
 var _match_serial := 0
+var turn_clock := Clock.new()
+var _clock_tick_us := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_clock_tick_us = Time.get_ticks_usec()
 	NetworkManager.server_lost.connect(func(): _abort("host_disconnected"))
 	NetworkManager.match_ended.connect(_on_room_match_ended)
 	NetworkManager.lobby_changed.connect(_on_lobby_changed)
@@ -110,6 +114,7 @@ func _receive_config(incoming: Dictionary) -> void:
 	_pending_turn = -1
 	_loading_time = 0.0
 	_elapsed = 0.0
+	turn_clock.reset()
 	last_error = ""
 	state = State.LOADING
 	GameState.is_online = true
@@ -211,6 +216,9 @@ func _shot_reply(match_id: String, turn_id: int, error: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var clock_delta := maxf(0.0, (now - _clock_tick_us) / 1000000.0)
+	_clock_tick_us = now
 	if state == State.LOADING:
 		_loading_time += delta
 		if _loading_time > LOAD_TIMEOUT:
@@ -218,6 +226,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if state != State.PLAYING or not NetworkManager.is_host() or not is_instance_valid(_game):
 		return
+	if turn_clock.advance(clock_delta, _game.turns.turn_id, _game.turns.phase == TurnManager.Phase.AIMING):
+		_game.expire_online_turn(_game.turns.turn_id)
 	_elapsed += delta
 	if _elapsed >= SNAPSHOT_INTERVAL:
 		_elapsed = 0.0

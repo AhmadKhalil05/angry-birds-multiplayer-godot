@@ -41,7 +41,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, subprocess
-          result = subprocess.run([os.environ['GODOT_BIN'], '--headless', '--editor', '--path', '.', '--import', '--quit'], capture_output=True, text=True, timeout=180)
+          result = subprocess.run(['python3', 'tools/run_lobby.py', '--prepare-only'], capture_output=True, text=True, timeout=190)
           output = result.stdout + result.stderr
           print(output)
           assert result.returncode == 0, result.returncode
@@ -77,15 +77,15 @@ jobs:
           print(output)
           assert result.returncode == 0, result.returncode
           assert 'SCRIPT ERROR' not in output
-          assert len(list(Path('.godot/previews').glob('*.png'))) == 15
+          assert len(list(Path('.godot/previews').glob('*.png'))) == 16
           PY
       - name: Render real host/guest matches and network recovery screens
         run: |
           python3 - <<'PY'
           import os, subprocess
           from pathlib import Path
-          for case in ['draw_rematch', 'host_loss', 'guest_loss', 'menu']:
-              command = ['xvfb-run', '-a', '-s', '-screen 0 2560x1440x24', 'python3', 'tools/test_online_match.py', '--capture', '--case', case, '--output-dir', '.godot/test-results/visual']
+          for case, level in [('draw_rematch', 1), ('match', 3), ('host_loss', 1), ('guest_loss', 1), ('menu', 1)]:
+              command = ['xvfb-run', '-a', '-s', '-screen 0 2560x1440x24', 'python3', 'tools/test_online_match.py', '--capture', '--case', case, '--level', str(level), '--output-dir', '.godot/test-results/visual']
               result = subprocess.run(command, env=dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1'), capture_output=True, text=True, timeout=210)
               print(result.stdout + result.stderr)
               assert result.returncode == 0, case
@@ -94,6 +94,7 @@ jobs:
                       'draw_rematch-1-host-round2-defeat.png', 'draw_rematch-1-client-round2-victory.png',
                       'host_loss-1-client-round1-disconnected.png', 'guest_loss-1-host-round1-disconnected.png',
                       'menu-1-client-round1-coach.png', 'menu-1-client-round1-menu.png']
+          required += ['match-3-host-round1-game.png', 'match-3-client-round1-aim.png']
           assert all((Path('.godot/previews-online') / name).is_file() for name in required)
           PY
       - uses: actions/upload-artifact@v4

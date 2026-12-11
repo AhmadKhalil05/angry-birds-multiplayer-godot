@@ -23,6 +23,10 @@ func _run() -> void:
 	tree.current_scene = null
 	tree.change_scene_to_file("res://scenes/ui/MainMenu.tscn")
 	await _capture("01-menu")
+	tree.current_scene.get_node("VBox/HelpBtn").pressed.emit()
+	await _capture("01a-how-to-play")
+	tree.current_scene.help_panel.close_help()
+	await _frames(4)
 	tree.current_scene.get_node("VBox/SettingsBtn").pressed.emit()
 	await _capture("02-settings")
 	tree.current_scene.get_node("VBox/BackBtn").pressed.emit()

@@ -77,6 +77,7 @@ func _run() -> void:
 	else:
 		if not await _until(func(): return _client_ready, "guest confirms its loaded world"):
 			return
+	_check(game.get_node("MultiplayerHUD")._turn_label.text == ("YOUR TURN" if role == "host" else "OPPONENT'S TURN"), "the loading barrier opens onto the correct visible turn")
 	await _capture("game")
 
 	if scenario == "draw_rematch":
@@ -108,7 +109,7 @@ func _run() -> void:
 			return
 		_check(MatchSession.config.starting_player_id != 1, "rematch alternates the starting player")
 		_check(GameState.players[1].score == 0 and GameState.players[multiplayer.get_unique_id()].score == 0, "rematch clears both scores")
-		_check(game.remaining_targets() == 1, "rematch rebuilds the destroyed world")
+		_check(game.remaining_targets() == 2, "rematch rebuilds both independent forts")
 		if role == "host":
 			MatchSession._reliable_snapshot.rpc(old_snapshot)
 		await tree.create_timer(0.15).timeout
@@ -126,10 +127,33 @@ func _run() -> void:
 		await _menu_case()
 	elif scenario == "reconnect":
 		await _reconnect_case()
+	elif scenario == "timeout":
+		await _timeout_case()
 	else:
 		await _play_round(false)
 		await _verify_result(false)
 	_finish()
+
+
+func _timeout_case() -> void:
+	var token: int = MatchSession.latest_snapshot.turn_id
+	if role == "host":
+		# Normal host ticks must expire this short positive deadline over real ENet.
+		MatchSession.turn_clock.remaining = 0.12
+	if not await _until(func(): return MatchSession.latest_snapshot.get("turn_expired", false), "host deadline reaches both peers"):
+		return
+	_check(MatchSession.latest_snapshot.phase == "RESOLVING" and int(MatchSession.latest_snapshot.time_left_ms) == 0, "an expired turn consumes one stationary shot")
+	_check(not game.sling.enabled, "the expired player cannot continue a held aim")
+	if not await _until(func(): return MatchSession.latest_snapshot.turn_id != token and MatchSession.latest_snapshot.phase == "AIMING", "expired shot settles into the other player's turn"):
+		return
+	var snapshot := MatchSession.latest_snapshot
+	var guest_id: int = MatchSession.config.player_ids[1]
+	_check(snapshot.current_player_id == guest_id and snapshot.players[1].birds_left == 2 and snapshot.players[guest_id].birds_left == 3, "timeout spends only the idle player's bird")
+	_check(int(snapshot.time_left_ms) > 58000 and GameState.players[1].score == 0, "the opponent gets a fresh deadline and timeout awards no points")
+	if role == "client": MatchSession.return_to_lobby()
+	if not await _until(func(): return _scene_is(MatchSession.LOBBY), "a timed round can still return to its preserved room"):
+		return
+	await tree.create_timer(0.3).timeout
 
 
 func _play_round(misses: bool) -> void:
@@ -195,6 +219,8 @@ func _verify_result(draw: bool) -> void:
 		var guest_id := int(MatchSession.config.player_ids[1])
 		_check(GameState.players[guest_id].score > 0 and GameState.players[1].score == 0, "real guest impacts award only the guest's destruction points")
 		_check(results._title.text == ("VICTORY!" if role == "client" else "DEFEAT"), "both peers agree on the winner")
+		_check(game.get_player_arena(1).get_remaining_targets() > 0, "guest's shots never destroy the host's separate fort")
+		_check(int(GameState.players[1].fortress) == 100 and int(GameState.players[guest_id].fortress) < 100, "both peers present independent authoritative fortress bars")
 	await _capture("draw" if draw else ("victory" if role == "client" else "defeat"))
 	if role == "client":
 		_report_digest.rpc_id(1, _digest())

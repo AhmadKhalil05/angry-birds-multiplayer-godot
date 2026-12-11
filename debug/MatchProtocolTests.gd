@@ -2,6 +2,7 @@ extends Node
 
 const Protocol = preload("res://scenes/game/network/MatchProtocol.gd")
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Clock = preload("res://scenes/game/network/TurnClock.gd")
 var checks := 0
 var failures: Array[String] = []
 var tree: SceneTree
@@ -17,6 +18,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	_test_clock()
 	tree.current_scene = null
 	_check(Protocol.valid_config(config, [77, 1]), "valid config accepts the actual roster independently of key order")
 	for change in [
@@ -35,7 +37,18 @@ func _run() -> void:
 	game = tree.current_scene
 	_check(game.begin_online_match(config) == OK, "host initializes the gameplay contract")
 	await _frames(4)
+	_check(game._arenas.size() == 2 and game.remaining_targets() == 2, "a duel creates two complete forts")
+	_check(game._arenas[1].world.get_world_2d() != game._arenas[77].world.get_world_2d(), "the two forts use isolated physics spaces")
+	_check(game._arenas[77].viewport.canvas_transform.x.x < 0, "blue's camera mirrors the actual second arena")
 	var token: int = game.turns.turn_id
+	var hud: Node = game.get_node("MultiplayerHUD")
+	MatchSession.state = MatchSession.State.LOADING
+	hud.update_turn(1, token, "AIMING")
+	_check(hud._turn_label.text == "LOADING MATCH", "the HUD reflects the real loading barrier")
+	MatchSession.state = MatchSession.State.PLAYING
+	MatchSession.state_changed.emit()
+	_check(hud._turn_label.text == "YOUR TURN", "opening the loading barrier immediately restores the host's aiming label")
+	MatchSession.state = MatchSession.State.IDLE
 	for pull in [Vector2.ZERO, Vector2(1, 1), Vector2(106, 0), Vector2(NAN, 1), Vector2(INF, 1)]:
 		_check(game.accept_online_shot(1, {"match_id": config.match_id, "turn_id": token, "pull": pull}) == ERR_INVALID_PARAMETER, "invalid or nonfinite pull is rejected before simulation")
 	_check(game.accept_online_shot(77, {"match_id": config.match_id, "turn_id": token, "pull": Vector2(-90, 34)}) == ERR_UNAUTHORIZED, "a different player cannot take the host's turn")
@@ -52,9 +65,11 @@ func _run() -> void:
 	_check(game.turns.phase == TurnManager.Phase.IDLE, "client authority does not run a TurnManager")
 	_check(game.capture_online_snapshot().is_empty(), "client cannot capture authoritative state")
 	_check(game.accept_online_shot(77, {"match_id": config.match_id, "turn_id": token, "pull": Vector2(-90, 34)}) == ERR_UNAUTHORIZED, "client cannot execute authoritative damage")
+	_check(game.expire_online_turn(token) == ERR_UNAUTHORIZED, "a client cannot expire another player's turn")
 	for change in [
 		{"match_id": "old"}, {"level_path": Campaign.LEVELS[1]}, {"revision": "invalid"},
 		{"phase": "unknown"}, {"current_player_id": 999}, {"players": []}, {"bodies": "invalid"},
+		{"time_left_ms": -1}, {"time_left_ms": 60001}, {"time_left_ms": NAN}, {"turn_expired": "yes"},
 	]:
 		var invalid := snapshot.duplicate(true)
 		invalid.merge(change, true)
@@ -81,7 +96,19 @@ func _run() -> void:
 	next.current_player_id = 77
 	for body in next.bodies:
 		if body.id == "active_bird": body.ownership = 77
-	_check(game.apply_online_snapshot(next) == OK and game.sling.enabled, "guest aiming is enabled only by the host's turn snapshot")
+	_check(game.apply_online_snapshot(next) == OK and not game.sling.enabled, "a turn snapshot waits for the focus layout before opening input")
+	await _frames(3)
+	_check(game.sling.enabled, "guest aiming opens after the new focus layout settles")
+	_check(game.active_bird.get_world_2d() == game._arenas[77].world.get_world_2d(), "guest's bird belongs to the second physics world")
+	_check(game.active_bird.get_node("Sprite2D").texture == preload("res://assets/characters/birds/blue.tres"), "guest uses the blue bird")
+	_check(game.get_node("MultiplayerHUD")._names[0].text.begins_with("P1 Host"), "both clients keep red left and blue right")
+	await _frames(2)
+	_check(game._arenas[77].container.size.x > game._arenas[1].container.size.x, "the active arena is larger for readable aiming")
+	game.get_node("MultiplayerHUD")._view_button.pressed.emit()
+	await _frames(2)
+	_check(absf(game._arenas[77].container.size.x - game._arenas[1].container.size.x) < 2.0, "duel view restores equal arenas without changing the world")
+	game.get_node("MultiplayerHUD")._view_button.pressed.emit()
+	await _drag_in_blue_view()
 	_check(game.active_bird.freeze and game.active_bird.collision_layer == 0, "client bird has no independent physics contacts")
 	game.sling.aim_at(Vector2(-90, 34))
 	var held: Vector2 = game.active_bird.global_position
@@ -113,8 +140,67 @@ func _run() -> void:
 	_check(GameState.round_result == "victory" and not tree.paused, "client winner is derived from authoritative scores without pausing transport")
 	_check(game.get_node("MultiplayerResults")._result_visible and not game.get_node("GameOverScreen").visible, "online results use the multiplayer presentation")
 	_check(game.apply_online_snapshot(snapshot) == ERR_SKIP, "late packets cannot undo a completed match")
+	GameState.local_peer_id = 1
+	_check(game.begin_online_match(config) == OK, "duel can rebuild both physics worlds for another round")
+	await _frames(100)
+	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Vector2(-90, 34)}
+	_check(game.accept_online_shot(1, request) == OK, "host fires a physical shot in the red arena")
+	await _frames(1000)
+	_check(game.get_player_arena(1).get_remaining_targets() == 0, "the red bird collapses its real fort")
+	_check(game.get_player_arena(77).get_remaining_targets() == 1 and GameState.players[77].score == 0, "red impacts leave the blue fort and score untouched")
+	_check(GameState.current_phase == GameState.Phase.PLAYING and game.turns.current_player_id == 77, "clearing one fort leaves the other player's equal attempt available")
+	_check(GameState.players[1].cleared and GameState.players[1].bird_bonus == 1000 and game.turns.get_birds_left(1) == 0, "two unused birds are banked once and no empty fort needs another shot")
+	var damaged: Dictionary = game.capture_online_snapshot()
+	_check(damaged.players[1].fortress < 100 and damaged.players[77].fortress == 100, "fortress bars derive from real independent damage")
+	var score_before: int = GameState.players[1].score
+	game._on_bird_stopped(request.turn_id)
+	await _frames(4)
+	_check(GameState.players[1].score == score_before, "a late completion callback cannot bank the bonus again")
+	request.turn_id = game.turns.turn_id
+	_check(game.accept_online_shot(77, request) == OK, "the other player retains a real opportunity to clear their fort")
+	await _frames(1000)
+	_check(GameState.players[77].cleared and GameState.players[77].bird_bonus == 1000, "both players receive the same unused-bird rule")
+	_check(GameState.current_phase == GameState.Phase.GAME_OVER and game.turns.phase == TurnManager.Phase.FINISHED, "two cleared forts finish without spending empty turns")
 	print("MATCH_PROTOCOL_RESULT:" + JSON.stringify({"checks": checks, "failures": failures}))
 	tree.quit(0 if failures.is_empty() else 1)
+
+
+func _test_clock() -> void:
+	var clock := Clock.new()
+	_check(clock.milliseconds(1) == 60000, "a new turn has a full minute")
+	_check(not clock.advance(10.0, 1, true) and clock.milliseconds(1) == 50000, "the host clock counts aiming time")
+	_check(not clock.advance(30.0, 1, false) and clock.milliseconds(1) == 50000, "flight and loading do not consume aiming time")
+	_check(clock.advance(50.0, 1, true) and clock.milliseconds(1) == 0, "the deadline expires at zero")
+	_check(not clock.advance(5.0, 1, true), "a turn expires only once")
+	_check(clock.milliseconds(2) == 60000, "a new token cannot inherit the old expired deadline")
+	_check(not clock.advance(0.5, 2, true) and clock.milliseconds(2) == 59500, "the new turn starts its own countdown")
+	clock.reset()
+	_check(clock.milliseconds(2) == 60000, "rematching clears the clock")
+
+
+func _drag_in_blue_view() -> void:
+	await _frames(2) # Focus layout must settle before reading screen coordinates.
+	var arena: Dictionary = game._arenas[77]
+	var canvas: Transform2D = game.sling.get_global_transform_with_canvas()
+	var origin: Vector2 = arena.container.global_position + canvas * Vector2.ZERO
+	var pull := Vector2(-80, 30)
+	var point: Vector2 = arena.container.global_position + canvas * pull
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = tree.root.get_final_transform() * origin
+	button.global_position = button.position
+	button.pressed = true
+	Input.parse_input_event(button)
+	await _frames(3)
+	var motion := InputEventMouseMotion.new()
+	motion.position = tree.root.get_final_transform() * point
+	Input.parse_input_event(motion)
+	await _frames(3)
+	_check(game.sling.is_dragging and (game.active_bird.global_position - game.sling.anchor.global_position).distance_to(pull) < 2.0, "mouse dragging in the mirrored view maps to canonical launch coordinates")
+	game.sling.cancel_drag()
+	button.pressed = false
+	Input.parse_input_event(button)
+	await _frames(2)
 
 
 func _frames(count: int) -> void:

@@ -7,6 +7,7 @@ const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 const CLICK = preload("res://assets/audio/ui/click_001.ogg")
 const CONFIRM = preload("res://assets/audio/ui/confirmation_001.ogg")
 const ERROR_SOUND = preload("res://assets/audio/ui/error_001.ogg")
+const UIStyle = preload("res://scenes/ui/GameUI.gd")
 const INK := Color("193447")
 const MUTED := Color("65808f")
 const GREEN := Color("18835d")
@@ -20,11 +21,15 @@ const RED := Color("b73842")
 
 
 func _ready() -> void:
+	_style_lobby()
 	for index in range(Campaign.LEVELS.size()):
 		var layout := (load(Campaign.LEVELS[index]) as PackedScene).instantiate()
 		%LevelSelect.add_item("%d · %s" % [index + 1, layout.title])
 		layout.free()
-	%LevelSelect.item_selected.connect(func(index: int): MatchSession.set_level(Campaign.LEVELS[index]))
+	%LevelSelect.item_selected.connect(func(index: int):
+		if NetworkManager.is_host(): MatchSession.set_level(Campaign.LEVELS[index])
+		elif NetworkManager.state == NetworkManager.ConnectionState.DISCONNECTED: MatchSession.selected_level = Campaign.LEVELS[index]
+	)
 	MatchSession.selection_changed.connect(_refresh)
 	%HostBtn.pressed.connect(_on_host_pressed)
 	%JoinBtn.pressed.connect(_on_join_pressed)
@@ -37,6 +42,34 @@ func _ready() -> void:
 	NetworkManager.lobby_changed.connect(_refresh)
 	EventBus.match_started.connect(_on_match_started)
 	_refresh()
+
+
+func _style_lobby() -> void:
+	theme = UIStyle.get_theme()
+	theme.default_font_size = 17
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		theme.set_stylebox(state, "OptionButton", theme.get_stylebox(state, "Button"))
+	theme.set_color("font_color", "OptionButton", UIStyle.INK)
+	theme.set_color("font_disabled_color", "OptionButton", Color("807761"))
+	for field in [player_name, host_address, port.get_line_edit()]:
+		field.add_theme_font_size_override("font_size", 20)
+		for state in ["normal", "read_only", "focus"]:
+			field.add_theme_stylebox_override(state, UIStyle.panel(Color("fffdf3"), 10, 12))
+		field.add_theme_color_override("font_color", UIStyle.INK)
+		field.add_theme_color_override("font_uneditable_color", Color("807761"))
+		field.add_theme_color_override("font_placeholder_color", Color("807761"))
+	for button in find_children("*", "Button", true, false):
+		button.add_theme_font_size_override("font_size", 17)
+		button.custom_minimum_size.y = 42
+	%HostBtn.theme_type_variation = &"Primary"
+	%StartBtn.theme_type_variation = &"Primary"
+	%LevelSelect.get_popup().theme = theme
+	theme.set_stylebox("panel", "PopupMenu", UIStyle.panel())
+	theme.set_stylebox("hover", "PopupMenu", UIStyle.panel(Color("ffe4a0"), 4, 4))
+	theme.set_color("font_color", "PopupMenu", UIStyle.INK)
+	theme.set_color("font_hover_color", "PopupMenu", UIStyle.INK)
+	theme.set_font_size("font_size", "PopupMenu", 19)
+	UIStyle.bind_buttons(self)
 
 
 func _on_host_pressed() -> void:
@@ -87,7 +120,7 @@ func _on_match_started() -> void:
 
 
 func _refresh() -> void:
-	%LevelSelect.disabled = not NetworkManager.is_host() or NetworkManager.match_running
+	%LevelSelect.disabled = NetworkManager.state == NetworkManager.ConnectionState.CONNECTING or NetworkManager.state == NetworkManager.ConnectionState.CONNECTED or NetworkManager.match_running
 	%LevelSelect.select(Campaign.LEVELS.find(MatchSession.selected_level))
 	var connected := NetworkManager.has_session()
 	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING

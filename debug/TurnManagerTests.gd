@@ -23,8 +23,27 @@ func _run() -> void:
 	_test_finish_early()
 	_test_signal_reentrancy()
 	_test_independent_instances()
+	_test_retired_birds()
 	print("TURN_TEST_RESULT:" + JSON.stringify({"checks": checks, "failures": failures}))
 	quit(0 if failures.is_empty() else 1)
+
+
+func _test_retired_birds() -> void:
+	var t = _make()
+	t.start_match([1, 77], 3)
+	var first: int = t.turn_id
+	t.try_launch(1, first)
+	_check(t.resolve_shot(77, first, true) == ERR_UNAUTHORIZED, "another player cannot retire the shooter's remaining birds")
+	_check(t.resolve_shot(1, first, true) == OK, "settled completion retires unused birds")
+	_check(t.get_birds_left(1) == 0 and t.get_birds_left(77) == 3, "completion preserves the opponent's full budget")
+	_check(t.current_player_id == 77 and t.get_snapshot().players == [1, 77], "completion preserves the roster and advances to the opponent")
+	_check(t.resolve_shot(1, first, true) != OK and t.get_birds_left(77) == 3, "duplicate completion cannot skip another player's turn")
+	_shot(t)
+	_check(t.current_player_id == 77 and t.phase == Rules.Phase.AIMING, "remaining attempts continue without phantom turns for the cleared player")
+	t.try_launch(77, t.turn_id)
+	t.resolve_shot(77, t.turn_id, true)
+	_check(t.phase == Rules.Phase.FINISHED, "retiring both players finishes the round exactly once")
+	t.free()
 
 
 func _make():

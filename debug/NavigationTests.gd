@@ -20,6 +20,12 @@ func _run() -> void:
 	_tree.change_scene_to_file("res://scenes/ui/MainMenu.tscn")
 	if not await _scene("res://scenes/ui/MainMenu.tscn"):
 		return
+	current_scene.get_node("VBox/HelpBtn").pressed.emit()
+	await _tree.process_frame
+	_check(is_instance_valid(current_scene.help_panel), "main menu opens the in-game rules")
+	current_scene.help_panel.close_help()
+	await _tree.process_frame
+	_check(not is_instance_valid(current_scene.help_panel), "rules close without navigating away from the menu")
 	current_scene.get_node("VBox/LobbyBtn").pressed.emit()
 	if not await _scene("res://scenes/ui/Lobby.tscn"):
 		return

@@ -2,12 +2,12 @@
 
 Godot **4.3** · GDScript · 1280 × 720
 
-The game includes a five-level single-player campaign, destructible wood/glass/stone structures, saved records, an AI Coach, and two-player turn-based LAN matches with authoritative host physics.
+The game includes a five-level single-player campaign, destructible wood/glass/stone structures, saved records, an AI Coach, and two-player turn-based LAN duels with separate Red/Blue forts and authoritative host physics.
 
 ## Run
 
 1. Import `project.godot` in **Godot 4.3**.
-2. Press **F5**, then **Play**, and select an unlocked level.
+2. Press **F5**, then **Play**, and select an unlocked level. **How to play** is available from the menu and Pause.
 3. Drag the bird backward and release. Defeat every pig, either directly or by collapsing the structure. Use **Next level** after a win to progress through all five levels.
 
 Clearing a level unlocks the next. Stars and best scores are saved locally across restarts; a lower replay result never overwrites a better record. Results return to level selection, where completed levels can be replayed.
@@ -26,7 +26,7 @@ T, Y and G are not cheats in the real game. The separate `debug/UIDemo.tscn` sup
 | UI | Main Menu, level selection, HUD, Pause, results and Settings share styling and real game events |
 | Audio | Persistent music, hover/click/launch/impact/result sounds, independent master/music/effects volume |
 | Settings | Saved audio and fullscreen choices, including while paused |
-| Multiplayer | Host/join, five-level selection, synchronized turns and physics, scores, draw/win/loss, rematch voting and disconnect recovery |
+| Multiplayer | Host/join, five-level selection, mirrored Red/Blue arenas, synchronized turns and physics, target health, 60-second turns, unused-bird rewards, focus/duel views, rematch voting and disconnect recovery |
 | TurnManager | Independent rules, now also used by the single-player Game scene |
 | AI Coach | In-game text chat through a key-safe proxy, tactical context, fallback and optional voice; see `docs/AI_CHATBOT.md` |
 
@@ -48,7 +48,7 @@ python3 tools/test_ai.py
 
 `test_stage_one.py` exercises mouse input, physics contacts, score/ammo updates, pause, settings persistence, last-bird victory, defeat, keyboard launch and restart at 1280×720 and 960×540. `test_levels.py` additionally plays all five levels with real shots, checks initial stability and material strength, drops a real stone onto a pig, and tests progression/replay. `test_campaign_progress.py` uses separate write/read processes to verify saved progress, record retention, locked-card guards, malformed data handling and UI bounds at both sizes. All test saves are isolated from player records. The lobby suite includes real UDP peers. TurnManager is additionally tested in an empty project.
 
-GitHub Actions downloads the official Godot 4.3 Linux runtime, imports a fresh checkout, runs the gameplay, lobby, turn, persistence, AI and online-match suites, renders all UI/game screens through software OpenGL and uploads fifteen screenshots as `stage-one-screens`.
+GitHub Actions downloads the official Godot 4.3 Linux runtime, imports a fresh checkout, runs the gameplay, lobby, turn, persistence, AI and online-match suites, renders all UI/game screens through software OpenGL and uploads sixteen screenshots as `stage-one-screens`.
 
 For a local visual capture, run `debug/VisualReview.tscn` with a rendering device. Images are written to `.godot/previews/`.
 
@@ -75,3 +75,5 @@ See [stage-one integration](docs/STAGE_ONE_INTEGRATION.md), [Lobby](docs/LOBBY_S
 ## Team workflow
 
 Work on a feature or integration branch and open a pull request against `main`. Keep the shared signal names compatible, run the 4.3 checks, and get one review before merging. The integration branch intentionally spans the UI and gameplay areas. The networking branch integrates the shared gameplay contract with ENet. Online rounds preserve the single-player campaign records.
+
+See [gameplay polish and remaining release work](docs/GAMEPLAY_REVIEW.md).

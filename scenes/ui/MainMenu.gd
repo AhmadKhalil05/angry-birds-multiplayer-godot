@@ -3,6 +3,7 @@ extends Control
 const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 var is_navigating := false
+var help_panel: CanvasLayer
 
 
 func _ready() -> void:
@@ -13,6 +14,13 @@ func _ready() -> void:
 	$VBox/LobbyBtn.pressed.connect(func(): _navigate("res://scenes/ui/Lobby.tscn"))
 	$VBox/SettingsBtn.pressed.connect(func(): _navigate("res://scenes/ui/Settings.tscn"))
 	$VBox/QuitBtn.pressed.connect(func(): get_tree().quit())
+	var help := Button.new()
+	help.name = "HelpBtn"
+	help.text = "How to play"
+	help.custom_minimum_size.y = 48
+	help.pressed.connect(_open_help)
+	$VBox.add_child(help)
+	$VBox.move_child(help, 3)
 	UIStyle.bind_buttons(self)
 	$VBox/PlayBtn.grab_focus()
 	UIStyle.appear($VBox)
@@ -21,6 +29,14 @@ func _ready() -> void:
 	var float_tween := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	float_tween.tween_property(bird, "position:y", bird.position.y - 12, 1.6)
 	float_tween.tween_property(bird, "position:y", bird.position.y, 1.6)
+
+
+func _open_help() -> void:
+	if is_instance_valid(help_panel): return
+	help_panel = CanvasLayer.new()
+	help_panel.set_script(preload("res://scenes/ui/HowToPlay.gd"))
+	help_panel.closed.connect(func(): $VBox/HelpBtn.grab_focus.call_deferred())
+	add_child(help_panel)
 
 
 func _on_play_pressed() -> void:
