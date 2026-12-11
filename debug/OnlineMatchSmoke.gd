@@ -138,8 +138,8 @@ func _run() -> void:
 func _timeout_case() -> void:
 	var token: int = MatchSession.latest_snapshot.turn_id
 	if role == "host":
-		# Advance the real host clock to the deadline; peers still use actual ENet packets.
-		MatchSession.turn_clock.advance(59.9, token, true)
+		# Normal host ticks must expire this short positive deadline over real ENet.
+		MatchSession.turn_clock.remaining = 0.12
 	if not await _until(func(): return MatchSession.latest_snapshot.get("turn_expired", false), "host deadline reaches both peers"):
 		return
 	_check(MatchSession.latest_snapshot.phase == "RESOLVING" and int(MatchSession.latest_snapshot.time_left_ms) == 0, "an expired turn consumes one stationary shot")

@@ -26,7 +26,7 @@ The screen shows two real forts: Red on the left and Blue on the right, consiste
 
 The highlighted player aims and releases. Both get the same bird budget. Pigs and structures award destruction points. The target bar tracks remaining pig health, and the counter shows surviving pigs. Clearing a fort banks 500 points per unused bird and retires those birds; the opponent keeps all remaining attempts. The round ends once each player has cleared their fort or used their budget. Highest score wins; equal scores draw. Results show the included bird bonus.
 
-Each aiming turn has a 60-second host-owned deadline. Loading and flight do not spend aiming time. An expired turn drops one bird at its slingshot and advances after it settles; timeout cannot award a clearance bonus. Client clocks are cosmetic predictions corrected by authoritative snapshots.
+Each aiming turn has a 60-second host-owned monotonic deadline, independent of rendering/physics slowdown. Loading and flight do not spend aiming time. An expired turn drops one bird at its slingshot and advances after it settles; timeout cannot award a clearance bonus. Client clocks are cosmetic predictions corrected by authoritative snapshots.
 
 The active arena receives more screen space. **Duel view** restores equal halves and **Focus** returns to the active-arena layout. These are local presentation controls; canonical positions and physics remain unchanged. Aiming shows actual pull power/angle, and flight trails are cosmetic.
 

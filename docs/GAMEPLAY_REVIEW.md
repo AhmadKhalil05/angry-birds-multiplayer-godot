@@ -20,6 +20,6 @@ Godot 4.3 remains the target runtime. Acceptance covers mirrored pointer input, 
 
 - Run a final smoke test on two physical computers, including the team's LAN/firewall setup.
 - Deploy/configure the LLM proxy with a server-side provider key and exercise a real provider request. Unit/fallback checks do not establish provider availability. Voice is still a bonus feature.
-- Produce and verify desktop exports with official Godot 4.3 export templates on the intended operating systems.
+- Produce and verify desktop exports. The current repository has a Windows preset without an export path, and this environment has no Godot 4.3 export templates installed.
 - Public internet rooms require an agreed hosting/NAT traversal or relay approach; the current mode is LAN host-client.
 - Tune level difficulty using a few human play sessions, including small-screen readability and slower players. Automated calibrated shots demonstrate solvability rather than difficulty satisfaction.

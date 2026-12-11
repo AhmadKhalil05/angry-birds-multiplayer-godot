@@ -4,10 +4,13 @@ extends CanvasLayer
 const Scenery = preload("res://scenes/game/Scenery.gd")
 const Sling = preload("res://scenes/game/slingshot/Slingshot.tscn")
 signal layout_changed(left_ratio: float)
+signal view_ready
 var arenas: Array[Dictionary] = []
 var _row: HBoxContainer
 var _active_index := -1
 var _overview := false
+var input_ready := true
+var _layout_frames := 0
 
 
 func _ready() -> void:
@@ -66,6 +69,7 @@ func focus_player(index: int) -> void:
 
 
 func set_overview(value: bool) -> void:
+	if value == _overview: return
 	_overview = value
 	_update_layout()
 
@@ -76,7 +80,17 @@ func _update_layout() -> void:
 	var ratio := 0.5 if _overview or _active_index < 0 else (0.66 if _active_index == 0 else 0.34)
 	arenas[0].container.size_flags_stretch_ratio = ratio
 	arenas[1].container.size_flags_stretch_ratio = 1.0 - ratio
+	input_ready = false
+	_layout_frames = 2
 	layout_changed.emit(ratio)
+
+
+func _process(_delta: float) -> void:
+	if _layout_frames > 0:
+		_layout_frames -= 1
+		if _layout_frames == 0:
+			input_ready = true
+			view_ready.emit()
 
 
 func frame_level(index: int, layout: Node2D) -> void:

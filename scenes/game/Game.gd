@@ -65,6 +65,7 @@ func _ready() -> void:
 		if is_instance_valid(_duel_stage):
 			sling.cancel_drag()
 			_duel_stage.set_overview(overview)
+			refresh_online_controls()
 	)
 	$MultiplayerHUD.menu_requested.connect(func(): EventBus.pause_toggled.emit(true))
 	$MultiplayerResults.rematch_requested.connect(request_online_rematch)
@@ -453,6 +454,7 @@ func _load_online_arenas(path: String, ids: Array, match_seed: int) -> void:
 	_duel_stage = DuelStage.new()
 	add_child(_duel_stage)
 	_duel_stage.layout_changed.connect($MultiplayerHUD.set_arena_ratio)
+	_duel_stage.view_ready.connect(refresh_online_controls)
 	for index in range(ids.size()):
 		var id: int = ids[index]
 		var arena: Dictionary = _duel_stage.create_arena($World/Ground, index == 1)
@@ -895,6 +897,8 @@ func _on_scene_change_requested(path: String) -> void:
 
 func _can_local_aim() -> bool:
 	if _transitioning or _ai_chat_open or _online_menu_open or GameState.current_phase != GameState.Phase.PLAYING:
+		return false
+	if is_instance_valid(_duel_stage) and not _duel_stage.input_ready:
 		return false
 	if MatchSession.config.get("match_id") == GameState.match_id:
 		if MatchSession.state != MatchSession.State.PLAYING or MatchSession.pending_shot:

@@ -96,7 +96,9 @@ func _run() -> void:
 	next.current_player_id = 77
 	for body in next.bodies:
 		if body.id == "active_bird": body.ownership = 77
-	_check(game.apply_online_snapshot(next) == OK and game.sling.enabled, "guest aiming is enabled only by the host's turn snapshot")
+	_check(game.apply_online_snapshot(next) == OK and not game.sling.enabled, "a turn snapshot waits for the focus layout before opening input")
+	await _frames(3)
+	_check(game.sling.enabled, "guest aiming opens after the new focus layout settles")
 	_check(game.active_bird.get_world_2d() == game._arenas[77].world.get_world_2d(), "guest's bird belongs to the second physics world")
 	_check(game.active_bird.get_node("Sprite2D").texture == preload("res://assets/characters/birds/blue.tres"), "guest uses the blue bird")
 	_check(game.get_node("MultiplayerHUD")._names[0].text.begins_with("P1 Host"), "both clients keep red left and blue right")
