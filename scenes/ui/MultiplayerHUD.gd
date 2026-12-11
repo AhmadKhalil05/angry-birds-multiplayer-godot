@@ -4,6 +4,7 @@ const UIStyle = preload("res://scenes/ui/GameUI.gd")
 const PORTRAITS = [preload("res://assets/characters/birds/red.tres"), preload("res://assets/characters/birds/blue.tres")]
 const ACCENTS = [Color("d74532"), Color("318fb9")]
 signal menu_requested
+signal view_requested(overview: bool)
 @export var preview_mode := false
 @export var preview_resolution := Vector2i(1280, 720)
 var _players: Dictionary = {}
@@ -22,6 +23,13 @@ var _birds: Array[Label] = []
 var _statuses: Array[Label] = []
 var _health: Array[ProgressBar] = []
 var _slots: Array = []
+var _clock_label: Label
+var _view_button: Button
+var _decks: HBoxContainer
+var _versus: Label
+var _overview := false
+var _time_left := 60.0
+var _turn_expired := false
 
 
 func _ready() -> void:
@@ -29,6 +37,7 @@ func _ready() -> void:
     _build_ui()
     EventBus.online_stats_updated.connect(update_players)
     EventBus.online_turn_changed.connect(update_turn)
+    EventBus.online_clock_updated.connect(update_clock)
     EventBus.ai_chat_toggled.connect(func(open: bool): _chat_open = open)
     MatchSession.state_changed.connect(_refresh_session_state)
     _local_id = GameState.local_peer_id
@@ -49,7 +58,7 @@ func _build_ui() -> void:
     var header := PanelContainer.new()
     _root.add_child(header)
     header.anchor_right = 1.0
-    header.offset_bottom = 112
+    header.offset_bottom = 128
     header.mouse_filter = Control.MOUSE_FILTER_IGNORE
     header.add_theme_stylebox_override("panel", UIStyle.panel(Color("fff8e6"), 0, 14))
     var row := HBoxContainer.new()
@@ -58,25 +67,37 @@ func _build_ui() -> void:
     row.add_theme_constant_override("separation", 16)
     row.add_child(_create_card(0))
     var center := VBoxContainer.new()
-    center.custom_minimum_size.x = 220
+    center.custom_minimum_size.x = 242
     center.alignment = BoxContainer.ALIGNMENT_CENTER
-    center.add_theme_constant_override("separation", 8)
+    center.add_theme_constant_override("separation", 4)
     center.mouse_filter = Control.MOUSE_FILTER_IGNORE
     row.add_child(center)
     _turn_label = _label("LOADING MATCH", 18)
     _turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     center.add_child(_turn_label)
+    _clock_label = _label("1:00", 24)
+    _clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    center.add_child(_clock_label)
     var buttons := HBoxContainer.new()
+    buttons.add_theme_constant_override("separation", 6)
     buttons.alignment = BoxContainer.ALIGNMENT_CENTER
     center.add_child(buttons)
     _coach_button = _button("Coach")
     _coach_button.pressed.connect(func(): EventBus.ai_chat_toggled.emit(not _chat_open))
     buttons.add_child(_coach_button)
+    _view_button = _button("Duel view")
+    _view_button.pressed.connect(func():
+        _overview = not _overview
+        _view_button.text = "Focus" if _overview else "Duel view"
+        view_requested.emit(_overview)
+    )
+    buttons.add_child(_view_button)
     _menu_button = _button("Menu")
     _menu_button.pressed.connect(func(): menu_requested.emit())
     buttons.add_child(_menu_button)
     row.add_child(_create_card(1))
     var decks := HBoxContainer.new()
+    _decks = decks
     _root.add_child(decks)
     decks.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
     decks.offset_top = -92
@@ -89,25 +110,27 @@ func _build_ui() -> void:
         deck.add_theme_stylebox_override("panel", UIStyle.panel(Color("263b42"), 0, 16))
         decks.add_child(deck)
         var content := HBoxContainer.new()
+        content.add_theme_constant_override("separation", 8)
         content.alignment = BoxContainer.ALIGNMENT_CENTER
         content.mouse_filter = Control.MOUSE_FILTER_IGNORE
         deck.add_child(content)
         var count := _label("3 SHOTS", 18)
-        count.custom_minimum_size.x = 115
+        count.custom_minimum_size.x = 80
         count.add_theme_color_override("font_color", Color("fff8e6"))
         content.add_child(count)
         _birds.append(count)
         var slots: Array[Control] = []
         for slot in range(5):
             var card := PanelContainer.new()
-            card.custom_minimum_size = Vector2(50, 57)
+            card.custom_minimum_size = Vector2(40, 48)
             card.mouse_filter = Control.MOUSE_FILTER_IGNORE
             card.add_theme_stylebox_override("panel", UIStyle.panel(ACCENTS[index].darkened(0.25), 8, 4))
-            card.add_child(_portrait(index, Vector2(40, 42)))
+            card.add_child(_portrait(index, Vector2(30, 34)))
             content.add_child(card)
             slots.append(card)
         _slots.append(slots)
     var versus := _label("VS", 36)
+    _versus = versus
     _root.add_child(versus)
     versus.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     versus.offset_left = -32
@@ -180,8 +203,8 @@ func _label(value: String, font_size: int) -> Label:
 func _button(value: String) -> Button:
     var button := Button.new()
     button.text = value
-    button.add_theme_font_size_override("font_size", 17)
-    button.custom_minimum_size = Vector2(100, 38)
+    button.add_theme_font_size_override("font_size", 15)
+    button.custom_minimum_size = Vector2(74, 30)
     return button
 
 
@@ -198,11 +221,37 @@ func update_turn(player_id: int, _turn_id: int, phase: String) -> void:
 
 
 func _refresh_session_state() -> void:
-    if MatchSession.state == MatchSession.State.LOADING or _active_id <= 0 and _phase != "FINISHED": _turn_label.text = "LOADING MATCH"
-    elif MatchSession.state == MatchSession.State.CLOSED: _turn_label.text = "DISCONNECTED"
+    if MatchSession.state == MatchSession.State.CLOSED: _turn_label.text = "DISCONNECTED"
+    elif MatchSession.state == MatchSession.State.LOADING or _active_id <= 0 and _phase != "FINISHED": _turn_label.text = "LOADING MATCH"
     elif _phase == "FINISHED": _turn_label.text = "MATCH FINISHED"
-    elif _phase == "RESOLVING": _turn_label.text = "SHOT IN PLAY"
+    elif _phase == "RESOLVING": _turn_label.text = "TIME UP" if _turn_expired else "SHOT IN PLAY"
     else: _turn_label.text = "YOUR TURN" if _active_id == _local_id else "OPPONENT'S TURN"
+    _refresh_clock()
+
+
+func update_clock(remaining_ms: int, expired: bool) -> void:
+    _time_left = remaining_ms / 1000.0
+    _turn_expired = expired
+    _refresh_session_state()
+
+
+func _process(delta: float) -> void:
+    if _phase == "AIMING" and MatchSession.state == MatchSession.State.PLAYING:
+        _time_left = maxf(0.0, _time_left - delta)
+        _refresh_clock()
+
+
+func _refresh_clock() -> void:
+    var seconds := ceili(_time_left)
+    _clock_label.text = "%d:%02d" % [seconds / 60, seconds % 60] if _phase == "AIMING" else "--:--"
+    _clock_label.add_theme_color_override("font_color", Color("b73842") if seconds <= 10 else UIStyle.INK)
+
+
+func set_arena_ratio(ratio: float) -> void:
+    for index in range(2):
+        _decks.get_child(index).size_flags_stretch_ratio = ratio if index == 0 else 1.0 - ratio
+    _versus.anchor_left = ratio
+    _versus.anchor_right = ratio
 
 
 func _refresh_cards() -> void:
@@ -217,10 +266,11 @@ func _refresh_cards() -> void:
         _names[index].tooltip_text = _names[index].text
         _scores[index].text = "%s pts" % str(player.get("score", 0))
         var health := int(player.get("fortress", 100))
-        _statuses[index].text = "FORTRESS %d%%" % health
+        var cleared := bool(player.get("cleared", false))
+        _statuses[index].text = "FORT CLEARED" if cleared else ("%d PIGS LEFT" % int(player.pigs_left) if player.has("pigs_left") else "TARGETS READY")
         _health[index].value = health
         var birds := int(player.get("birds_left", 0))
-        _birds[index].text = "%d SHOTS" % birds
+        _birds[index].text = "BONUS\n+%d" % int(player.get("bird_bonus", 0)) if cleared else "%d SHOTS" % birds
         var budget := int(MatchSession.config.get("birds_per_player", 3))
         for slot in range(5):
             _slots[index][slot].visible = slot < budget

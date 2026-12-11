@@ -5,6 +5,8 @@ signal structure_hit(player_id: int)
 
 @export var player_id := 1
 var launched := false
+var network_moving := false
+var _trail: Node2D
 var _finished := false
 var _rest_time := 0.0
 var _flight_time := 0.0
@@ -26,6 +28,23 @@ func launch(velocity: Vector2) -> void:
 	sleeping = false
 	launched = true
 	linear_velocity = velocity
+	start_trail()
+
+
+func start_trail() -> void:
+	if is_instance_valid(_trail):
+		return
+	_trail = Node2D.new()
+	_trail.set_script(preload("res://scenes/game/slingshot/FlightTrail.gd"))
+	_trail.bird = self
+	_trail.z_index = -1
+	get_parent().add_child(_trail)
+
+
+func detach_trail() -> void:
+	if is_instance_valid(_trail):
+		_trail.bird = null
+	_trail = null
 
 
 func _physics_process(delta: float) -> void:
@@ -34,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	_impact_speed = maxf(_impact_speed * 0.85, linear_velocity.length())
 	_flight_time += delta
 	_rest_time = _rest_time + delta if linear_velocity.length() < 28.0 else 0.0
-	if _rest_time > 0.6 or _flight_time > 8.0 or global_position.y > 950.0 or global_position.x > 1550.0 or global_position.x < -250.0:
+	if _rest_time > 0.4 or _flight_time > 8.0 or global_position.y > 950.0 or global_position.x > 1550.0 or global_position.x < -250.0:
 		_finish()
 
 

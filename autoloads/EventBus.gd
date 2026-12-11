@@ -22,6 +22,7 @@ signal game_over_triggered(winner_id: int, scores: Dictionary)
 # Online Match UI & Session signals
 # ------------------------------------------------------------------
 signal online_turn_changed(current_player_id: int, turn_id: int, phase: String)
+signal online_clock_updated(remaining_ms: int, expired: bool)
 signal online_stats_updated(players: Dictionary)
 signal online_match_finished(winner_id: int, is_draw: bool, scores: Dictionary)
 signal online_session_exited(reason: String)

@@ -28,6 +28,13 @@ def main():
     (log_dir / "import.log").write_text(output)
     if imported.returncode or any(marker in output for marker in ["SCRIPT ERROR", "Parse Error", "Failed to load", "Error importing"]):
         raise SystemExit("Project import failed. See " + str(log_dir / "import.log") + "\n" + output[-4000:])
+    probe = subprocess.run([
+        args.godot, "--headless", "--path", str(ROOT), "--script", "res://debug/LaunchCheck.gd",
+    ], capture_output=True, text=True, timeout=30)
+    output = probe.stdout + probe.stderr
+    (log_dir / "startup-check.log").write_text(output)
+    if probe.returncode or "READY_FOR_LAUNCH" not in output or any(marker in output for marker in ["SCRIPT ERROR", "Parse Error", "Failed to load"]):
+        raise SystemExit("Startup validation failed. See " + str(log_dir / "startup-check.log") + "\n" + output[-4000:])
     if args.prepare_only:
         print("Project assets are ready.")
         return

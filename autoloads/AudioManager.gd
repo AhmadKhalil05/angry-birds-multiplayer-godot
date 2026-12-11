@@ -21,6 +21,7 @@ var music: AudioStreamPlayer
 var _effects: Array[AudioStreamPlayer] = []
 var _track := ""
 var _next_effect := 0
+var _last_impact: Dictionary = {}
 
 
 func _ready() -> void:
@@ -54,6 +55,10 @@ func play_music(track: String) -> void:
 func play_sound(sound: String) -> void:
 	if not SOUNDS.has(sound):
 		return
+	if sound in ["wood", "glass", "stone", "pig"]:
+		var now := Time.get_ticks_msec()
+		if now - int(_last_impact.get(sound, -1000)) < 45: return
+		_last_impact[sound] = now
 	var player := _effects[_next_effect]
 	_next_effect = (_next_effect + 1) % _effects.size()
 	player.stream = load(SOUNDS[sound]) as AudioStream

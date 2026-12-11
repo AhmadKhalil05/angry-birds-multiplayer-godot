@@ -77,7 +77,7 @@ jobs:
           print(output)
           assert result.returncode == 0, result.returncode
           assert 'SCRIPT ERROR' not in output
-          assert len(list(Path('.godot/previews').glob('*.png'))) == 15
+          assert len(list(Path('.godot/previews').glob('*.png'))) == 16
           PY
       - name: Render real host/guest matches and network recovery screens
         run: |

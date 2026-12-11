@@ -3,8 +3,11 @@ extends CanvasLayer
 
 const Scenery = preload("res://scenes/game/Scenery.gd")
 const Sling = preload("res://scenes/game/slingshot/Slingshot.tscn")
+signal layout_changed(left_ratio: float)
 var arenas: Array[Dictionary] = []
 var _row: HBoxContainer
+var _active_index := -1
+var _overview := false
 
 
 func _ready() -> void:
@@ -21,7 +24,7 @@ func _ready() -> void:
 	_row = HBoxContainer.new()
 	root.add_child(_row)
 	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_row.offset_top = 112
+	_row.offset_top = 128
 	_row.offset_bottom = -92
 	_row.add_theme_constant_override("separation", 6)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -55,6 +58,27 @@ func create_arena(floor_template: Node, mirrored: bool) -> Dictionary:
 	return arena
 
 
+func focus_player(index: int) -> void:
+	if index == _active_index:
+		return
+	_active_index = index
+	_update_layout()
+
+
+func set_overview(value: bool) -> void:
+	_overview = value
+	_update_layout()
+
+
+func _update_layout() -> void:
+	if arenas.size() != 2:
+		return
+	var ratio := 0.5 if _overview or _active_index < 0 else (0.66 if _active_index == 0 else 0.34)
+	arenas[0].container.size_flags_stretch_ratio = ratio
+	arenas[1].container.size_flags_stretch_ratio = 1.0 - ratio
+	layout_changed.emit(ratio)
+
+
 func frame_level(index: int, layout: Node2D) -> void:
 	var right := 1120.0
 	for body in layout.get_children():
@@ -65,11 +89,13 @@ func frame_level(index: int, layout: Node2D) -> void:
 
 
 func _frame_arena(arena: Dictionary) -> void:
+	if arena.sling.is_dragging:
+		arena.sling.cancel_drag()
 	var viewport: SubViewport = arena.viewport
-	var zoom := maxf(0.01, viewport.size.x / (float(arena.right_edge) - 80.0))
-	var origin := Vector2(-80.0 * zoom, viewport.size.y - 720.0 * zoom)
+	var zoom := maxf(0.01, viewport.size.x / (float(arena.right_edge) - 120.0))
+	var origin := Vector2(-120.0 * zoom, viewport.size.y - 720.0 * zoom)
 	var x_scale := zoom
 	if arena.mirrored:
 		x_scale = -zoom
-		origin.x = viewport.size.x + 80.0 * zoom
+		origin.x = viewport.size.x + 120.0 * zoom
 	viewport.canvas_transform = Transform2D(Vector2(x_scale, 0), Vector2(0, zoom), origin)

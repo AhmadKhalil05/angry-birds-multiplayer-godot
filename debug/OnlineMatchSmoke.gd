@@ -127,10 +127,33 @@ func _run() -> void:
 		await _menu_case()
 	elif scenario == "reconnect":
 		await _reconnect_case()
+	elif scenario == "timeout":
+		await _timeout_case()
 	else:
 		await _play_round(false)
 		await _verify_result(false)
 	_finish()
+
+
+func _timeout_case() -> void:
+	var token: int = MatchSession.latest_snapshot.turn_id
+	if role == "host":
+		# Advance the real host clock to the deadline; peers still use actual ENet packets.
+		MatchSession.turn_clock.advance(59.9, token, true)
+	if not await _until(func(): return MatchSession.latest_snapshot.get("turn_expired", false), "host deadline reaches both peers"):
+		return
+	_check(MatchSession.latest_snapshot.phase == "RESOLVING" and int(MatchSession.latest_snapshot.time_left_ms) == 0, "an expired turn consumes one stationary shot")
+	_check(not game.sling.enabled, "the expired player cannot continue a held aim")
+	if not await _until(func(): return MatchSession.latest_snapshot.turn_id != token and MatchSession.latest_snapshot.phase == "AIMING", "expired shot settles into the other player's turn"):
+		return
+	var snapshot := MatchSession.latest_snapshot
+	var guest_id: int = MatchSession.config.player_ids[1]
+	_check(snapshot.current_player_id == guest_id and snapshot.players[1].birds_left == 2 and snapshot.players[guest_id].birds_left == 3, "timeout spends only the idle player's bird")
+	_check(int(snapshot.time_left_ms) > 58000 and GameState.players[1].score == 0, "the opponent gets a fresh deadline and timeout awards no points")
+	if role == "client": MatchSession.return_to_lobby()
+	if not await _until(func(): return _scene_is(MatchSession.LOBBY), "a timed round can still return to its preserved room"):
+		return
+	await tree.create_timer(0.3).timeout
 
 
 func _play_round(misses: bool) -> void:

@@ -45,6 +45,10 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 		return false
 	if not snapshot.phase is String or snapshot.phase not in ["AIMING", "RESOLVING", "FINISHED"]:
 		return false
+	if snapshot.has("time_left_ms") and (not snapshot.time_left_ms is int or snapshot.time_left_ms < 0 or snapshot.time_left_ms > 60000):
+		return false
+	if snapshot.has("turn_expired") and not snapshot.turn_expired is bool:
+		return false
 	if not snapshot.current_player_id is int:
 		return false
 	var ids: Array = config.get("player_ids", [])
@@ -63,6 +67,10 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 		for stat in ["fortress", "pigs_left"]:
 			if player.has(stat) and (not player[stat] is int or player[stat] < 0 or player[stat] > 100):
 				return false
+		if player.has("cleared") and not player.cleared is bool:
+			return false
+		if player.has("bird_bonus") and (not player.bird_bonus is int or player.bird_bonus < 0 or player.bird_bonus > 2500):
+			return false
 	if not snapshot.bodies is Array or snapshot.bodies.size() > MAX_BODIES:
 		return false
 	var seen := {}

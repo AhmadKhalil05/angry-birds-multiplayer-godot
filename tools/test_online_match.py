@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
-    parser.add_argument("--case", choices=["all", "match", "draw_rematch", "host_loss", "guest_loss", "menu", "reconnect"], default="all")
+    parser.add_argument("--case", choices=["all", "match", "draw_rematch", "host_loss", "guest_loss", "menu", "reconnect", "timeout"], default="all")
     parser.add_argument("--level", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--output-dir", type=Path, help="Retain peer logs in this directory")
     parser.add_argument("--capture", action="store_true", help="Render real peer windows and save screenshots (requires a display)")
@@ -27,7 +27,7 @@ def main():
         parser.error(str(error))
     cases = [(args.case, args.level)] if args.case != "all" else (
         [("draw_rematch", 1)] + [("match", level) for level in range(1, 6)]
-        + [("menu", 1), ("host_loss", 1), ("guest_loss", 1), ("reconnect", 1)]
+        + [("menu", 1), ("host_loss", 1), ("guest_loss", 1), ("reconnect", 1), ("timeout", 1)]
     )
     checks = 0
     failed_cases = []

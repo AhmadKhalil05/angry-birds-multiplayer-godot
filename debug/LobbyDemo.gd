@@ -2,6 +2,9 @@ extends Node
 ## Opt-in debug launcher used by tools/run_lobby.py. Normal Lobby has no CLI logic.
 
 func _ready() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		get_window().size = Vector2i(960, 540)
 	if not OS.is_debug_build():
 		return
 	_launch.call_deferred()

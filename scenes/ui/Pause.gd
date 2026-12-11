@@ -4,6 +4,7 @@ const UIStyle = preload("res://scenes/ui/GameUI.gd")
 const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
 const SettingsScene = preload("res://scenes/ui/Settings.tscn")
 var settings_panel: Control
+var help_panel: CanvasLayer
 
 
 func _ready() -> void:
@@ -14,10 +15,21 @@ func _ready() -> void:
 	%SettingsBtn.pressed.connect(_open_settings)
 	%QuitBtn.pressed.connect(func(): Navigation.go_to(get_tree(), "res://scenes/ui/MainMenu.tscn"))
 	EventBus.pause_toggled.connect(_on_pause_toggled)
+	var help := Button.new()
+	help.text = "How to play"
+	help.pressed.connect(_open_help)
+	$Card/VBox.add_child(help)
+	$Card/VBox.move_child(help, 4)
 	UIStyle.bind_buttons(self)
 	if GameState.is_online:
+		$Card/VBox/Title.text = "MATCH MENU"
 		%RestartBtn.hide()
 		%QuitBtn.text = "Leave match"
+		var note := Label.new()
+		note.text = "Turn timer keeps running."
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.add_theme_font_size_override("font_size", 15)
+		$Card/VBox.add_child(note)
 	hide()
 
 
@@ -32,6 +44,17 @@ func _on_pause_toggled(paused: bool) -> void:
 	elif is_instance_valid(settings_panel):
 		settings_panel.queue_free()
 		settings_panel = null
+	if not paused and is_instance_valid(help_panel):
+		help_panel.queue_free()
+		help_panel = null
+
+
+func _open_help() -> void:
+	if is_instance_valid(help_panel): return
+	help_panel = CanvasLayer.new()
+	help_panel.set_script(preload("res://scenes/ui/HowToPlay.gd"))
+	help_panel.closed.connect(func(): %ResumeBtn.grab_focus.call_deferred())
+	add_child(help_panel)
 
 
 func _open_settings() -> void:
@@ -52,6 +75,6 @@ func _close_settings() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and not is_instance_valid(settings_panel) and event.is_action_pressed("ui_pause") and not event.is_echo():
+	if visible and not is_instance_valid(settings_panel) and not is_instance_valid(help_panel) and event.is_action_pressed("ui_pause") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		EventBus.pause_toggled.emit(false)
