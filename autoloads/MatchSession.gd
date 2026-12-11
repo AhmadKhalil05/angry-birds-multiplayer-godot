@@ -2,6 +2,7 @@ extends Node
 ## Persistent transport endpoint; its RPC path survives lobby/game scene changes.
 
 signal state_changed
+signal series_changed
 signal selection_changed
 signal rematch_changed(readiness: Dictionary)
 signal shot_rejected(error: int)
@@ -9,6 +10,7 @@ signal session_closed(reason: String)
 
 const Protocol = preload("res://scenes/game/network/MatchProtocol.gd")
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const Clock = preload("res://scenes/game/network/TurnClock.gd")
 const GAME := "res://scenes/game/Game.tscn"
 const LOBBY := "res://scenes/ui/Lobby.tscn"
@@ -17,6 +19,9 @@ const LOAD_TIMEOUT := 15.0
 
 enum State { IDLE, LOADING, PLAYING, FINISHED, CLOSED }
 var state: State = State.IDLE
+var cup_mode := true
+var series: Dictionary = {}
+var _round_started_us := 0
 var selected_level: String = Campaign.LEVELS[0]
 var config: Dictionary = {}
 var latest_snapshot: Dictionary = {}
@@ -52,6 +57,24 @@ func is_active() -> bool:
 	return state in [State.LOADING, State.PLAYING, State.FINISHED]
 
 
+func set_cup_mode(enabled: bool) -> Error:
+	if not NetworkManager.is_host() or NetworkManager.match_running: return ERR_UNAUTHORIZED
+	_sync_format.rpc(enabled)
+	return OK
+
+
+@rpc("authority", "call_local", "reliable")
+func _sync_format(enabled: bool) -> void:
+	cup_mode = enabled
+	selection_changed.emit()
+
+
+func record_round(scores: Dictionary) -> void:
+	if not NetworkManager.is_host() or series.is_empty(): return
+	series = Series.record(series, config.match_id, scores, int((Time.get_ticks_usec() - _round_started_us) / 1000000))
+	series_changed.emit()
+
+
 func set_level(path: String) -> Error:
 	if not NetworkManager.is_host() or NetworkManager.match_running:
 		return ERR_UNAUTHORIZED
@@ -73,6 +96,9 @@ func begin_from_lobby() -> Error:
 		return ERR_UNAVAILABLE
 	if is_active():
 		return ERR_ALREADY_IN_USE
+	var ids: Array = NetworkManager.players.keys()
+	ids.sort()
+	series = Series.create("cup-%d" % Time.get_ticks_usec(), ids) if cup_mode else {}
 	_start_new_match(1)
 	return OK
 
@@ -80,7 +106,8 @@ func begin_from_lobby() -> Error:
 func _start_new_match(starter: int) -> void:
 	var ids: Array = NetworkManager.players.keys()
 	ids.sort()
-	var layout := (load(selected_level) as PackedScene).instantiate()
+	var round_level: String = Campaign.LEVELS[int(series.round_index) - 1] if not series.is_empty() else selected_level
+	var layout := (load(round_level) as PackedScene).instantiate()
 	var budget := int(layout.birds)
 	layout.free()
 	_match_serial += 1
@@ -89,10 +116,11 @@ func _start_new_match(starter: int) -> void:
 		names[id] = str(NetworkManager.players[id].name)
 	var next_config := {
 		"match_id": "%d-%d-%d" % [Time.get_unix_time_from_system(), Time.get_ticks_usec(), _match_serial],
-		"level_path": selected_level, "player_ids": ids,
+		"level_path": round_level, "player_ids": ids,
 		"starting_player_id": starter, "birds_per_player": budget,
 		"seed": NetworkManager.match_seed + _match_serial, "player_names": names,
 	}
+	if not series.is_empty(): next_config["series"] = series.duplicate(true)
 	_receive_config.rpc(next_config)
 
 
@@ -106,6 +134,8 @@ func _receive_config(incoming: Dictionary) -> void:
 	if _seen_matches.size() > 16:
 		_seen_matches.pop_front()
 	config = incoming.duplicate(true)
+	series = incoming.get("series", {}).duplicate(true)
+	series_changed.emit()
 	latest_snapshot.clear()
 	_loaded.clear()
 	rematch_readiness.clear()
@@ -155,6 +185,7 @@ func _mark_loaded(sender: int, match_id: String) -> void:
 	_loaded[sender] = true
 	if _loaded.size() == 2:
 		state = State.PLAYING
+		_round_started_us = Time.get_ticks_usec()
 		_game.refresh_online_controls()
 		state_changed.emit()
 		_publish_snapshot(true)
@@ -238,6 +269,7 @@ func _publish_snapshot(force_reliable: bool = false) -> void:
 	if not is_instance_valid(_game) or state not in [State.PLAYING, State.FINISHED]:
 		return
 	var snapshot: Dictionary = _game.capture_online_snapshot()
+	if not series.is_empty(): snapshot["series"] = series.duplicate(true)
 	latest_snapshot = snapshot.duplicate(true)
 	var lifecycle: Array = [snapshot.phase, snapshot.turn_id, snapshot.current_player_id, snapshot.players]
 	for body in snapshot.bodies:
@@ -271,6 +303,10 @@ func _receive_snapshot(snapshot: Dictionary) -> void:
 	if _game.apply_online_snapshot(snapshot) != OK:
 		return
 	latest_snapshot = snapshot.duplicate(true)
+	var next_series: Dictionary = snapshot.get("series", {})
+	if next_series != series:
+		series = next_series.duplicate(true)
+		series_changed.emit()
 	if pending_shot and (snapshot.turn_id != _pending_turn or snapshot.phase != "AIMING"):
 		pending_shot = false
 		_pending_turn = -1
@@ -304,6 +340,11 @@ func _set_rematch_ready(sender: int, match_id: String) -> void:
 	_sync_rematch.rpc(match_id, rematch_readiness)
 	if rematch_readiness.size() == 2:
 		var ids: Array = config.player_ids
+		if not series.is_empty():
+			if series.history.size() == Series.ROUNDS:
+				series = Series.create("cup-%d" % Time.get_ticks_usec(), ids)
+			else:
+				series.round_index += 1
 		_start_new_match(int(ids[1]) if config.starting_player_id == ids[0] else int(ids[0]))
 
 
@@ -335,6 +376,8 @@ func _return_to_lobby() -> void:
 	state = State.IDLE
 	_game = null
 	pending_shot = false
+	series.clear()
+	series_changed.emit()
 	config.clear()
 	latest_snapshot.clear()
 	rematch_readiness.clear()
@@ -350,6 +393,8 @@ func _go_to_lobby() -> void:
 	state = State.IDLE
 	_game = null
 	pending_shot = false
+	series.clear()
+	series_changed.emit()
 	config.clear()
 	latest_snapshot.clear()
 	rematch_readiness.clear()
@@ -392,3 +437,4 @@ func _on_game_exit(reason: String) -> void:
 func _on_lobby_changed() -> void:
 	if NetworkManager.is_host() and not NetworkManager.match_running and not _closing:
 		_sync_level.rpc(selected_level)
+		_sync_format.rpc(cup_mode)

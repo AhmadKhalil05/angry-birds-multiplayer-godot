@@ -22,6 +22,14 @@ const RED := Color("b73842")
 
 func _ready() -> void:
 	_style_lobby()
+	%FormatSelect.add_item("Fortress Cup / 5 rounds")
+	%FormatSelect.add_item("Single round")
+	%FormatSelect.item_selected.connect(func(index: int):
+		if NetworkManager.is_host(): MatchSession.set_cup_mode(index == 0)
+		elif NetworkManager.state == NetworkManager.ConnectionState.DISCONNECTED:
+			MatchSession.cup_mode = index == 0
+			_refresh()
+	)
 	for index in range(Campaign.LEVELS.size()):
 		var layout := (load(Campaign.LEVELS[index]) as PackedScene).instantiate()
 		%LevelSelect.add_item("%d · %s" % [index + 1, layout.title])
@@ -64,6 +72,7 @@ func _style_lobby() -> void:
 	%HostBtn.theme_type_variation = &"Primary"
 	%StartBtn.theme_type_variation = &"Primary"
 	%LevelSelect.get_popup().theme = theme
+	%FormatSelect.get_popup().theme = theme
 	theme.set_stylebox("panel", "PopupMenu", UIStyle.panel())
 	theme.set_stylebox("hover", "PopupMenu", UIStyle.panel(Color("ffe4a0"), 4, 4))
 	theme.set_color("font_color", "PopupMenu", UIStyle.INK)
@@ -120,8 +129,11 @@ func _on_match_started() -> void:
 
 
 func _refresh() -> void:
-	%LevelSelect.disabled = NetworkManager.state == NetworkManager.ConnectionState.CONNECTING or NetworkManager.state == NetworkManager.ConnectionState.CONNECTED or NetworkManager.match_running
-	%LevelSelect.select(Campaign.LEVELS.find(MatchSession.selected_level))
+	%FormatSelect.disabled = NetworkManager.state in [NetworkManager.ConnectionState.CONNECTING, NetworkManager.ConnectionState.CONNECTED] or NetworkManager.match_running
+	%FormatSelect.select(0 if MatchSession.cup_mode else 1)
+	%LevelSelect.disabled = MatchSession.cup_mode or NetworkManager.state == NetworkManager.ConnectionState.CONNECTING or NetworkManager.state == NetworkManager.ConnectionState.CONNECTED or NetworkManager.match_running
+	%LevelSelect.select(0 if MatchSession.cup_mode else Campaign.LEVELS.find(MatchSession.selected_level))
+	%LevelSelect.tooltip_text = "Cup route: Outpost > Twin towers > Citadel > The bridge > Stronghold" if MatchSession.cup_mode else "Choose a fort for a single round"
 	var connected := NetworkManager.has_session()
 	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING
 	var idle := not connected and not connecting

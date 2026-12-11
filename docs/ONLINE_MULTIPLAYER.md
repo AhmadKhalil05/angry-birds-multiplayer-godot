@@ -8,14 +8,14 @@ Use Godot **4.3** on both computers. Import `project.godot`, press F5, then choo
 python3 tools/run_lobby.py --godot /path/to/Godot4.3
 ```
 
-The launcher first imports assets with the selected Godot 4.3 runtime, then opens Host and Guest windows connected through localhost. An import failure stops launch and leaves an actionable log rather than opening screens with missing textures/fonts. Choose a level on Host, click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
+The launcher first imports assets with the selected Godot 4.3 runtime, then opens Host and Guest windows connected through localhost. An import failure stops launch and leaves an actionable log rather than opening screens with missing textures/fonts. On Host, keep **Fortress Cup / 5 rounds** or choose **Single round** and a level. Click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
 
 ## Two computers
 
 1. Connect both computers to the same LAN and open the same build.
 2. On Host, enter a name, choose a port, and select **Create room**.
 3. Copy the address displayed by Host into Guest's address field and use the same port.
-4. Guest joins. Host chooses a level; both players get ready; Host starts.
+4. Guest joins. Host chooses Fortress Cup or Single round (with a level); both players get ready; Host starts.
 5. Allow the game through local firewall prompts if the operating system asks.
 
 This delivery targets LAN ENet play. The default game port is 7777/UDP. Internet matchmaking, NAT traversal and a public dedicated host are separate deployment work.
@@ -30,7 +30,7 @@ Each aiming turn has a 60-second host-owned monotonic deadline, independent of r
 
 The active arena receives more screen space. **Duel view** restores equal halves and **Focus** returns to the active-arena layout. These are local presentation controls; canonical positions and physics remain unchanged. Aiming shows actual pull power/angle, and flight trails are cosmetic.
 
-Menu and Coach overlays remain local. They do not pause the other player or grant a turn. A match can return to the lobby without dropping both connections. After results, both players must request a rematch; the starting player then alternates.
+Menu and Coach overlays remain local. They do not pause the other player or grant a turn. A match can return to the lobby without dropping both connections. After results, both players vote to advance the cup or rematch a single round; the starting player then alternates.
 
 An interrupted connection freezes the current round and shows which peer disconnected. Return to the lobby to create or join a fresh match. Campaign stars, unlocks and records remain separate from online play.
 
@@ -58,3 +58,13 @@ See [the gameplay/transport contract](ONLINE_MATCH_CONTRACT.md) for ownership, l
 The network model is a host-client listen server over ENet/UDP. The host is both a player and the authoritative server; there is no separate dedicated match server or matchmaking service. One persistent MatchSession endpoint validates requests and replicates both arena registries. Each fort has its own World2D and SubViewport, so contacts cannot cross between forts even though both use canonical level coordinates. Bodies carry arena-prefixed IDs. Only presentation is mirrored.
 
 The LLM HTTP proxy is a separate service and is not the multiplayer match server.
+
+## Fortress Cup
+
+The default lobby format is **Fortress Cup / 5 rounds**. Both players visit Outpost, Twin towers, Citadel, The bridge and Stronghold in that order. Each round rebuilds both identical forts and uses that level's authored bird budget. The opening player alternates. Choose **Single round** to keep the selected-level/rematch flow.
+
+Higher destruction points win each round; equal points draw and award neither player a win. After all five rounds, most round wins take the cup. Cumulative destruction points (including bird bonuses) break equal round wins; equal wins and totals produce a cup draw. All five rounds are played. There is no speed bonus: the existing 60-second aiming deadline still applies equally to both players.
+
+The HUD shows round number and round wins. Results show cumulative points, a five-round color-coded ledger and actual play time, with per-round points/time in ledger tooltips. Play time excludes loading and between-round voting. **Next round** requires both players' votes; after round five it becomes **New cup**, which starts an empty ledger at Outpost. Return to lobby ends the current cup. Disconnect recovery closes it rather than awarding unplayed rounds.
+
+Only the host records completed rounds and chooses the next fort. Each round has a unique match ID; duplicate completion callbacks cannot award an extra win. Reliable configs and snapshots carry validated history, with the current entry required to match the authoritative final scores. Previous-round packets cannot modify the next round or a new cup.

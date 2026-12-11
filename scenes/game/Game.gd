@@ -792,6 +792,8 @@ func _finalize_online_results() -> void:
 	var scores_map: Dictionary = {}
 	for pid in GameState.players:
 		scores_map[pid] = int(GameState.players[pid]["score"])
+	if GameState.is_host:
+		MatchSession.record_round(scores_map)
 	if is_draw:
 		GameState.round_result = "draw"
 	else:

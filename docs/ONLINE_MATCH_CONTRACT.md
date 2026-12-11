@@ -52,3 +52,9 @@ Each peer creates Red and Blue arenas in the same fixed order as player_ids. Red
 ## Round pacing
 
 The host advances TurnClock only after the loading barrier and only in AIMING. `time_left_ms` and `turn_expired` are validated optional snapshot fields. A timeout is executed through the authoritative launch path with a stationary bird; no client RPC can set deadlines or retire birds. A clear is committed only when the affected physics settle: the game records `cleared`, banks `bird_bonus` once and resolves the turn with the remaining budget retired. The roster and opponent budget remain intact. Both clear/bonus fields replicate with player stats. Focus layout, power readouts and trails never influence scoring or physics.
+
+## Optional cup ledger
+
+Cup configs carry `series: {id, player_ids, round_index, history}`. The fixed five-level route determines `level_path`; round indices are 1..5. Config history contains exactly `round_index - 1` entries. Live snapshots retain that immutable prefix; terminal snapshots add exactly one entry `{match_id, scores, seconds}` matching the current match and both final player scores. Duplicate match IDs, mismatched participants, invalid scores/times, skipped forts and altered historical prefixes are rejected. Single-round configs omit `series` and reject injected cup snapshots. `seconds` is host-measured play time, not a scoring multiplier.
+
+Rematch votes are scoped to the current match ID. In cup mode two votes advance the round/fort and alternate the starter; after round five they reset the ledger under a new cup ID. Single-round behavior remains a rematch on the same fort.

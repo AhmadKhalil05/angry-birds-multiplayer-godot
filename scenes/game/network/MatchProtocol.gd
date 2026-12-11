@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const MAX_BODIES := 128
 
 
@@ -24,6 +25,7 @@ static func valid_config(config: Dictionary, roster: Array = []) -> bool:
 		return false
 	if not roster.is_empty() and (roster.size() != 2 or not roster.has(ids[0]) or not roster.has(ids[1])):
 		return false
+	if config.has("series") and not Series.valid(config.series, ids, config.level_path, false): return false
 	return true
 
 
@@ -71,6 +73,16 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 			return false
 		if player.has("bird_bonus") and (not player.bird_bonus is int or player.bird_bonus < 0 or player.bird_bonus > 2500):
 			return false
+	if config.has("series"):
+		if not Series.valid(snapshot.get("series"), ids, config.level_path, snapshot.phase == "FINISHED"): return false
+		if snapshot.series.id != config.series.id or snapshot.series.round_index != config.series.round_index: return false
+		if snapshot.phase == "FINISHED":
+			var entry: Dictionary = snapshot.series.history[-1]
+			if entry.match_id != snapshot.match_id: return false
+			for id in ids:
+				if entry.scores[id] != snapshot.players[id].score: return false
+		if snapshot.series.history.slice(0, config.series.history.size()) != config.series.history: return false
+	elif snapshot.has("series"): return false
 	if not snapshot.bodies is Array or snapshot.bodies.size() > MAX_BODIES:
 		return false
 	var seen := {}

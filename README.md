@@ -2,7 +2,7 @@
 
 Godot **4.3** · GDScript · 1280 × 720
 
-The game includes a five-level single-player campaign, destructible wood/glass/stone structures, saved records, an AI Coach, and two-player turn-based LAN duels with separate Red/Blue forts and authoritative host physics.
+The game includes a five-level single-player campaign, destructible wood/glass/stone structures, saved records, an AI Coach, and two-player turn-based LAN duels with separate Red/Blue forts, authoritative host physics and a five-round Fortress Cup.
 
 ## Run
 
@@ -26,11 +26,11 @@ T, Y and G are not cheats in the real game. The separate `debug/UIDemo.tscn` sup
 | UI | Main Menu, level selection, HUD, Pause, results and Settings share styling and real game events |
 | Audio | Persistent music, hover/click/launch/impact/result sounds, independent master/music/effects volume |
 | Settings | Saved audio and fullscreen choices, including while paused |
-| Multiplayer | Host/join, five-level selection, mirrored Red/Blue arenas, synchronized turns and physics, target health, 60-second turns, unused-bird rewards, focus/duel views, rematch voting and disconnect recovery |
+| Multiplayer | Host/join, five-round Fortress Cup with round wins/total points/play time, optional single-round level selection, mirrored Red/Blue arenas, synchronized turns and physics, target health, 60-second turns, unused-bird rewards, focus/duel views, rematch voting and disconnect recovery |
 | TurnManager | Independent rules, now also used by the single-player Game scene |
 | AI Coach | In-game text chat through a key-safe proxy, tactical context, fallback and optional voice; see `docs/AI_CHATBOT.md` |
 
-For multiplayer, choose **Multiplayer lobby**. Host selects a level; both players get ready; Host starts. For two visible local windows, run `python3 tools/run_lobby.py`. See [LAN setup and online acceptance](docs/ONLINE_MULTIPLAYER.md).
+For multiplayer, choose **Multiplayer lobby**. The default **Fortress Cup** plays all five forts in order with shared standings; choose **Single round** to select one level. Both players get ready; Host starts. Both vote **Next round** between forts, then **New cup** after the final standings. For two visible local windows, run `python3 tools/run_lobby.py`. See [LAN setup and online acceptance](docs/ONLINE_MULTIPLAYER.md).
 
 ## Verify
 

@@ -2,6 +2,7 @@ extends Node
 
 const Protocol = preload("res://scenes/game/network/MatchProtocol.gd")
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const Clock = preload("res://scenes/game/network/TurnClock.gd")
 var checks := 0
 var failures: Array[String] = []
@@ -19,6 +20,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_test_clock()
+	_test_series()
 	tree.current_scene = null
 	_check(Protocol.valid_config(config, [77, 1]), "valid config accepts the actual roster independently of key order")
 	for change in [
@@ -57,6 +59,17 @@ func _run() -> void:
 	_check(game.turns.get_birds_left(1) == 3 and game.turns.turn_id == token, "rejections leave ammunition and the turn unchanged")
 	var snapshot: Dictionary = game.capture_online_snapshot()
 	_check(Protocol.valid_snapshot(snapshot, config), "host capture satisfies the wire schema")
+	var cup_config := config.duplicate(true)
+	cup_config.series = Series.create("wire-cup", [1, 77])
+	var cup_snapshot := snapshot.duplicate(true)
+	cup_snapshot.series = cup_config.series.duplicate(true)
+	_check(Protocol.valid_snapshot(cup_snapshot, cup_config), "a live cup snapshot carries its immutable history")
+	cup_snapshot.series.round_index = 2
+	_check(not Protocol.valid_snapshot(cup_snapshot, cup_config), "a snapshot cannot advance a cup without a new config")
+	cup_snapshot.series = Series.record(cup_config.series, config.match_id, {1: 999, 77: 0}, 12)
+	cup_snapshot.phase = "FINISHED"
+	_check(not Protocol.valid_snapshot(cup_snapshot, cup_config), "cup history cannot disagree with authoritative round points")
+
 	_check(game.apply_online_snapshot(snapshot) == ERR_UNAUTHORIZED, "the host does not accept presentation snapshots")
 	_check(snapshot.players[77].name == "Guest", "lobby names are carried in authoritative snapshots")
 	GameState.local_peer_id = 77
@@ -161,8 +174,58 @@ func _run() -> void:
 	await _frames(1000)
 	_check(GameState.players[77].cleared and GameState.players[77].bird_bonus == 1000, "both players receive the same unused-bird rule")
 	_check(GameState.current_phase == GameState.Phase.GAME_OVER and game.turns.phase == TurnManager.Phase.FINISHED, "two cleared forts finish without spending empty turns")
+	var cup := Series.create("ui-cup", [1, 77])
+	cup = Series.record(cup, "ui-one", {1: 10, 77: 20}, 35)
+	MatchSession.series = cup
+	var results: Node = game.get_node("MultiplayerResults")
+	results._on_match_finished(77, false, {1: 10, 77: 20})
+	await _frames(40)
+	_check(results._rematch_button.text == "Next round" and results._history.get_child_count() == 5, "cup results show the five-round route and next-round vote")
+	for index in range(2, 6):
+		cup.round_index = index
+		cup = Series.record(cup, "ui-%d" % index, {1: 10, 77: 20}, 35)
+	MatchSession.series = cup
+	MatchSession.series_changed.emit()
+	await _frames(4)
+	_check(results._title.text == "CUP DEFEAT" and results._rematch_button.text == "New cup", "the final cup winner and reset action replace the round result")
+	var rect: Rect2 = results._panel.get_global_rect()
+	_check(rect.position.y >= 0 and rect.end.y <= tree.root.get_visible_rect().size.y, "expanded cup standings fit the viewport")
+	MatchSession.series.clear()
+
 	print("MATCH_PROTOCOL_RESULT:" + JSON.stringify({"checks": checks, "failures": failures}))
 	tree.quit(0 if failures.is_empty() else 1)
+
+
+func _test_series() -> void:
+	var cup := Series.create("cup-test", [1, 77])
+	_check(Series.valid(cup, [1, 77], Campaign.LEVELS[0], false), "cup begins with the easiest fort and an empty history")
+	_check(not Series.valid(cup, [1, 77], Campaign.LEVELS[4], false), "a cup cannot skip to the hardest fort")
+	for change in [{"round_index": 0}, {"round_index": 6}, {"round_index": "2"}, {"player_ids": [1, 88]}, {"id": ""}, {"history": [{}]}]:
+		var bad := cup.duplicate(true)
+		bad.merge(change, true)
+		_check(not Series.valid(bad, [1, 77], Campaign.LEVELS[0], false), "malformed cup state is rejected: " + str(change))
+	cup = Series.record(cup, "round-one", {1: 100, 77: 50}, 32)
+	_check(Series.valid(cup, [1, 77], Campaign.LEVELS[0], true), "one completed round has an authenticated-shaped history")
+	_check(Series.record(cup, "duplicate", {1: 900, 77: 0}, 2) == cup, "repeated completion cannot count another win")
+	var standings := Series.standings(cup)
+	_check(standings.wins[1] == 1 and standings.totals[77] == 50 and standings.seconds == 32, "standings derive wins, total points and time from the ledger")
+	var bad := cup.duplicate(true)
+	bad.history[0].seconds = -1
+	_check(not Series.valid(bad, [1, 77], Campaign.LEVELS[0], true), "negative play time is rejected")
+	bad = cup.duplicate(true)
+	bad.history[0].scores[77] = "50"
+	_check(not Series.valid(bad, [1, 77], Campaign.LEVELS[0], true), "string points cannot corrupt cup totals")
+	for pair in [[200, 100], [0, 1000], [0, 1000], [50, 50]]:
+		cup.round_index += 1
+		cup = Series.record(cup, "round-%d" % cup.round_index, {1: pair[0], 77: pair[1]}, 10)
+	_check(Series.valid(cup, [1, 77], Campaign.LEVELS[4], true), "the fifth harder fort completes the ledger")
+	standings = Series.standings(cup)
+	_check(standings.wins[1] == 2 and standings.wins[77] == 2 and standings.winner == 77, "total points break an equal number of round wins")
+	for index in range(5): cup.history[index].scores = {1: 1 if index < 3 else 0, 77: 0 if index < 3 else 9000}
+	_check(Series.standings(cup).winner == 1, "more round wins outrank a larger destruction total")
+	for entry in cup.history: entry.scores = {1: 0, 77: 0}
+	_check(Series.standings(cup).winner == -1, "equal wins and totals end in a fair cup draw")
+	_check(Series.clock(125) == "2:05", "play time is formatted consistently")
 
 
 func _test_clock() -> void:

@@ -33,7 +33,7 @@ func _ready() -> void:
 		"PULL BACK\nDrag the bird backwards. Release to fire.",
 		"BRING IT DOWN\nClear every pig. Hit supports to collapse a fort.",
 		"MAKE EACH BIRD COUNT\nUnused birds earn 500 points each after a clear.",
-		"MULTIPLAYER\n60 seconds per turn. Both players keep their attempts. Highest score wins.",
+		"MULTIPLAYER\n60 seconds per turn. Highest score wins the round.\nFortress Cup: 5 harder forts. Round wins first, total points break ties.",
 	]:
 		var label := Label.new()
 		label.text = rule
