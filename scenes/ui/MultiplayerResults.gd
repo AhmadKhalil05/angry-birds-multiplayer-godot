@@ -32,6 +32,8 @@ var _score_two: Label
 var _totals: Array[Label] = []
 var _history: HBoxContainer
 var _series_time: Label
+var _content: VBoxContainer
+var _scores_title: Label
 var _bonuses: Array[Label] = []
 
 var _ready_one: Label
@@ -104,6 +106,7 @@ func _build_ui() -> void:
 	center.add_child(_panel)
 
 	var content := VBoxContainer.new()
+	_content = content
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
 
 	content.add_theme_constant_override(
@@ -129,6 +132,7 @@ func _build_ui() -> void:
 	content.add_child(_message)
 
 	var scores_title := Label.new()
+	_scores_title = scores_title
 	scores_title.text = "FINAL SCORES"
 	scores_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scores_title.add_theme_font_size_override("font_size", 19)
@@ -358,6 +362,9 @@ func show_results(
 
 	_result_visible = true
 	_symbol.add_theme_font_size_override("font_size", 38)
+	_title.add_theme_font_size_override("font_size", 38)
+	_content.add_theme_constant_override("separation", 16)
+	_scores_title.show()
 	_rematch_pending = false
 
 	_rematch_button.disabled = false
@@ -413,7 +420,7 @@ func show_results(
 	)
 
 	var style := UIStyle.panel(
-		Color("fff8e6"), 22, 28
+		Color("fff8e6"), 22, 28 if MatchSession.series.is_empty() else 20
 	)
 
 	style.border_color = accent
@@ -451,6 +458,9 @@ func _refresh_series() -> void:
 	_series_time.visible = not cup.is_empty()
 	for total in _totals: total.visible = not cup.is_empty()
 	if not _result_visible or cup.is_empty(): return
+	_content.add_theme_constant_override("separation", 10)
+	_scores_title.hide()
+	_title.add_theme_font_size_override("font_size", 32)
 	var table := Series.standings(cup)
 	var ids := [_local_id, _opponent_id]
 	for index in range(2):
@@ -475,13 +485,13 @@ func _refresh_series() -> void:
 		chip.add_theme_color_override("font_color", color)
 		_history.add_child(chip)
 	_symbol.text = "ROUND %d / 5" % cup.round_index
-	_symbol.add_theme_font_size_override("font_size", 22)
+	_symbol.add_theme_font_size_override("font_size", 18)
 	_series_time.text = "CUP PLAY TIME " + Series.clock(table.seconds)
 	if cup.history.size() == Series.ROUNDS:
 		var accent := Color("4386b8") if table.winner == -1 else (Color("b18330") if table.winner == _local_id else Color("b73842"))
 		_symbol.add_theme_color_override("font_color", accent)
 		_title.add_theme_color_override("font_color", accent)
-		var style := UIStyle.panel(Color("fff8e6"), 22, 28)
+		var style := UIStyle.panel(Color("fff8e6"), 22, 20)
 		style.border_color = accent
 		style.set_border_width_all(3)
 		_panel.add_theme_stylebox_override("panel", style)
