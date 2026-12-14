@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Local AI proxy for Angry Birds Multiplayer.
+"""Local/LAN AI proxy for Angry Birds Multiplayer.
 
-Keeps LLM API keys out of Godot client builds, enforces rate limits and
-response caps, validates structured JSON outputs, caches repeated questions,
-and optionally transcribes push-to-talk WAV audio.
+Keeps LLM API keys exclusively on the server/proxy side, enforces per-client
+rate limits and optional bearer-token auth, validates structured JSON outputs,
+caches responses by board state, and optionally transcribes push-to-talk WAVs.
 """
 from __future__ import annotations
 
 import base64
 from collections import OrderedDict, deque
 import hashlib
+import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -23,10 +24,13 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent
 SYSTEM_PROMPT = (
     "You are Red from Angry Birds acting as a grumpy, sharp-eyed tactical coach. "
-    "Analyze the 2D physics snapshot (slingshot at x=255, y=528; ground at y=624; "
+    "Analyze the 2D physics snapshot (slingshot on the left, ground near the bottom; "
     "x increases right, y increases downward). GLASS breaks easiest, WOOD is medium, "
     "STONE is heavy/resistant, and armored pigs need stronger or indirect hits. "
     "Give concise 1-2 sentence advice grounded ONLY in the snapshot. "
+    "Describe targets using natural gameplay words (e.g., 'the front glass pillar', "
+    "'the upper wooden roof', 'the helmet pig on the right'). "
+    "NEVER mention pixel coordinates (like x=880 or y=560), JSON, or code terms. "
     "Respond strictly as JSON with keys: reply (string, <=240 chars), "
     "suggested_angle_deg (int 5..75 or null), suggested_power_pct (int 25..100 or null), "
     "target_hint (string <=48 chars or null), mood ('confident'|'cautious'|'amused')."
@@ -100,15 +104,46 @@ def clamp_chat_payload(raw: Any) -> dict[str, Any]:
     }
 
 
+def _quantize_pigs(pigs: Any) -> list[list[Any]]:
+    if not isinstance(pigs, list):
+        return []
+    items: list[list[Any]] = []
+    for pig in pigs[:12]:
+        if isinstance(pig, dict):
+            items.append([
+                round(float(pig.get("x", 0)) / 16.0),
+                round(float(pig.get("y", 0)) / 16.0),
+                round(float(pig.get("hp_pct", 100)) / 20.0),
+                bool(pig.get("armored", False)),
+            ])
+    return sorted(items)
+
+
+def _quantize_blocks(blocks: Any) -> list[list[Any]]:
+    if not isinstance(blocks, list):
+        return []
+    items: list[list[Any]] = []
+    for block in blocks[:18]:
+        if isinstance(block, dict):
+            items.append([
+                str(block.get("mat", "WOOD")),
+                round(float(block.get("x", 0)) / 16.0),
+                round(float(block.get("y", 0)) / 16.0),
+                round(float(block.get("hp_pct", 100)) / 20.0),
+            ])
+    return sorted(items)
+
+
 def make_cache_key(provider: str, model: str, snapshot: dict[str, Any], question: str) -> str:
-    """Build a deterministic cache key from level state and normalized prompt."""
+    """Build a board-state-aware cache key so moved/damaged towers miss stale replies."""
     sig = {
         "provider": provider,
         "model": model,
+        "player": snapshot.get("player_id", 1),
         "level": snapshot.get("level_path", snapshot.get("level_title", "")),
         "birds": snapshot.get("birds_left", 0),
-        "pigs": len(snapshot.get("pigs", [])),
-        "blocks": len(snapshot.get("blocks", [])),
+        "pigs": _quantize_pigs(snapshot.get("pigs", [])),
+        "blocks": _quantize_blocks(snapshot.get("blocks", [])),
         "q": " ".join(question.lower().split())[:200],
     }
     encoded = json.dumps(sig, sort_keys=True).encode("utf-8")
@@ -269,15 +304,30 @@ class ProxyApp:
         self.model = cfg.get("AI_MODEL", default_model).strip() or default_model
         self.gemini_key = cfg.get("GEMINI_API_KEY", "").strip()
         self.ollama_url = cfg.get("OLLAMA_URL", "http://127.0.0.1:11434").strip()
+        self.proxy_token = cfg.get("AI_PROXY_TOKEN", "").strip()
+        self.max_rpm = max(1, int(cfg.get("AI_MAX_RPM", "15")))
         self.cache = TTLCache(ttl_seconds=int(cfg.get("AI_CACHE_TTL", "300")))
-        self.limiter = RateLimiter(max_rpm=int(cfg.get("AI_MAX_RPM", "15")))
+        self._limiters: dict[str, RateLimiter] = {}
 
     def is_configured(self) -> bool:
         if self.provider == "ollama":
             return bool(self.ollama_url)
         return bool(self.gemini_key)
 
-    def handle_chat(self, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    def authorize(self, auth_header: str) -> bool:
+        if not self.proxy_token:
+            return True
+        expected = f"Bearer {self.proxy_token}"
+        return hmac.compare_digest(auth_header.strip(), expected)
+
+    def _allow_client(self, client_key: str) -> bool:
+        limiter = self._limiters.get(client_key)
+        if limiter is None:
+            limiter = RateLimiter(max_rpm=self.max_rpm)
+            self._limiters[client_key] = limiter
+        return limiter.allow()
+
+    def handle_chat(self, payload: dict[str, Any], client_key: str = "local") -> tuple[int, dict[str, Any]]:
         snapshot = payload.get("snapshot")
         if not isinstance(snapshot, dict):
             snapshot = {}
@@ -294,7 +344,7 @@ class ProxyApp:
             cached["source"] = "cache"
             return 200, cached
 
-        if not self.limiter.allow():
+        if not self._allow_client(client_key):
             return 429, {"error": "Rate limit reached. Wait a few seconds and try again."}
 
         if not self.is_configured():
@@ -307,24 +357,24 @@ class ProxyApp:
                 result = call_gemini_chat(self.gemini_key, self.model, snapshot, question, history)
         except urllib.error.HTTPError as exc:
             return 502, {"error": f"Upstream LLM HTTP {exc.code}"}
-        except Exception as exc:  # noqa: BLE001
-            return 502, {"error": f"Upstream LLM error: {exc}"}
+        except Exception:  # noqa: BLE001
+            return 502, {"error": "Upstream LLM request failed."}
 
         result["source"] = "llm"
         self.cache.put(cache_key, result)
         return 200, result
 
-    def handle_stt(self, wav_bytes: bytes) -> tuple[int, dict[str, Any]]:
+    def handle_stt(self, wav_bytes: bytes, client_key: str = "local") -> tuple[int, dict[str, Any]]:
         if not wav_bytes or len(wav_bytes) > 2_500_000:
             return 400, {"error": "Audio payload empty or exceeds 2.5 MB limit."}
-        if not self.limiter.allow():
+        if not self._allow_client(client_key):
             return 429, {"error": "Rate limit reached. Wait a few seconds and try again."}
         if self.provider == "gemini" and self.gemini_key:
             try:
                 text = call_gemini_stt(self.gemini_key, self.model, wav_bytes)
                 return 200, {"text": text}
-            except Exception as exc:  # noqa: BLE001
-                return 502, {"error": f"Upstream STT error: {exc}"}
+            except Exception:  # noqa: BLE001
+                return 502, {"error": "Upstream voice transcription failed."}
         return 501, {"error": "Voice STT requires AI_PROVIDER=gemini with GEMINI_API_KEY."}
 
 
@@ -347,6 +397,7 @@ def create_handler(app: ProxyApp):
                         "provider": app.provider,
                         "model": app.model,
                         "configured": app.is_configured(),
+                        "auth_required": bool(app.proxy_token),
                         "voice_stt": app.provider == "gemini" and app.is_configured(),
                     },
                 )
@@ -354,22 +405,26 @@ def create_handler(app: ProxyApp):
             self._send_json(404, {"error": "Not found"})
 
         def do_POST(self) -> None:  # noqa: N802
+            if not app.authorize(self.headers.get("Authorization", "")):
+                self._send_json(401, {"error": "Unauthorized"})
+                return
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 3_000_000:
                 self._send_json(400, {"error": "Invalid request body size"})
                 return
             body = self.rfile.read(length)
+            client_key = self.client_address[0] if self.client_address else "local"
             if self.path == "/v1/chat":
                 try:
                     payload = json.loads(body.decode("utf-8"))
                 except (UnicodeDecodeError, json.JSONDecodeError):
                     self._send_json(400, {"error": "Invalid JSON"})
                     return
-                code, resp = app.handle_chat(payload if isinstance(payload, dict) else {})
+                code, resp = app.handle_chat(payload if isinstance(payload, dict) else {}, client_key)
                 self._send_json(code, resp)
                 return
             if self.path == "/v1/stt":
-                code, resp = app.handle_stt(body)
+                code, resp = app.handle_stt(body, client_key)
                 self._send_json(code, resp)
                 return
             self._send_json(404, {"error": "Not found"})
@@ -386,7 +441,7 @@ def main() -> None:
     port = int(env.get("AI_PROXY_PORT", "8787"))
     app = ProxyApp(env)
     server = ThreadingHTTPServer((host, port), create_handler(app))
-    print(f"AI proxy listening on http://{host}:{port} (provider={app.provider}, model={app.model}, configured={app.is_configured()})")
+    print(f"AI proxy listening on http://{host}:{port} (provider={app.provider}, model={app.model}, configured={app.is_configured()}, auth={bool(app.proxy_token)})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

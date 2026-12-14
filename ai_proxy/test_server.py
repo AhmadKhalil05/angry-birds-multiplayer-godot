@@ -44,23 +44,56 @@ class TestProxyServer(unittest.TestCase):
             self.assertEqual(loaded["AI_PROVIDER"], "ollama")
             self.assertEqual(loaded["AI_MODEL"], "qwen2.5:3b")
 
-    def test_handle_chat_caches_upstream_response(self) -> None:
+    def test_handle_chat_caches_and_invalidates_on_board_change(self) -> None:
         app = server.ProxyApp({"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "test-key"})
         fake_response = {
-            "reply": "Break the glass column first.",
+            "reply": "Break the front glass column first.",
             "suggested_angle_deg": 28,
             "suggested_power_pct": 85,
-            "target_hint": "glass support",
+            "target_hint": "front glass support",
             "mood": "confident",
         }
+        snap1 = {
+            "player_id": 1,
+            "level_title": "Outpost",
+            "birds_left": 3,
+            "pigs": [{"x": 880, "y": 601, "hp_pct": 100, "armored": False}],
+            "blocks": [{"mat": "GLASS", "x": 828, "y": 568, "hp_pct": 100}],
+        }
+        snap_moved = {
+            "player_id": 1,
+            "level_title": "Outpost",
+            "birds_left": 3,
+            "pigs": [{"x": 880, "y": 601, "hp_pct": 100, "armored": False}],
+            "blocks": [{"mat": "GLASS", "x": 920, "y": 568, "hp_pct": 40}],
+        }
         with patch.object(server, "call_gemini_chat", return_value=fake_response) as mock_call:
-            code1, resp1 = app.handle_chat({"snapshot": {"level_title": "Outpost", "birds_left": 3}, "question": "Best shot?"})
-            code2, resp2 = app.handle_chat({"snapshot": {"level_title": "Outpost", "birds_left": 3}, "question": "  best   shot? "})
-            self.assertEqual(code1, 200)
-            self.assertEqual(resp1["source"], "llm")
-            self.assertEqual(code2, 200)
-            self.assertEqual(resp2["source"], "cache")
-            self.assertEqual(mock_call.call_count, 1)
+            code1, resp1 = app.handle_chat({"snapshot": snap1, "question": "Best shot?"})
+            code2, resp2 = app.handle_chat({"snapshot": snap1, "question": "  best   shot? "})
+            code3, resp3 = app.handle_chat({"snapshot": snap_moved, "question": "Best shot?"})
+            self.assertEqual((code1, resp1["source"]), (200, "llm"))
+            self.assertEqual((code2, resp2["source"]), (200, "cache"))
+            self.assertEqual((code3, resp3["source"]), (200, "llm"))
+            self.assertEqual(mock_call.call_count, 2)
+
+    def test_bearer_token_and_per_client_rate_limit(self) -> None:
+        app = server.ProxyApp({
+            "AI_PROVIDER": "gemini",
+            "GEMINI_API_KEY": "test-key",
+            "AI_PROXY_TOKEN": "lan-secret",
+            "AI_MAX_RPM": "1",
+        })
+        self.assertFalse(app.authorize(""))
+        self.assertFalse(app.authorize("Bearer wrong"))
+        self.assertTrue(app.authorize("Bearer lan-secret"))
+
+        with patch.object(server, "call_gemini_chat", return_value={"reply": "Aim low.", "suggested_angle_deg": 24, "suggested_power_pct": 85, "target_hint": "front wall", "mood": "confident"}):
+            code_a1, _ = app.handle_chat({"snapshot": {"player_id": 1}, "question": "q1"}, client_key="10.0.0.1")
+            code_a2, _ = app.handle_chat({"snapshot": {"player_id": 1}, "question": "q2"}, client_key="10.0.0.1")
+            code_b1, _ = app.handle_chat({"snapshot": {"player_id": 2}, "question": "q1"}, client_key="10.0.0.2")
+            self.assertEqual(code_a1, 200)
+            self.assertEqual(code_a2, 429)
+            self.assertEqual(code_b1, 200)
 
 
 if __name__ == "__main__":

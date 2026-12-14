@@ -23,19 +23,29 @@ func _ready() -> void:
 	add_child(_record_timer)
 
 
-func speak(text: String) -> void:
+func has_tts_voice() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var voices := DisplayServer.tts_get_voices_for_language("en")
+	if voices.is_empty():
+		voices = DisplayServer.tts_get_voices()
+	return not voices.is_empty()
+
+
+func speak(text: String) -> bool:
 	if not tts_enabled or DisplayServer.get_name() == "headless":
-		return
+		return false
 	var cleaned := text.strip_edges()
 	if cleaned.is_empty():
-		return
+		return false
 	var voices := DisplayServer.tts_get_voices_for_language("en")
 	if voices.is_empty():
 		voices = DisplayServer.tts_get_voices()
 	if voices.is_empty():
-		return
+		return false
 	DisplayServer.tts_stop()
 	DisplayServer.tts_speak(cleaned, voices[0], 60, 1.05, 1.05)
+	return true
 
 
 func stop_speaking() -> void:
@@ -50,11 +60,17 @@ func can_record() -> bool:
 func start_recording() -> bool:
 	if is_recording or not can_record():
 		return false
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		if not OS.get_granted_permissions().has("android.permission.RECORD_AUDIO"):
+			OS.request_permission("android.permission.RECORD_AUDIO")
+			return false
 	if not _ensure_mic_pipeline():
 		return false
 	_captured_frames.clear()
 	_capture.clear_buffer()
 	_mic_player.play()
+	if not _mic_player.playing:
+		return false
 	is_recording = true
 	_record_timer.start()
 	return true
@@ -129,7 +145,7 @@ func _ensure_mic_pipeline() -> bool:
 		_mic_player.bus = RECORD_BUS
 		_mic_player.stream = AudioStreamMicrophone.new()
 		add_child(_mic_player)
-	return is_instance_valid(_capture)
+	return is_instance_valid(_capture) and is_instance_valid(_mic_player)
 
 
 static func encode_pcm16_wav(frames: PackedVector2Array, sample_rate: int = 44100) -> PackedByteArray:
@@ -140,12 +156,12 @@ static func encode_pcm16_wav(frames: PackedVector2Array, sample_rate: int = 4410
 	wav.resize(44 + data_size)
 
 	# RIFF header
-	wav[0] = 0x52; wav[1] = 0x49; wav[2] = 0x46; wav[3] = 0x46 # "RIFF"
+	wav[0] = 0x52; wav[1] = 0x49; wav[2] = 0x46; wav[3] = 0x46
 	wav.encode_u32(4, 36 + data_size)
-	wav[8] = 0x57; wav[9] = 0x41; wav[10] = 0x56; wav[11] = 0x45 # "WAVE"
+	wav[8] = 0x57; wav[9] = 0x41; wav[10] = 0x56; wav[11] = 0x45
 
 	# fmt chunk (PCM = 1, mono = 1 channel, 16-bit)
-	wav[12] = 0x66; wav[13] = 0x6D; wav[14] = 0x74; wav[15] = 0x20 # "fmt "
+	wav[12] = 0x66; wav[13] = 0x6D; wav[14] = 0x74; wav[15] = 0x20
 	wav.encode_u32(16, 16)
 	wav.encode_u16(20, 1)
 	wav.encode_u16(22, 1)
@@ -155,7 +171,7 @@ static func encode_pcm16_wav(frames: PackedVector2Array, sample_rate: int = 4410
 	wav.encode_u16(34, 16)
 
 	# data chunk
-	wav[36] = 0x64; wav[37] = 0x61; wav[38] = 0x74; wav[39] = 0x61 # "data"
+	wav[36] = 0x64; wav[37] = 0x61; wav[38] = 0x74; wav[39] = 0x61
 	wav.encode_u32(40, data_size)
 
 	for i in range(sample_count):

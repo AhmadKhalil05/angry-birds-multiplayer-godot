@@ -9,8 +9,9 @@ static func capture(game: Node) -> Dictionary:
 	if not is_instance_valid(game):
 		return {}
 	var level_node: Node = game.get("level")
+	var local_id: int = GameState.local_peer_id if GameState.is_online else 1
 	if GameState.is_online and game.has_method("get_player_arena"):
-		level_node = game.get_player_arena(GameState.local_peer_id)
+		level_node = game.get_player_arena(local_id)
 	var turns_node: Node = game.get("turns")
 	var sling_node: Node = game.get("sling")
 
@@ -24,7 +25,8 @@ static func capture(game: Node) -> Dictionary:
 				continue
 			if child.get("alive") != true:
 				continue
-			var pos: Vector2 = child.global_position
+			# Child position within the level node is canonical in both single-player and mirrored duel SubViewports.
+			var pos: Vector2 = child.position
 			var raw_hp = child.get("health")
 			var raw_max_hp = child.get("maximum_health")
 			var hp: float = float(raw_hp) if (raw_hp is int or raw_hp is float) else 100.0
@@ -62,14 +64,14 @@ static func capture(game: Node) -> Dictionary:
 	var max_drag := 105.0
 	var launch_power := 10.0
 	if is_instance_valid(sling_node):
+		sling_pos = sling_node.position
 		var anchor_node: Node = sling_node.get("anchor")
 		if is_instance_valid(anchor_node):
-			sling_pos = anchor_node.global_position
+			sling_pos += anchor_node.position
 		max_drag = float(sling_node.get("max_drag_distance"))
 		launch_power = float(sling_node.get("launch_power"))
 
 	var birds_left := 0
-	var local_id := GameState.local_peer_id if GameState.is_online else 1
 	if GameState.is_online:
 		birds_left = int(GameState.players.get(local_id, {}).get("birds_left", 0))
 	elif is_instance_valid(turns_node) and turns_node.has_method("get_birds_left"):
