@@ -81,6 +81,9 @@ func _run() -> void:
 	else:
 		if not await _until(func(): return _client_ready, "guest confirms its loaded world"):
 			return
+		# Both peers can finish loading before the first arena layout enables input.
+		if not await _until(_can_aim, "host can aim the opening bird", 450):
+			return
 	_check(game.get_node("MultiplayerHUD")._turn_label.text.ends_with("YOUR TURN" if role == "host" else "OPPONENT'S TURN"), "the loading barrier opens onto the correct visible turn")
 	await _capture("game")
 
@@ -214,6 +217,12 @@ func _timeout_case() -> void:
 	await tree.create_timer(0.3).timeout
 
 
+func _can_aim() -> bool:
+	return (game.sling.enabled and is_instance_valid(game.active_bird)
+		and game.sling.current_bird == game.active_bird
+		and game.active_bird.player_id == GameState.local_peer_id)
+
+
 func _host_has_preview() -> bool:
 	var state := MatchSession.latest_snapshot
 	if state.get("turn_id") != _last_acted_turn: return false
@@ -230,7 +239,7 @@ func _play_round(misses: bool) -> void:
 		var snapshot := MatchSession.latest_snapshot
 		if snapshot.is_empty() or snapshot.phase != "AIMING" or snapshot.current_player_id != GameState.local_peer_id:
 			continue
-		if int(snapshot.turn_id) == _last_acted_turn or not is_instance_valid(game.active_bird) or not game.sling.enabled:
+		if int(snapshot.turn_id) == _last_acted_turn or not _can_aim():
 			continue
 		_last_acted_turn = int(snapshot.turn_id)
 		var pull := Vector2(90, 0)
