@@ -21,6 +21,10 @@ Verified GGUFs from `NobodyWho/Qwen_Qwen3-*-GGUF` (Apache 2.0, embedded Qwen3 ch
 - Real on-device smoke test: `python3 tools/run_demo.py --smoke-test --godot /path/to/Godot4.7`
 - Real hardware benchmark: `python3 tools/benchmark_local_llm.py --godot /path/to/Godot4.7`
 
+## Board context
+
+Godot selects the most vulnerable visible support and passes its position relative to the remaining fort, the live counts and the hand to Qwen. Direct context is the default for the bundled 1.7B model. Developers can enable native tool registration with `AB_AI_NATIVE_TOOLS=1`. The stream filter keeps tool markup and unfinished JSON out of both the drawer and speech queue.
+
 ## Voice timing and recovery
 
 The chat drawer displays each partial update. It queues completed sentences for OS speech, plays a single chime per reply and speaks the unsent suffix on completion. Closing the drawer or muting cancels outstanding work and clears speech. A 90-second local timeout unlocks the input. The Text-to-speech feature requires a system voice. The microphone control is hidden in this build.

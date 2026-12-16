@@ -256,6 +256,15 @@ func _run() -> void:
 	var live_json := tools.get_live_game_state()
 	var shot_json := tools.analyze_best_shot()
 	_check("Outpost" in live_json and "angle_band" in shot_json and not ("x=" in shot_json), "GameTools returns live state and tactical shot bands")
+	var outpost := snap.duplicate(true)
+	outpost["blocks"] = [
+		{"mat":"WOOD", "x":828, "y":568, "w":24, "h":112},
+		{"mat":"WOOD", "x":932, "y":568, "w":24, "h":112}]
+	tools.set_snapshot_provider(func() -> Dictionary: return outpost)
+	_check(tools.analyze_best_shot().contains("front wood pillar"), "Outpost points to the nearer of two pillars")
+	for syntax in ['<too', '<tool> {"name":"get_live_game_state","arguments":{}}</tool>', '{"name":"get_available_cards"}', '{"reply":']:
+		_check(CoachPrompts.clean_reply(syntax).is_empty(), "tool syntax is never displayed or spoken")
+	_check(CoachPrompts.clean_reply('{"reply":"Aim low!"}') == "Aim low!", "a well-formed reply is readable")
 	var hidden_snap := snap.duplicate(true)
 	hidden_snap["blocks"] = [{"mat": "HIDDEN", "x": 828, "y": 568, "w": 22, "h": 80, "hp_pct": 50}]
 	tools.set_snapshot_provider(func() -> Dictionary: return hidden_snap)

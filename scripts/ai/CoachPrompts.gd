@@ -72,7 +72,7 @@ static func build_system_prompt(persona_id: String = "red", mode: String = "chat
 			+ "or refuse and redirect in 1 short sentence if off-topic."
 		)
 
-	var tools_hint := ""
+	var tools_hint := "All board details are provided. Address the player directly in English. Do not call functions or print tags.\n"
 	if include_tools_hint:
 		tools_hint = (
 			"Before recommending any shot or angle, call analyze_best_shot() to get the exact weak point, angle band, and power band. "
@@ -101,7 +101,7 @@ static func build_user_prompt(question: String, snapshot: Dictionary, event_deta
 	var tactical := ""
 	var raw_best := tools.analyze_best_shot()
 	var parsed_best = JSON.parse_string(raw_best)
-	if parsed_best is Dictionary and parsed_best.has("target"):
+	if parsed_best is Dictionary and parsed_best.has("target") and not clean_q.begins_with("Greet the player"):
 		tactical = "\nShot readout: aim for %s (%s, %s)." % [
 			str(parsed_best.get("target", "")),
 			str(parsed_best.get("angle_band", "")),
@@ -193,10 +193,13 @@ static func strip_think_tags(raw: String, hide_open_block: bool = true) -> Strin
 
 static func clean_reply(raw: String, max_len: int = 280) -> String:
 	var text := strip_think_tags(raw, true)
-	# If the model wrapped plain text or a JSON reply object, extract the natural reply cleanly.
-	if text.begins_with("{") and text.ends_with("}"):
+	# Never send partial tool syntax to the drawer, TTS queue or history.
+	if text.begins_with("{"):
+		if not text.ends_with("}"): return ""
 		var parsed = JSON.parse_string(text)
-		if parsed is Dictionary and parsed.has("reply"):
-			text = str(parsed.get("reply", "")).strip_edges()
+		if not parsed is Dictionary or not parsed.get("reply") is String: return ""
+		text = parsed.reply.strip_edges()
+	for marker in ["<", ">", "{", "}", "```", "get_live_game_state", "analyze_best_shot", "get_available_cards", "tool_call", "x=", "y="]:
+		if text.contains(marker): return ""
 	text = " ".join(text.replace("\r", " ").replace("\n", " ").split(" ", false))
 	return text.left(max_len).strip_edges()

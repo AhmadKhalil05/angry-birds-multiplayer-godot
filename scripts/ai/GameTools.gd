@@ -94,8 +94,17 @@ func analyze_best_shot() -> String:
 	var angle_band := "low flat arc (around 20-30 degrees)" if ty >= 540.0 else "medium arc (around 35-48 degrees)"
 	var power_band := "full power (85-100%)" if dist > 580.0 else "strong power (70-85%)"
 
+	# Describe depth relative to the remaining fort. Both cameras mirror
+	# the same physics coordinates, so the nearest end is always "front".
+	var near_x := tx
+	var far_x := tx
+	for block in blocks:
+		if block is Dictionary:
+			near_x = minf(near_x, float(block.get("x", tx)))
+			far_x = maxf(far_x, float(block.get("x", tx)))
+	var depth := inverse_lerp(near_x, far_x, tx) if far_x - near_x > 1.0 else 0.0
 	var target_desc := "the %s %s" % [
-		_describe_x(tx),
+		"front" if depth < 0.33 else ("back" if depth > 0.67 else "middle"),
 		"pig" if best_block.is_empty() else _describe_block(best_block),
 	]
 	return JSON.stringify({

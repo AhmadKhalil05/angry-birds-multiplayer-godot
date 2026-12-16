@@ -31,6 +31,9 @@ var _use_gpu := DisplayServer.get_name() != "headless" and OS.get_environment("A
 var _nw_model: Variant = null
 var _nw_chat: Variant = null
 var _nw_tools: Array = []
+# Small models can echo a tool request instead of executing it. By default
+# provide the same read-only state and tactical analysis directly in the prompt.
+var _native_tools := OS.get_environment("AB_AI_NATIVE_TOOLS") == "1"
 var _model_loading := false
 var _copy_thread: Thread = null
 var _copy_pct := -1
@@ -293,7 +296,7 @@ func _run_local_generation(gen: int) -> void:
 
 	var persona := _pending_persona
 	var mode := _pending_mode
-	var sys_prompt := CoachPrompts.build_system_prompt(persona, mode, true)
+	var sys_prompt := CoachPrompts.build_system_prompt(persona, mode, _native_tools)
 	var chat_key := "%s|%s|%s" % [_active_context, persona, mode]
 
 	if not is_instance_valid(_nw_chat):
@@ -450,7 +453,7 @@ func _ensure_model_ready() -> bool:
 func _create_nobodywho_chat(system_prompt: String, gen: int) -> bool:
 	if not is_instance_valid(_nw_model) or not ClassDB.class_exists(&"NobodyWhoChat"):
 		return false
-	_nw_tools = _tools.build_nobodywho_tools()
+	_nw_tools = _tools.build_nobodywho_tools() if _native_tools else []
 	var sampler = ClassDB.class_call_static(&"NobodyWhoSamplerPresets", &"temperature", TEMPERATURE)
 	var cfg := {
 		"system_prompt": system_prompt,
@@ -482,7 +485,7 @@ func _handle_mock_response(gen: int, response: Variant) -> void:
 			var acc := ""
 			for chunk in (response["chunks"] as Array):
 				acc += str(chunk)
-				var vis := CoachPrompts.strip_think_tags(acc, true)
+				var vis := CoachPrompts.clean_reply(acc)
 				if not vis.is_empty():
 					EventBus.ai_response_updated.emit(_pending_player_id, vis, _pending_mode, _pending_persona)
 				await get_tree().process_frame

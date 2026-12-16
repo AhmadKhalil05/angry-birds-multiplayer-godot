@@ -71,6 +71,10 @@ func _wait_for_model(mode: String) -> bool:
 		var file := FileAccess.open(transcript + "-" + mode + ".txt", FileAccess.WRITE)
 		file.store_string(str(response.reply))
 		file.close()
+	for marker in ["<",">","{","}", "get_live_game_state", "analyze_best_shot", "get_available_cards"]:
+		if str(response.reply).contains(marker):
+			_fail("Unexpected tool syntax in " + mode)
+			return false
 	print("Local ", mode, " received (", str(response.reply).length(), " chars, TTFT=", response.get("ttft_ms", 0), "ms, total=", response.get("total_ms", 0), "ms)")
 	return true
 
