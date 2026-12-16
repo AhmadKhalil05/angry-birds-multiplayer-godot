@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -26,9 +27,14 @@ def run(command, cwd, log, timeout):
     output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
     if log.exists():
         output += "\n" + log.read_text(encoding="utf-8", errors="replace")
+    output = re.sub(r"\x1b\[[0-9;]*m", "", output)
     if result.returncode or any(marker in output for marker in FAILURES):
         details = [line for line in output.splitlines() if any(m in line for m in FAILURES)]
         reason = details[0] if details else f"{Path(command[0]).name} exited with {result.returncode}"
+        if "configuration errors:" in reason:
+            # Godot prints the actual preset errors on the following lines.
+            issues = output.split(reason, 1)[1].split("   at:", 1)[0].splitlines()
+            reason += " " + " ".join(line.strip() for line in issues if line.strip())[:900]
         print(output[-4000:], flush=True)
         raise RuntimeError(reason)
 
