@@ -45,7 +45,13 @@
     "glass_break": "res://assets/audio/gameplay/glass_break.wav",
     "pig_pop": "res://assets/audio/gameplay/pig_pop.wav",
     "victory": "res://assets/audio/gameplay/victory.wav",
-    "defeat": "res://assets/audio/gameplay/defeat.wav"
+    "defeat": "res://assets/audio/gameplay/defeat.wav",
+    "nova": "res://assets/audio/gameplay/nova.wav",
+    "trio": "res://assets/audio/gameplay/trio.wav",
+    "comet": "res://assets/audio/gameplay/comet.wav",
+    "titan": "res://assets/audio/gameplay/titan.wav",
+    "arc": "res://assets/audio/gameplay/arc.wav",
+    "gale": "res://assets/audio/gameplay/gale.wav"
   },
   "terrain": {
     "grass": "res://assets/props/grass.png",

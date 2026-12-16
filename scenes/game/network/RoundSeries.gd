@@ -1,9 +1,14 @@
 extends RefCounted
-## A five-fort cup. Round wins decide the cup; total destruction breaks ties.
+## Round wins decide the cup. Total points break ties.
 
 const Campaign = preload("res://scenes/game/levels/Campaign.gd")
-const TITLES := ["Outpost", "Twin towers", "Citadel", "The bridge", "Stronghold"]
-const ROUNDS := 5
+const TITLES := ["Outpost", "Twin towers", "Citadel", "The bridge", "Stronghold", "Sun steps", "Frost ravine", "Sky keep"]
+const LEVELS := Campaign.LEVELS + [
+	"res://scenes/game/levels/Level06.tscn",
+	"res://scenes/game/levels/Level07.tscn",
+	"res://scenes/game/levels/Level08.tscn",
+]
+const ROUNDS := 8
 
 
 static func create(id: String, players: Array) -> Dictionary:
@@ -14,7 +19,7 @@ static func valid(value: Variant, ids: Array, path: String, completed: bool) -> 
 	if not value is Dictionary or not value.has_all(["id", "player_ids", "round_index", "history"]): return false
 	if not value.id is String or value.id.is_empty() or value.id.length() > 80: return false
 	if value.player_ids != ids or not value.round_index is int or value.round_index < 1 or value.round_index > ROUNDS: return false
-	if Campaign.LEVELS[value.round_index - 1] != path or not value.history is Array: return false
+	if LEVELS[value.round_index - 1] != path or not value.history is Array: return false
 	if value.history.size() != value.round_index - (0 if completed else 1): return false
 	var seen := {}
 	for index in range(value.history.size()):

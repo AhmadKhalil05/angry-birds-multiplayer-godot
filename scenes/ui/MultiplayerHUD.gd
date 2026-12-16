@@ -4,6 +4,9 @@ const UIStyle = preload("res://scenes/ui/GameUI.gd")
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const PORTRAITS = [preload("res://assets/characters/birds/red.tres"), preload("res://assets/characters/birds/blue.tres")]
 const ACCENTS = [Color("d74532"), Color("318fb9")]
+const Hand = preload("res://scenes/ui/DuelHand.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
+signal slot_chosen(slot: int)
 signal menu_requested
 signal view_requested(overview: bool)
 @export var preview_mode := false
@@ -20,10 +23,11 @@ var _menu_button: Button
 var _cards: Array[PanelContainer] = []
 var _names: Array[Label] = []
 var _scores: Array[Label] = []
-var _birds: Array[Label] = []
+var _deal: Array = []
+var _choice := -1
 var _statuses: Array[Label] = []
 var _health: Array[ProgressBar] = []
-var _slots: Array = []
+var _hands: Array[Control] = []
 var _clock_label: Label
 var _view_button: Button
 var _decks: HBoxContainer
@@ -50,6 +54,7 @@ func _ready() -> void:
     if preview_mode:
         get_window().size = preview_resolution
         _local_id = 1
+        set_hand(Draft.deal(3, 2043), 0)
         update_players({1: {"name": "Red", "score": 1500, "birds_left": 3, "fortress": 85}, 77: {"name": "Blue", "score": 900, "birds_left": 2, "fortress": 92}})
         update_turn(1, 1, "AIMING")
 
@@ -112,28 +117,12 @@ func _build_ui() -> void:
         var deck := PanelContainer.new()
         deck.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         deck.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        deck.add_theme_stylebox_override("panel", UIStyle.panel(Color("263b42"), 0, 16))
+        deck.add_theme_stylebox_override("panel", UIStyle.panel(Color("263b42"), 0, 8))
         decks.add_child(deck)
-        var content := HBoxContainer.new()
-        content.add_theme_constant_override("separation", 8)
-        content.alignment = BoxContainer.ALIGNMENT_CENTER
-        content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        deck.add_child(content)
-        var count := _label("3 SHOTS", 18)
-        count.custom_minimum_size.x = 80
-        count.add_theme_color_override("font_color", Color("fff8e6"))
-        content.add_child(count)
-        _birds.append(count)
-        var slots: Array[Control] = []
-        for slot in range(5):
-            var card := PanelContainer.new()
-            card.custom_minimum_size = Vector2(40, 48)
-            card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            card.add_theme_stylebox_override("panel", UIStyle.panel(ACCENTS[index].darkened(0.25), 8, 4))
-            card.add_child(_portrait(index, Vector2(30, 34)))
-            content.add_child(card)
-            slots.append(card)
-        _slots.append(slots)
+        var hand := Hand.new()
+        hand.picked.connect(func(slot: int): slot_chosen.emit(slot))
+        deck.add_child(hand)
+        _hands.append(hand)
     var versus := _label("VS", 36)
     _versus = versus
     _root.add_child(versus)
@@ -232,7 +221,11 @@ func _refresh_session_state() -> void:
     elif _phase == "RESOLVING": _turn_label.text = "TIME UP" if _turn_expired else "SHOT IN PLAY"
     else: _turn_label.text = "YOUR TURN" if _active_id == _local_id else "OPPONENT'S TURN"
     if not MatchSession.series.is_empty() and MatchSession.state not in [MatchSession.State.LOADING, MatchSession.State.CLOSED]:
-        _turn_label.text = "R%d/5 / %s" % [MatchSession.series.round_index, _turn_label.text] if _phase != "FINISHED" else ("CUP FINISHED" if MatchSession.series.history.size() == 5 else "ROUND %d/5 DONE" % MatchSession.series.round_index)
+        var round_text := "%d/%d" % [MatchSession.series.round_index, Series.ROUNDS]
+        if _phase == "FINISHED":
+            _turn_label.text = "CUP FINISHED" if MatchSession.series.history.size() == Series.ROUNDS else "ROUND %s DONE" % round_text
+        else:
+            _turn_label.text = "R%s / %s" % [round_text, _turn_label.text]
     _refresh_clock()
 
 
@@ -261,6 +254,13 @@ func set_arena_ratio(ratio: float) -> void:
     _versus.anchor_right = ratio
 
 
+func set_hand(cards: Array, slot: int) -> void:
+    if _deal == cards and _choice == slot: return
+    _deal = cards
+    _choice = slot
+    _refresh_cards()
+
+
 func _refresh_cards() -> void:
     var ids: Array = _players.keys()
     ids.sort()
@@ -274,17 +274,15 @@ func _refresh_cards() -> void:
         _scores[index].text = "%s pts" % str(player.get("score", 0))
         var health := int(player.get("fortress", 100))
         var cleared := bool(player.get("cleared", false))
-        _statuses[index].text = "FORT CLEARED" if cleared else ("%d PIGS LEFT" % int(player.pigs_left) if player.has("pigs_left") else "TARGETS READY")
+        _statuses[index].text = "FORT CLEARED" if cleared else ("%d %s LEFT" % [int(player.pigs_left), "PIG" if player.pigs_left == 1 else "PIGS"] if player.has("pigs_left") else "TARGETS READY")
         if not MatchSession.series.is_empty():
             var standings := Series.standings(MatchSession.series)
             _statuses[index].text = "%d W / %s" % [standings.wins.get(id, 0), _statuses[index].text]
         _health[index].value = health
         var birds := int(player.get("birds_left", 0))
-        _birds[index].text = "BONUS\n+%d" % int(player.get("bird_bonus", 0)) if cleared else "%d SHOTS" % birds
-        var budget := int(MatchSession.config.get("birds_per_player", 3))
-        for slot in range(5):
-            _slots[index][slot].visible = slot < budget
-            _slots[index][slot].modulate = Color.WHITE if slot < birds else Color(0.45, 0.5, 0.5, 0.35)
+        var aiming := id == _active_id and _phase == "AIMING"
+        _hands[index].display(_deal, int(player.get("spent", 0)), _choice if aiming else -1,
+            aiming and id == _local_id and not _chat_open, birds, int(player.get("bird_bonus", 0)))
         var style := UIStyle.panel(Color("fff0ce") if id == _active_id else Color("fff8e6"), 12, 8)
         style.border_color = ACCENTS[index] if id == _active_id else Color("cbbd99")
         style.set_border_width_all(3 if id == _active_id else 1)

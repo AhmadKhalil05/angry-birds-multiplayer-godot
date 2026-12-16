@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build short, original placeholder game effects; no third-party samples."""
+"""Build short, original game effects; no third-party samples."""
 from pathlib import Path
 import hashlib
 import json
@@ -18,7 +18,8 @@ def build():
     rng = random.Random(781)
     durations = {"launch": 0.25, "stretch": 0.42, "wood_hit": 0.16,
                  "stone_hit": 0.20, "glass_break": 0.30, "pig_pop": 0.19,
-                 "victory": 0.75, "defeat": 0.65}
+                 "victory": 0.75, "defeat": 0.65, "nova": 0.43, "trio": 0.30,
+                 "comet": 0.26, "titan": 0.32, "arc": 0.28, "gale": 0.43}
     for name, duration in durations.items():
         samples = []
         for index in range(int(RATE * duration)):
@@ -37,6 +38,19 @@ def build():
                 value = (noise * 0.55 + math.sin(2*math.pi*2230*t)*0.2 + math.sin(2*math.pi*3187*t)*0.25) * math.exp(-18*t)
             elif name == "pig_pop":
                 value = math.sin(2 * math.pi * (600*t - 1100*t*t)) * (1-p)**3
+            elif name == "nova":
+                value = (0.45*noise + 0.75*math.sin(math.tau*(122*t-136*t*t))) * (1-p)**2
+            elif name == "trio":
+                note = [640, 810, 960][min(int(p*3), 2)]
+                value = math.sin(math.tau*note*t)*math.sin(math.pi*((p*3) % 1))*0.48
+            elif name == "comet":
+                value = (0.22*noise + 0.35*math.sin(math.tau*(310*t+1750*t*t))) * math.sin(math.pi*p)
+            elif name == "titan":
+                value = (math.sin(math.tau*91*t)+0.28*math.sin(math.tau*450*t))*math.exp(-17*t)
+            elif name == "arc":
+                value = (0.5*noise + 0.35*math.sin(math.tau*(1310*t-1590*t*t))) * (1-p) * (0.7+0.3*math.cos(87*t))
+            elif name == "gale":
+                value = (0.16*noise+0.28*math.sin(math.tau*(510*t+18*math.cos(10*t))))*math.sin(math.pi*p)**2
             else:
                 notes = [523.25, 659.25, 783.99] if name == "victory" else [392, 329.63, 261.63]
                 slot = min(2, int(p * 3))
@@ -62,7 +76,7 @@ def build():
                         "license": "Original project asset; no third-party samples",
                         "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
     manifest_path.write_text(json.dumps({"imported_assets": records}, indent=2) + "\n")
-    print(f"Built {len(durations)} original gameplay placeholder effects.")
+    print(f"Built {len(durations)} original gameplay effects.")
 
 
 if __name__ == "__main__":

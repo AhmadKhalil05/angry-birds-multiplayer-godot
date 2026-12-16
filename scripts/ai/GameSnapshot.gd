@@ -91,6 +91,7 @@ static func capture(game: Node) -> Dictionary:
 		"level_title": title,
 		"level_path": GameState.current_level_path,
 		"birds_left": birds_left,
+		"cards": game.available_cards(local_id) if GameState.is_online and game.has_method("available_cards") else [],
 		"targets_left": pigs.size(),
 		"score": int(GameState.players.get(local_id, {}).get("score", 0)),
 		"slingshot": {

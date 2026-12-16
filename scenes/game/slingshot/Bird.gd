@@ -1,5 +1,11 @@
 extends RigidBody2D
 
+const Art = preload("res://scenes/game/slingshot/FlockArt.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
+var power_id := -1
+var portrait_radius := 21.0
+var _face_time := 0.0
+var aiming := false
 signal stopped
 signal structure_hit(player_id: int)
 
@@ -32,6 +38,27 @@ func apply_bird_appearance() -> void:
 		$Sprite2D.texture = custom_tex
 
 
+func equip(kind: int, radius := 21.0) -> void:
+	if power_id == kind and portrait_radius == radius: return
+	power_id = kind
+	portrait_radius = radius
+	$Sprite2D.visible = kind < 0
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if power_id < 0: return
+	_face_time += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	if power_id < 0: return
+	var flying := launched or network_moving
+	var blink := not flying and fmod(_face_time, 3.2) > 3.07
+	Art.paint(self, Vector2.ZERO, portrait_radius, power_id, flying or aiming, blink, sin(_face_time * (22 if flying else 4)) * 3.0)
+
+
 func launch(velocity: Vector2) -> void:
 	if launched or _finished:
 		return
@@ -50,6 +77,7 @@ func start_trail() -> void:
 	_trail = Node2D.new()
 	_trail.set_script(preload("res://scenes/game/slingshot/FlightTrail.gd"))
 	_trail.bird = self
+	if power_id >= 0: _trail.tint = Draft.COLORS[power_id].lightened(0.2)
 	_trail.z_index = -1
 	get_parent().add_child(_trail)
 

@@ -95,9 +95,12 @@ func _process(_delta: float) -> void:
 
 func frame_level(index: int, layout: Node2D) -> void:
 	var right := 1120.0
+	var top := 306.0
 	for body in layout.get_children():
 		if body is RigidBody2D:
 			right = maxf(right, body.position.x + 100.0)
+			top = minf(top, body.position.y - 88.0)
+	arenas[index].top = top
 	arenas[index].right_edge = right
 	_frame_arena(arenas[index])
 
@@ -106,10 +109,11 @@ func _frame_arena(arena: Dictionary) -> void:
 	if arena.sling.is_dragging:
 		arena.sling.cancel_drag()
 	var viewport: SubViewport = arena.viewport
-	var zoom := maxf(0.01, viewport.size.x / (float(arena.right_edge) - 120.0))
-	var origin := Vector2(-120.0 * zoom, viewport.size.y - 720.0 * zoom)
+	var width := float(arena.right_edge) - 120.0
+	var zoom := maxf(0.01, minf(viewport.size.x / width, viewport.size.y / (720.0 - float(arena.get("top", 0.0)))))
+	var origin := Vector2((viewport.size.x - width * zoom) * 0.5 - 120.0 * zoom, viewport.size.y - 720.0 * zoom)
 	var x_scale := zoom
 	if arena.mirrored:
 		x_scale = -zoom
-		origin.x = viewport.size.x + 120.0 * zoom
+		origin.x = viewport.size.x - origin.x
 	viewport.canvas_transform = Transform2D(Vector2(x_scale, 0), Vector2(0, zoom), origin)

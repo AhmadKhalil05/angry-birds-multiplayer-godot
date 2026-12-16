@@ -9,7 +9,7 @@ signal shot_rejected(error: int)
 signal session_closed(reason: String)
 
 const Protocol = preload("res://scenes/game/network/MatchProtocol.gd")
-const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const Clock = preload("res://scenes/game/network/TurnClock.gd")
 const GAME := "res://scenes/game/Game.tscn"
@@ -22,7 +22,7 @@ var state: State = State.IDLE
 var cup_mode := true
 var series: Dictionary = {}
 var _round_started_us := 0
-var selected_level: String = Campaign.LEVELS[0]
+var selected_level: String = Series.LEVELS[0]
 var config: Dictionary = {}
 var latest_snapshot: Dictionary = {}
 var rematch_readiness: Dictionary = {}
@@ -78,7 +78,7 @@ func record_round(scores: Dictionary) -> void:
 func set_level(path: String) -> Error:
 	if not NetworkManager.is_host() or NetworkManager.match_running:
 		return ERR_UNAUTHORIZED
-	if not Campaign.LEVELS.has(path):
+	if not Series.LEVELS.has(path):
 		return ERR_INVALID_PARAMETER
 	_sync_level.rpc(path)
 	return OK
@@ -86,7 +86,7 @@ func set_level(path: String) -> Error:
 
 @rpc("authority", "call_local", "reliable")
 func _sync_level(path: String) -> void:
-	if Campaign.LEVELS.has(path):
+	if Series.LEVELS.has(path):
 		selected_level = path
 		selection_changed.emit()
 
@@ -106,11 +106,12 @@ func begin_from_lobby() -> Error:
 func _start_new_match(starter: int) -> void:
 	var ids: Array = NetworkManager.players.keys()
 	ids.sort()
-	var round_level: String = Campaign.LEVELS[int(series.round_index) - 1] if not series.is_empty() else selected_level
+	var round_level: String = Series.LEVELS[int(series.round_index) - 1] if not series.is_empty() else selected_level
 	var layout := (load(round_level) as PackedScene).instantiate()
-	var budget := int(layout.birds)
-	layout.free()
 	_match_serial += 1
+	var round_seed := NetworkManager.match_seed + _match_serial
+	var budget := Draft.budget(int(layout.birds), round_seed)
+	layout.free()
 	var names := {}
 	for id in ids:
 		names[id] = str(NetworkManager.players[id].name)
@@ -118,7 +119,7 @@ func _start_new_match(starter: int) -> void:
 		"match_id": "%d-%d-%d" % [Time.get_unix_time_from_system(), Time.get_ticks_usec(), _match_serial],
 		"level_path": round_level, "player_ids": ids,
 		"starting_player_id": starter, "birds_per_player": budget,
-		"seed": NetworkManager.match_seed + _match_serial, "player_names": names,
+		"seed": round_seed, "player_names": names,
 	}
 	if not series.is_empty(): next_config["series"] = series.duplicate(true)
 	_receive_config.rpc(next_config)
@@ -271,7 +272,7 @@ func _publish_snapshot(force_reliable: bool = false) -> void:
 	var snapshot: Dictionary = _game.capture_online_snapshot()
 	if not series.is_empty(): snapshot["series"] = series.duplicate(true)
 	latest_snapshot = snapshot.duplicate(true)
-	var lifecycle: Array = [snapshot.phase, snapshot.turn_id, snapshot.current_player_id, snapshot.players]
+	var lifecycle: Array = [snapshot.phase, snapshot.turn_id, snapshot.current_player_id, snapshot.players, snapshot.get("effect", {}).get("turn", -1)]
 	for body in snapshot.bodies:
 		lifecycle.append([body.id, body.alive, body.health])
 	var reliable := force_reliable or lifecycle != _last_lifecycle

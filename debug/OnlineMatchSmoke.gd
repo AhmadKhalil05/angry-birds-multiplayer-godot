@@ -2,7 +2,8 @@ extends Node
 ## Real two-process acceptance. The Python runner starts peers and kills one
 ## deliberately in the disconnect cases; no production AI or transport is mocked.
 
-const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
 const Shots = preload("res://debug/CampaignShots.gd")
 var role := "host"
 var scenario := "match"
@@ -48,7 +49,7 @@ func _run() -> void:
 		lobby.get_node("%HostBtn").pressed.emit()
 		_check(MatchSession.set_cup_mode(scenario == "cup") == OK, "host chooses the round format")
 		_check(NetworkManager.is_host(), "host opens the real room")
-		_check(MatchSession.set_level(Campaign.LEVELS[level_index]) == OK, "host selects an authored level")
+		_check(MatchSession.set_level(Series.LEVELS[level_index]) == OK, "host selects an authored level")
 		print("ROOM_OPEN")
 	else:
 		lobby.get_node("%HostAddress").text = "127.0.0.1"
@@ -67,7 +68,7 @@ func _run() -> void:
 	game = tree.current_scene
 	_check(GameState.is_online and GameState.is_host == (role == "host"), "online authority matches the real peer role")
 	_check(GameState.local_peer_id == multiplayer.get_unique_id(), "local player uses its assigned peer ID")
-	_check(GameState.current_level_path == Campaign.LEVELS[level_index], "both peers load the host's selected level")
+	_check(GameState.current_level_path == Series.LEVELS[level_index], "both peers load the host's selected level")
 	_check(GameState.players[GameState.local_peer_id].name == ("Host player" if role == "host" else "Guest player"), "lobby names survive match initialization")
 	_check(not game.get_node("HUD").visible and game.get_node("MultiplayerHUD").visible, "the online HUD replaces the single-player HUD")
 	_check(not tree.paused, "the online scene tree is running")
@@ -142,13 +143,13 @@ func _run() -> void:
 
 func _cup_case() -> void:
 	var cup_id: String = MatchSession.series.id
-	for round_number in range(1, 6):
+	for round_number in range(1, Series.ROUNDS + 1):
 		_round = round_number
 		level_index = round_number - 1
 		_shots_taken = 0
 		_last_acted_turn = -1
 		_remote_digest.clear()
-		_check(GameState.current_level_path == Campaign.LEVELS[level_index], "cup advances through the five authored forts")
+		_check(GameState.current_level_path == Series.LEVELS[level_index], "cup advances through the eight authored forts")
 		_check(MatchSession.config.starting_player_id == (1 if round_number % 2 == 1 else MatchSession.config.player_ids[1]), "cup alternates the opening player")
 		await _play_round(false)
 		await _verify_result(false)
@@ -158,7 +159,7 @@ func _cup_case() -> void:
 		var guest_id: int = MatchSession.config.player_ids[1]
 		_check(standings.wins[guest_id] == round_number and standings.wins[1] == 0, "actual fort destruction accumulates round wins")
 		_check(standings.totals[guest_id] >= GameState.players[guest_id].score and standings.seconds > 0, "cup tracks cumulative points and actual play time")
-		_check(game.get_node("MultiplayerResults")._rematch_button.text == ("New cup" if round_number == 5 else "Next round"), "results present the correct next step")
+		_check(game.get_node("MultiplayerResults")._rematch_button.text == ("New cup" if round_number == Series.ROUNDS else "Next round"), "results present the correct next step")
 		await _capture("cup-standings")
 		var old_id: String = GameState.match_id
 		if role == "host":
@@ -174,7 +175,7 @@ func _cup_case() -> void:
 			game.get_node("MultiplayerResults")._rematch_button.pressed.emit()
 		if not await _until(func(): return GameState.match_id != old_id and MatchSession.state == MatchSession.State.PLAYING, "two votes load the next synchronized fort"): return
 		_check(GameState.players[1].score == 0 and GameState.players[guest_id].score == 0, "new round resets destruction points without carrying bodies")
-	_check(MatchSession.series.id != cup_id and MatchSession.series.round_index == 1 and MatchSession.series.history.is_empty(), "new cup starts a fresh history after five rounds")
+	_check(MatchSession.series.id != cup_id and MatchSession.series.round_index == 1 and MatchSession.series.history.is_empty(), "new cup starts a fresh history after eight rounds")
 	await _return_to_room()
 
 
@@ -196,14 +197,14 @@ func _timeout_case() -> void:
 		return
 	var snapshot := MatchSession.latest_snapshot
 	var guest_id: int = MatchSession.config.player_ids[1]
-	_check(snapshot.current_player_id == guest_id and snapshot.players[1].birds_left == 2 and snapshot.players[guest_id].birds_left == 3, "timeout spends only the idle player's bird")
+	_check(snapshot.current_player_id == guest_id and snapshot.players[1].birds_left == MatchSession.config.birds_per_player - 1 and snapshot.players[guest_id].birds_left == MatchSession.config.birds_per_player, "timeout spends only the idle player's bird")
 	_check(int(snapshot.time_left_ms) > 58000 and GameState.players[1].score == 0, "the opponent gets a fresh deadline and timeout awards no points")
 	if role == "client":
 		if not await _until(func(): return game.sling.enabled, "guest can aim after timeout"):
 			return
 		var board: Dictionary = game.get_ai_snapshot()
-		_check(board.player_id == guest_id and board.side == "right" and board.birds_left == 3, "Coach uses the guest arena and replicated inventory")
-		_check(game._coach_birds_left(guest_id) == 3, "Idle hints use the guest inventory")
+		_check(board.player_id == guest_id and board.side == "right" and board.birds_left == MatchSession.config.birds_per_player, "Coach uses the guest arena and replicated inventory")
+		_check(game._coach_birds_left(guest_id) == MatchSession.config.birds_per_player, "Idle hints use the guest inventory")
 		game._idle_timer_node.start(0.8)
 		await tree.create_timer(0.2).timeout
 		_check(game._idle_timer_node.time_left < 0.75 and game._idle_timer_node.time_left > 0.0, "Guest updates do not postpone the idle hint")
@@ -226,6 +227,9 @@ func _play_round(misses: bool) -> void:
 		_last_acted_turn = int(snapshot.turn_id)
 		var pull := Vector2(90, 0)
 		if not misses and role == "client":
+			if _shots_taken == 0:
+				game.choose_bird(game._hand.find(Draft.NOVA))
+				_check(game.active_bird.power_id == Draft.NOVA, "guest selects Nova before sending its shot")
 			var recipe: Array = Shots.PULLS[level_index]
 			pull = recipe[mini(_shots_taken, recipe.size() - 1)]
 		_shots_taken += 1
@@ -257,7 +261,7 @@ func _invalid_requests() -> void:
 	else:
 		if not await _until(func(): return _invalid_done and MatchSession.rejected_shots >= 7, "host rejects forged, stale, oversized and nonfinite network requests"):
 			return
-		_check(game.turns.turn_id == snapshot.turn_id and game.turns.get_birds_left(1) == 3, "rejected requests cannot change turn or ammunition")
+		_check(game.turns.turn_id == snapshot.turn_id and game.turns.get_birds_left(1) == MatchSession.config.birds_per_player, "rejected requests cannot change turn or ammunition")
 		_check(GameState.players[1].score == 0, "rejected requests cannot award score")
 	await tree.create_timer(0.15).timeout
 
@@ -275,7 +279,7 @@ func _verify_result(draw: bool) -> void:
 	else:
 		var guest_id := int(MatchSession.config.player_ids[1])
 		_check(GameState.players[guest_id].score > 0 and GameState.players[1].score == 0, "real guest impacts award only the guest's destruction points")
-		var final_cup := scenario == "cup" and _round == 5
+		var final_cup := scenario == "cup" and _round == Series.ROUNDS
 		_check(results._title.text == (("CUP CHAMPION" if role == "client" else "CUP DEFEAT") if final_cup else ("VICTORY!" if role == "client" else "DEFEAT")), "both peers agree on the winner")
 		_check(game.get_player_arena(1).get_remaining_targets() > 0, "guest's shots never destroy the host's separate fort")
 		_check(int(GameState.players[1].fortress) == 100 and int(GameState.players[guest_id].fortress) < 100, "both peers present independent authoritative fortress bars")

@@ -3,7 +3,7 @@ extends Control
 
 @export_file("*.tscn") var game_scene_path: String = ""
 const Navigation = preload("res://scenes/game/network/SceneNavigation.gd")
-const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const CLICK = preload("res://assets/audio/ui/click_001.ogg")
 const CONFIRM = preload("res://assets/audio/ui/confirmation_001.ogg")
 const ERROR_SOUND = preload("res://assets/audio/ui/error_001.ogg")
@@ -22,7 +22,7 @@ const RED := Color("b73842")
 
 func _ready() -> void:
 	_style_lobby()
-	%FormatSelect.add_item("Fortress Cup / 5 rounds")
+	%FormatSelect.add_item("Fortress Cup / %d rounds" % Series.ROUNDS)
 	%FormatSelect.add_item("Single round")
 	%FormatSelect.item_selected.connect(func(index: int):
 		if NetworkManager.is_host(): MatchSession.set_cup_mode(index == 0)
@@ -30,13 +30,13 @@ func _ready() -> void:
 			MatchSession.cup_mode = index == 0
 			_refresh()
 	)
-	for index in range(Campaign.LEVELS.size()):
-		var layout := (load(Campaign.LEVELS[index]) as PackedScene).instantiate()
+	for index in range(Series.LEVELS.size()):
+		var layout := (load(Series.LEVELS[index]) as PackedScene).instantiate()
 		%LevelSelect.add_item("%d · %s" % [index + 1, layout.title])
 		layout.free()
 	%LevelSelect.item_selected.connect(func(index: int):
-		if NetworkManager.is_host(): MatchSession.set_level(Campaign.LEVELS[index])
-		elif NetworkManager.state == NetworkManager.ConnectionState.DISCONNECTED: MatchSession.selected_level = Campaign.LEVELS[index]
+		if NetworkManager.is_host(): MatchSession.set_level(Series.LEVELS[index])
+		elif NetworkManager.state == NetworkManager.ConnectionState.DISCONNECTED: MatchSession.selected_level = Series.LEVELS[index]
 	)
 	MatchSession.selection_changed.connect(_refresh)
 	%HostBtn.pressed.connect(_on_host_pressed)
@@ -132,7 +132,7 @@ func _refresh() -> void:
 	%FormatSelect.disabled = NetworkManager.state in [NetworkManager.ConnectionState.CONNECTING, NetworkManager.ConnectionState.CONNECTED] or NetworkManager.match_running
 	%FormatSelect.select(0 if MatchSession.cup_mode else 1)
 	%LevelSelect.disabled = MatchSession.cup_mode or NetworkManager.state == NetworkManager.ConnectionState.CONNECTING or NetworkManager.state == NetworkManager.ConnectionState.CONNECTED or NetworkManager.match_running
-	%LevelSelect.select(0 if MatchSession.cup_mode else Campaign.LEVELS.find(MatchSession.selected_level))
+	%LevelSelect.select(0 if MatchSession.cup_mode else Series.LEVELS.find(MatchSession.selected_level))
 	%LevelSelect.tooltip_text = "Cup route: Outpost > Twin towers > Citadel > The bridge > Stronghold" if MatchSession.cup_mode else "Choose a fort for a single round"
 	var connected := NetworkManager.has_session()
 	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING
