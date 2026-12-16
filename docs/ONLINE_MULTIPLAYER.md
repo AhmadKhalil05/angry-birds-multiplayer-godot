@@ -10,6 +10,8 @@ python3 tools/run_lobby.py --godot /path/to/Godot4.3
 
 The launcher first imports assets with the selected Godot 4.3 runtime, then opens Host and Guest windows connected through localhost. An import failure stops launch and leaves an actionable log rather than opening screens with missing textures/fonts. On Host, keep **Fortress Cup / 8 rounds** or choose **Single round** and a level. Click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
 
+Each window opens at the same 1280×720 design size as solo play. Enlarge either window for a sharper view of both arenas. The HUD stays in design coordinates while each arena renders at the window’s pixel density.
+
 ## Two computers
 
 1. Connect both computers to the same LAN and open the same build.
@@ -21,6 +23,8 @@ The launcher first imports assets with the selected Godot 4.3 runtime, then open
 This delivery targets LAN ENet play. The default game port is 7777/UDP. Internet matchmaking, NAT traversal and a public dedicated host are separate deployment work.
 
 ## Playing
+
+The active portrait follows the selected card through its flight. The other portrait shows the first unused card, retaining the last bird when the hand is empty. The two forts keep identical material placements and physics. In a duel, walls share an enamel finish, sound and fragments. The Coach sees positions and visible cracks without material names or precise wall health.
 
 The screen shows two real forts: Red on the left and Blue on the right, consistently on both computers. Each player attacks an identical copy of the selected level in an isolated physics world. The Blue camera is mirrored, including pointer aiming; canonical shot vectors remain unchanged over the network. The host simulates both worlds and the guest renders both from authoritative snapshots.
 
@@ -42,7 +46,7 @@ An interrupted connection freezes the current round and shows which peer disconn
 python3 tools/test_online_match.py --godot /path/to/Godot4.3
 ```
 
-The suite checks the protocol at 1280×720 and 960×540, then runs real host/guest processes through the actual Lobby and Game scenes. Scenarios cover all eight arenas, a full draw, guest-attributed physical damage, matched scores, settled object poses and health, invalid/duplicate/stale requests, rematch voting, old-match packet rejection, menu/chat behavior, return during flight, abruptly killed host/guest processes, and reconnecting to play a fresh round.
+The suite checks the protocol at 960×540, 1280×720, 1920×1080 and 2560×1440, then runs real host/guest processes through the actual Lobby and Game scenes. Scenarios cover all eight arenas, a full draw, guest-attributed physical damage, matched scores, settled object poses and health, invalid/duplicate/stale requests, rematch voting, old-match packet rejection, menu/chat behavior, return during flight, abruptly killed host/guest processes, and reconnecting to play a fresh round.
 
 ```bash
 python3 tools/test_online_match.py --godot /path/to/Godot4.3 --case draw_rematch

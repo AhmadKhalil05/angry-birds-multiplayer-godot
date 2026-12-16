@@ -24,11 +24,6 @@ func _ready() -> void:
 	UIStyle.bind_buttons(self)
 	$VBox/PlayBtn.grab_focus()
 	UIStyle.appear($VBox)
-	var bird: TextureRect = $HeroBird
-	bird.pivot_offset = bird.size * 0.5
-	var float_tween := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	float_tween.tween_property(bird, "position:y", bird.position.y - 12, 1.6)
-	float_tween.tween_property(bird, "position:y", bird.position.y, 1.6)
 
 
 func _open_help() -> void:

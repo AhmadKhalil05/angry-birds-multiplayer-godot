@@ -30,12 +30,11 @@ func _ready() -> void:
 func apply_bird_appearance() -> void:
 	if not is_instance_valid($Sprite2D):
 		return
-	var tex_path := "res://assets/characters/birds/red.tres"
-	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
-		tex_path = Preferences.get_bird_texture_path()
-	var custom_tex := load(tex_path) as Texture2D
-	if custom_tex != null:
-		$Sprite2D.texture = custom_tex
+	if GameState.is_online: return
+	$Sprite2D.visible = Preferences.apply_bird_to_slingshot
+	if $Sprite2D.visible:
+		$Sprite2D.texture = load(Preferences.get_bird_texture_path()) as Texture2D
+	queue_redraw()
 
 
 func equip(kind: int, radius := 21.0) -> void:
@@ -47,16 +46,16 @@ func equip(kind: int, radius := 21.0) -> void:
 
 
 func _process(delta: float) -> void:
-	if power_id < 0: return
+	if $Sprite2D.visible: return
 	_face_time += delta
 	queue_redraw()
 
 
 func _draw() -> void:
-	if power_id < 0: return
+	if $Sprite2D.visible: return
 	var flying := launched or network_moving
 	var blink := not flying and fmod(_face_time, 3.2) > 3.07
-	Art.paint(self, Vector2.ZERO, portrait_radius, power_id, flying or aiming, blink, sin(_face_time * (22 if flying else 4)) * 3.0)
+	Art.paint(self, Vector2.ZERO, portrait_radius, power_id if power_id >= 0 else Draft.NOVA, flying or aiming, blink, sin(_face_time * (22 if flying else 4)) * 3.0)
 
 
 func launch(velocity: Vector2) -> void:

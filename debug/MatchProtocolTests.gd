@@ -42,6 +42,7 @@ func _run() -> void:
 	_check(game._arenas.size() == 2 and game.remaining_targets() == 2, "a duel creates two complete forts")
 	_check(game._arenas[1].world.get_world_2d() != game._arenas[77].world.get_world_2d(), "the two forts use isolated physics spaces")
 	_check(game._arenas[77].viewport.canvas_transform.x.x < 0, "blue's camera mirrors the actual second arena")
+	_check_render_resolution()
 	var token: int = game.turns.turn_id
 	var hud: Node = game.get_node("MultiplayerHUD")
 	MatchSession.state = MatchSession.State.LOADING
@@ -123,6 +124,7 @@ func _run() -> void:
 	game.get_node("MultiplayerHUD")._view_button.pressed.emit()
 	await _drag_in_blue_view()
 	_check(game.active_bird.freeze and game.active_bird.collision_layer == 0, "client bird has no independent physics contacts")
+	var host_portrait: int = hud._portraits[0].kind
 	game.choose_bird(2)
 	_check(game._slot == 2 and game.active_bird.power_id == game._hand[2], "guest can pick an available special")
 	game.sling.aim_at(Vector2(-90, 34))
@@ -130,6 +132,7 @@ func _run() -> void:
 	next.revision += 1
 	game.apply_online_snapshot(next)
 	_check(game._slot == 2, "guest selection survives the next aiming snapshot")
+	_check(hud._portraits[1].kind == game._hand[2] and hud._portraits[0].kind == host_portrait, "guest header keeps the selected bird independently of the host")
 	_check(game.active_bird.global_position.is_equal_approx(held), "repeated snapshots do not reset a locally held aim")
 	EventBus.ai_chat_toggled.emit(true)
 	_check(not tree.paused and not game.sling.enabled, "online Coach blocks only local aiming")
@@ -244,13 +247,27 @@ func _test_clock() -> void:
 	_check(clock.milliseconds(2) == 60000, "rematching clears the clock")
 
 
+func _check_render_resolution() -> void:
+	var stage: Node = game._duel_stage
+	var window_size := Vector2(tree.root.size)
+	var scale_factor := maxf(1.0, minf(window_size.x / 1280.0, window_size.y / 720.0))
+	var render_width := 0
+	for arena in game._arenas.values():
+		var pixels := Vector2(arena.viewport.size)
+		render_width += int(pixels.x)
+		_check(absf(pixels.y - 500.0 * scale_factor) <= 1.0, "arena height tracks the window pixel density")
+		var rect: Rect2 = arena.container.get_global_rect()
+		_check(absf(rect.position.y - 128.0) < 1.0 and absf(rect.end.y - 628.0) < 1.0, "arena stays between the header and the hand")
+	_check(absf(render_width - (1280.0 - stage.GUTTER) * scale_factor) < 2.0, "both arenas use the available horizontal resolution")
+
+
 func _drag_in_blue_view() -> void:
 	await _frames(2) # Focus layout must settle before reading screen coordinates.
 	var arena: Dictionary = game._arenas[77]
-	var canvas: Transform2D = game.sling.get_global_transform_with_canvas()
-	var origin: Vector2 = arena.container.global_position + canvas * Vector2.ZERO
+	var canvas: Transform2D = arena.container.get_global_transform_with_canvas() * game.sling.get_global_transform_with_canvas()
+	var origin := canvas * Vector2.ZERO
 	var pull := Vector2(-80, 30)
-	var point: Vector2 = arena.container.global_position + canvas * pull
+	var point := canvas * pull
 	var button := InputEventMouseButton.new()
 	button.button_index = MOUSE_BUTTON_LEFT
 	button.position = tree.root.get_final_transform() * origin

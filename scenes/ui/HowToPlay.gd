@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 signal closed
+const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 
 
@@ -22,7 +23,7 @@ func _ready() -> void:
 	panel.custom_minimum_size = Vector2(740, 500)
 	center.add_child(panel)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 18)
+	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)
 	var title := Label.new()
 	title.text = "HOW TO PLAY"
@@ -33,13 +34,14 @@ func _ready() -> void:
 		"PULL BACK\nDrag the bird backwards. Release to fire.",
 		"BRING IT DOWN\nClear every pig. Hit supports to collapse a fort.",
 		"MAKE EACH BIRD COUNT\nUnused birds earn 500 points each after a clear.",
-		"MULTIPLAYER\n60 seconds per turn. Highest score wins the round.\nFortress Cup: 5 harder forts. Round wins first, total points break ties.",
+		"DUEL CARDS\nClick a card or press 1-7. Powers activate automatically. Wall materials are hidden. Watch for cracks.",
+		"FORTRESS CUP\n%d rounds, 60 seconds per turn. Win the most rounds to take the cup. Total points break ties." % Series.ROUNDS,
 	]:
 		var label := Label.new()
 		label.text = rule
 		label.custom_minimum_size.x = 680
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 19)
+		label.add_theme_font_size_override("font_size", 17)
 		content.add_child(label)
 	var controls := Label.new()
 	controls.text = "A/D: ANGLE   W/S: POWER   SPACE: FIRE   ESC: MENU"

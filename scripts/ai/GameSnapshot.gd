@@ -43,6 +43,10 @@ static func capture(game: Node) -> Dictionary:
 				var raw_mat = child.get("material_type")
 				var mat_idx: int = int(raw_mat) if (raw_mat is int or raw_mat is float) else 0
 				var mat_name: String = MATERIAL_NAMES[mat_idx] if mat_idx >= 0 and mat_idx < MATERIAL_NAMES.size() else "WOOD"
+				if GameState.is_online:
+					mat_name = "HIDDEN"
+					# Only the binary crack state is visible during a duel.
+					hp_pct = 50 if child.has_method("is_cracked") and child.is_cracked() else 100
 				var raw_dims = child.get("dimensions")
 				var dims: Vector2 = raw_dims if raw_dims is Vector2 else Vector2(28, 28)
 				blocks.append({

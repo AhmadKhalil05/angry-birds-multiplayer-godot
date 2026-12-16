@@ -2,7 +2,7 @@ extends CanvasLayer
 
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
-const PORTRAITS = [preload("res://assets/characters/birds/red.tres"), preload("res://assets/characters/birds/blue.tres")]
+const Portrait = preload("res://scenes/ui/FlockPortrait.gd")
 const ACCENTS = [Color("d74532"), Color("318fb9")]
 const Hand = preload("res://scenes/ui/DuelHand.gd")
 const Draft = preload("res://scenes/game/network/DuelDraft.gd")
@@ -25,6 +25,8 @@ var _names: Array[Label] = []
 var _scores: Array[Label] = []
 var _deal: Array = []
 var _choice := -1
+var _choice_owner := -1
+var _portraits: Array[Control] = []
 var _statuses: Array[Label] = []
 var _health: Array[ProgressBar] = []
 var _hands: Array[Control] = []
@@ -43,7 +45,10 @@ func _ready() -> void:
     EventBus.online_stats_updated.connect(update_players)
     EventBus.online_turn_changed.connect(update_turn)
     EventBus.online_clock_updated.connect(update_clock)
-    EventBus.ai_chat_toggled.connect(func(open: bool): _chat_open = open)
+    EventBus.ai_chat_toggled.connect(func(open: bool):
+        _chat_open = open
+        _refresh_cards()
+    )
     MatchSession.state_changed.connect(_refresh_session_state)
     MatchSession.series_changed.connect(func():
         _refresh_session_state()
@@ -54,7 +59,7 @@ func _ready() -> void:
     if preview_mode:
         get_window().size = preview_resolution
         _local_id = 1
-        set_hand(Draft.deal(3, 2043), 0)
+        set_hand(Draft.deal(3, 2043), 0, 1)
         update_players({1: {"name": "Red", "score": 1500, "birds_left": 3, "fortress": 85}, 77: {"name": "Blue", "score": 900, "birds_left": 2, "fortress": 92}})
         update_turn(1, 1, "AIMING")
 
@@ -146,7 +151,11 @@ func _create_card(index: int) -> PanelContainer:
     var row := HBoxContainer.new()
     row.mouse_filter = Control.MOUSE_FILTER_IGNORE
     card.add_child(row)
-    var avatar := _portrait(index, Vector2(62, 62))
+    var avatar := Portrait.new()
+    avatar.name = "PlayerBird"
+    avatar.custom_minimum_size = Vector2(72, 64)
+    avatar.mirrored = index == 1
+    _portraits.append(avatar)
     var content := VBoxContainer.new()
     content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     content.add_theme_constant_override("separation", 4)
@@ -174,16 +183,6 @@ func _create_card(index: int) -> PanelContainer:
     content.add_child(bar)
     _health.append(bar)
     return card
-
-
-func _portrait(index: int, minimum: Vector2) -> TextureRect:
-    var portrait := TextureRect.new()
-    portrait.texture = PORTRAITS[index]
-    portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    portrait.custom_minimum_size = minimum
-    portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    return portrait
 
 
 func _label(value: String, font_size: int) -> Label:
@@ -254,10 +253,11 @@ func set_arena_ratio(ratio: float) -> void:
     _versus.anchor_right = ratio
 
 
-func set_hand(cards: Array, slot: int) -> void:
-    if _deal == cards and _choice == slot: return
+func set_hand(cards: Array, slot: int, owner_id := -1) -> void:
+    if _deal == cards and _choice == slot and _choice_owner == owner_id: return
     _deal = cards
     _choice = slot
+    _choice_owner = owner_id
     _refresh_cards()
 
 
@@ -281,7 +281,17 @@ func _refresh_cards() -> void:
         _health[index].value = health
         var birds := int(player.get("birds_left", 0))
         var aiming := id == _active_id and _phase == "AIMING"
-        _hands[index].display(_deal, int(player.get("spent", 0)), _choice if aiming else -1,
+        var spent := int(player.get("spent", 0))
+        var slot := Draft.first(_deal.size(), spent)
+        # Keep the bird in flight on the header after its slot has been spent.
+        if id == _choice_owner and id == _active_id:
+            if _phase == "RESOLVING" or (aiming and Draft.available(_deal.size(), spent, _choice)):
+                slot = _choice
+        if slot >= 0 and slot < _deal.size():
+            _portraits[index].display(_deal[slot], aiming)
+        else:
+            _portraits[index].display(_portraits[index].kind, false)
+        _hands[index].display(_deal, spent, slot if aiming else -1,
             aiming and id == _local_id and not _chat_open, birds, int(player.get("bird_bonus", 0)))
         var style := UIStyle.panel(Color("fff0ce") if id == _active_id else Color("fff8e6"), 12, 8)
         style.border_color = ACCENTS[index] if id == _active_id else Color("cbbd99")

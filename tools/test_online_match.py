@@ -34,7 +34,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="godot-online-") as temporary:
         directory = args.output_dir or Path(temporary)
         directory.mkdir(parents=True, exist_ok=True)
-        for resolution in ([] if args.capture else ["1280x720", "960x540"]):
+        for resolution in ([] if args.capture else ["1280x720", "960x540", "1920x1080", "2560x1440"]):
             result = subprocess.run([
                 engine, "--headless", "--path", str(ROOT), "--resolution", resolution,
                 "--fixed-fps", "120", "--log-file", str(directory / f"protocol-{resolution}.log"),

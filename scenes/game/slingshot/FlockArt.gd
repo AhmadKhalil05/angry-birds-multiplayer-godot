@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Vector portraits shared between hand, sling and split flights.
 const Draft = preload("res://scenes/game/network/DuelDraft.gd")
@@ -19,16 +20,20 @@ static func _shape(c: CanvasItem, points: PackedVector2Array, color: Color, stro
 	c.draw_polyline(points, INK, stroke, true)
 
 
-static func paint(c: CanvasItem, center: Vector2, radius: float, kind: int, focus := false, blink := false, flap := 0.0) -> void:
+static func paint(c: CanvasItem, center: Vector2, radius: float, kind: int, focus := false, blink := false, flap := 0.0, mirrored := false, tilt := 0.0) -> void:
 	var shade: Color = Draft.COLORS[kind]
 	var accent := shade.darkened(0.34)
 	var scale := Vector2.ONE * (radius / 21.0)
-	c.draw_set_transform(center, 0.0, scale)
+	if mirrored: scale.x *= -1.0
+	c.draw_set_transform(center, tilt, scale)
 	_shape(c, PackedVector2Array(CRESTS[kind]), Color("ffcc53") if kind in [Draft.NOVA, Draft.ARC] else accent)
 	c.draw_circle(Vector2.ZERO, 21.5, INK, true, -1, true)
 	c.draw_circle(Vector2.ZERO, 19.2, accent, true, -1, true)
 	c.draw_circle(Vector2(1,-2), 17.8, shade, true, -1, true)
 	c.draw_circle(Vector2(4,9), 9.3, WHITE.lerp(shade, 0.26), true, -1, true)
+	if radius >= 22.0:
+		c.draw_arc(Vector2(0, -1), 16.2, 3.35, 4.14, 20, Color(1,1,1,0.35), 1.4, true)
+		c.draw_circle(Vector2(-10,-10), 1.7, Color(1,1,1,0.46), true, -1, true)
 	if kind == Draft.TITAN:
 		_shape(c, [Vector2(-19,-6),Vector2(-14,-16),Vector2(-3,-20),Vector2(11,-17),Vector2(18,-9),Vector2(7,-5)], Color("374664"))
 		c.draw_line(Vector2(1,-18),Vector2(3,-7), Color("b5e9f2"),4)

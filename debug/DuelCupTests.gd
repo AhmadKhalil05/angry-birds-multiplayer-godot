@@ -3,6 +3,7 @@ extends Node
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const Draft = preload("res://scenes/game/network/DuelDraft.gd")
 const Protocol = preload("res://scenes/game/network/MatchProtocol.gd")
+const Snapshot = preload("res://scripts/ai/GameSnapshot.gd")
 const Shots = preload("res://debug/CampaignShots.gd")
 var checks := 0
 var failures: Array[String] = []
@@ -55,9 +56,17 @@ func _load(index: int) -> void:
 	_check(game.begin_online_match(config) == OK, "host loads " + Series.TITLES[index])
 	await _frames(4)
 	var arena: Dictionary = game._arenas[1]
+	var board := Snapshot.capture(game)
+	var masked: bool = not board.blocks.is_empty()
+	for wall in board.blocks:
+		masked = masked and wall.mat == "HIDDEN" and wall.hp_pct in [50, 100]
+	_check(masked, "Coach sees cracks without material names or exact wall health")
 	var start := {}
 	for body in arena.level.get_children():
 		if body is RigidBody2D: start[body] = body.position
+		if body.has_method("is_cracked"):
+			_check(body.concealed and body._texture == null and body.hit_sound == "hit" and body.fragment_color == Color("75a4ad"), "duel walls share a casing, debris and impact sound")
+			_check(body.maximum_health == [100.0, 45.0, 210.0][body.material_type], "hidden materials keep their original durability")
 	await _frames(360 if index >= 5 else 125)
 	var stable := true
 	var fits := true
@@ -87,6 +96,8 @@ func _launch(kind: int, index: int) -> void:
 	click.pressed = true
 	deck._gui_input(click)
 	_check(game._slot == slot and game.active_bird.power_id == kind, "pick " + Draft.NAMES[kind])
+	var portraits: Array = game.get_node("MultiplayerHUD")._portraits
+	_check(portraits[0].kind == kind and portraits[1].kind == game._hand[0], "selecting a bird changes only its owner's portrait")
 	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Shots.PULLS[index][0], "slot":slot}
 	_check(game.accept_online_shot(1, request) == OK, "launch " + Draft.NAMES[kind])
 	_check(GameState.players[1].spent == (1 << slot) and GameState.players[77].spent == 0, "only the chosen slot is spent")
@@ -104,6 +115,7 @@ func _launch(kind: int, index: int) -> void:
 	if kind == Draft.TITAN: _check(game.active_bird.mass > 3, "Titan is a heavy bird")
 	if kind == Draft.ARC: _check(event.get("targets", []).size() >= 2, "Arc reaches multiple targets")
 	var flight: Dictionary = game.capture_online_snapshot()
+	_check(portraits[0].kind == kind, "header keeps the bird in flight until the shot ends")
 	_check(Protocol.valid_snapshot(flight,config), "ability snapshot passes validation")
 	var invalid := flight.duplicate(true)
 	invalid.players[1].spent = 0
@@ -133,6 +145,8 @@ func _reuse() -> void:
 	for id in [1,77]:
 		_check(game.preview_online_card(id,config.match_id,game.turns.turn_id,slot), "active player can preview")
 		var preview: Dictionary = game.capture_online_snapshot()
+		var portraits: Array = game.get_node("MultiplayerHUD")._portraits
+		_check(portraits[0 if id == 1 else 1].kind == game._hand[slot], "header shows the selection replicated by the host")
 		_check(preview.bodies[-1].slot == slot and preview.players[id].spent == 0, "preview replicates without spending")
 		var shot := {"match_id":config.match_id, "turn_id":game.turns.turn_id, "pull":Vector2(90,0), "slot":slot}
 		_check(game.accept_online_shot(id, shot) == OK, "both players can use the same slot once")

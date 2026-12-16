@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3 uid="uid://2lic71te0jf5"]
 
 [ext_resource type="Script" path="res://scenes/ui/HUD.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/characters/birds/red.tres" id="2"]
+[ext_resource type="Script" path="res://scenes/ui/FlockPortrait.gd" id="2"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 2
@@ -65,27 +65,21 @@ custom_minimum_size = Vector2(31, 31)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("2")
 
 [node name="Bird1" type="TextureRect" parent="Root/Top/Row/BirdPanel/BirdIcons"]
 custom_minimum_size = Vector2(31, 31)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("2")
 
 [node name="Bird2" type="TextureRect" parent="Root/Top/Row/BirdPanel/BirdIcons"]
 custom_minimum_size = Vector2(31, 31)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("2")
 
 [node name="BirdsLeft" type="Label" parent="Root/Top/Row/BirdPanel/BirdIcons"]
 unique_name_in_owner = true

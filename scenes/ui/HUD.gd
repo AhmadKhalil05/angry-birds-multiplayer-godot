@@ -16,6 +16,8 @@ func _ready() -> void:
 	for child in %BirdIcons.get_children():
 		if child is TextureRect:
 			_bird_icons.append(child)
+	Preferences.assistant_settings_changed.connect(_refresh_solo_portraits)
+	_refresh_solo_portraits()
 	%CoachBtn.pressed.connect(func():
 		if GameState.current_phase == GameState.Phase.PLAYING:
 			EventBus.ai_chat_toggled.emit(not _chat_open)
@@ -26,6 +28,15 @@ func _ready() -> void:
 	)
 	EventBus.ai_chat_toggled.connect(func(opened: bool): _chat_open = opened)
 	UIStyle.bind_buttons(self)
+
+
+func _refresh_solo_portraits() -> void:
+	var custom: Texture2D
+	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
+		custom = load(Preferences.get_bird_texture_path()) as Texture2D
+	for icon in _bird_icons:
+		icon.texture = custom
+		icon.queue_redraw()
 
 
 func _on_score_updated(player_id: int, value: int) -> void:
@@ -50,6 +61,7 @@ func set_birds_left(count: int) -> void:
 	while _bird_icons.size() < count:
 		var icon := _bird_icons[0].duplicate() as TextureRect
 		%BirdIcons.add_child(icon)
+		%BirdIcons.move_child(icon, %BirdsLeft.get_index())
 		_bird_icons.append(icon)
 	for index in range(_bird_icons.size()):
 		var icon := _bird_icons[index]

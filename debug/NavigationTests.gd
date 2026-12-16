@@ -20,9 +20,14 @@ func _run() -> void:
 	_tree.change_scene_to_file("res://scenes/ui/MainMenu.tscn")
 	if not await _scene("res://scenes/ui/MainMenu.tscn"):
 		return
+	var flock: Control = current_scene.get_node("Flock")
+	_check(flock.ORDER.size() == flock.Draft.NAMES.size() and flock.get_global_rect().end.x < current_scene.get_node("VBox").get_global_rect().position.x, "the complete flock fits beside the menu controls")
 	current_scene.get_node("VBox/HelpBtn").pressed.emit()
 	await _tree.process_frame
 	_check(is_instance_valid(current_scene.help_panel), "main menu opens the in-game rules")
+	await _tree.process_frame
+	var close: Button = current_scene.help_panel.find_child("CloseHelp", true, false)
+	_check(close.get_global_rect().end.y <= get_viewport().get_visible_rect().end.y, "rules fit the design viewport")
 	current_scene.help_panel.close_help()
 	await _tree.process_frame
 	_check(not is_instance_valid(current_scene.help_panel), "rules close without navigating away from the menu")

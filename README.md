@@ -44,6 +44,8 @@ Chat uses the selected model and the local player's live board. A missing servic
 
 ## Fortress Cup
 
+The player portraits follow the selected cards through each shot. Between turns they show the next available bird. Both forts use the same wall finish. Watch for cracks to find weakened supports. Solo levels keep their material textures.
+
 Each player gets the same shuffled hand of 3–7 birds. Pick a card to see its ability, then aim. The host checks the slot and runs the physics for both arenas. Every hand includes Nova and Trio. Larger hands add distinct powers before a seventh wildcard.
 
 | Bird | Ability | Good for |

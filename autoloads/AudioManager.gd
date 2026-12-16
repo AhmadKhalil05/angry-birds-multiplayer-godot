@@ -67,7 +67,7 @@ func play_music(track: String) -> void:
 func play_sound(sound: String) -> void:
 	if not SOUNDS.has(sound):
 		return
-	if sound in ["wood", "glass", "stone", "pig"]:
+	if sound in ["wood", "glass", "stone", "hit", "pig"]:
 		var now := Time.get_ticks_msec()
 		if now - int(_last_impact.get(sound, -1000)) < 45: return
 		_last_impact[sound] = now

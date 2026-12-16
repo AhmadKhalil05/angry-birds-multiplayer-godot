@@ -1,10 +1,9 @@
-[gd_scene load_steps=8 format=3 uid="uid://1ogvr2lx37mh"]
+[gd_scene load_steps=7 format=3 uid="uid://1ogvr2lx37mh"]
 
 [ext_resource type="Script" path="res://scenes/ui/Lobby.gd" id="1"]
 [ext_resource type="Theme" uid="uid://f1vejc44rwre" path="res://scenes/ui/LobbyTheme.tres" id="2"]
 [ext_resource type="Texture2D" uid="uid://cw0jtrvowune7" path="res://assets/backgrounds/colored_grass.png" id="3"]
-[ext_resource type="Texture2D" uid="uid://dsvk822gsvbq3" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_RED.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/ui/Golden Eggs/Minigames/SOUNDBOARD_1_BIRD_BLUE.png" id="5"]
+[ext_resource type="Script" path="res://scenes/ui/FlockPortrait.gd" id="4"]
 [ext_resource type="FontFile" uid="uid://cowwhh6gashmf" path="res://assets/fonts/Kenney Future Narrow.ttf" id="6"]
 [ext_resource type="PackedScene" uid="uid://40yrmmjfbins" path="res://scenes/ui/ConnectionStatus.tscn" id="7_rergo"]
 
@@ -63,9 +62,7 @@ theme_override_constants/separation = 18
 [node name="Bird" type="TextureRect" parent="Margin/Page/Header"]
 custom_minimum_size = Vector2(70, 70)
 layout_mode = 2
-texture = ExtResource("4")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4")
 
 [node name="Titles" type="VBoxContainer" parent="Margin/Page/Header"]
 layout_mode = 2
@@ -237,9 +234,7 @@ theme_override_constants/separation = 18
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-texture = ExtResource("4")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4")
 
 [node name="Text" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room/HostCard/Row"]
 layout_mode = 2
@@ -271,9 +266,9 @@ theme_override_constants/separation = 18
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-texture = ExtResource("5")
-expand_mode = 1
-stretch_mode = 5
+script = ExtResource("4")
+kind = 1
+mirrored = true
 
 [node name="Text" type="VBoxContainer" parent="Margin/Page/Board/BodyScroll/Columns/Room/GuestCard/Row"]
 layout_mode = 2

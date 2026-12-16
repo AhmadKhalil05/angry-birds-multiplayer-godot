@@ -551,7 +551,7 @@ func _equip(slot: int) -> void:
 	if slot < 0 or slot >= _hand.size() or not is_instance_valid(active_bird): return
 	_slot = slot
 	active_bird.equip(_hand[slot])
-	$MultiplayerHUD.set_hand(_hand, slot)
+	$MultiplayerHUD.set_hand(_hand, slot, active_bird.player_id)
 	_feedback.set_card(Draft.NAMES[_hand[slot]], Draft.HINTS[_hand[slot]])
 
 
@@ -1013,6 +1013,7 @@ func _on_companion_chat_toggled(opened: bool) -> void:
 
 func _on_assistant_settings_changed() -> void:
 	get_tree().call_group("slingshot_birds", "apply_bird_appearance")
+	if not GameState.is_online: $Scenery.queue_redraw()
 	if Preferences.assistant_muted:
 		_stop_idle_timer()
 	else:

@@ -90,7 +90,9 @@ def build_system_prompt(persona_id: str = "red", mode: str = "chat") -> str:
 
     return (
         f"{bio}\n{GAME_RULES_CONTEXT}\n{STRICT_GUARDRAIL}\n{task}\n"
-        "Describe targets in natural gameplay language (e.g., 'the front glass pillar', 'the upper wooden roof', "
+        "For HIDDEN blocks never identify, infer or guess their material or exact health. "
+        "Describe hidden supports by position, visible cracks and structural role. "
+        "Describe targets in natural gameplay language (e.g., 'the front pillar', 'the upper roof', "
         "'the helmet pig on the right'). NEVER mention pixel coordinates (like x=880 or y=560), JSON, or code terms. "
         "Respond strictly as JSON with keys: reply (string, <=240 chars), "
         "suggested_angle_deg (int 5..75 or null), suggested_power_pct (int 25..100 or null), "
