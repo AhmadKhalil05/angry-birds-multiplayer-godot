@@ -1,0 +1,45 @@
+name: Game footage
+on:
+  workflow_dispatch:
+  push:
+    branches: [demo/fortress-cup]
+permissions:
+  contents: read
+jobs:
+  movie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      NARRATOR: ${{ github.workspace }}/.godot/en_US-lessac-medium.onnx
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/godot-43
+      - name: Prepare the recording display and speech track
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxinerama1 libxcursor1 libxi6 libxrandr2 ffmpeg espeak-ng
+          python3 tools/prepare_ai.py --model-only
+          voice=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx
+          if python3 -m pip install -q piper-tts==1.3.0 && curl --retry 2 -fsSL "$voice.json" -o "$NARRATOR.json" && curl --retry 2 -fsSL "$voice" -o "$NARRATOR.part"; then
+            mv "$NARRATOR.part" "$NARRATOR"
+          fi
+      - name: Record solo gameplay, a live Coach answer and two ENet processes
+        run: xvfb-run -a -s '-screen 0 1280x720x24' python3 -u tools/record_showcase.py
+      - uses: actions/upload-artifact@v7
+        with:
+          path: builds/FortressCup-Demo.mp4
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: recording-log
+          include-hidden-files: true
+          path: |
+            .godot/movie/*.log
+            .godot/movie/answer.txt
+          retention-days: 7
