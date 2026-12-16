@@ -2,6 +2,15 @@ name: Submission
 
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: Mac to build and test the Universal ZIP on
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
+          - macos-26-intel
   push:
     branches: [integration/final-ai, main, release/desktop-builds]
 
@@ -23,7 +32,7 @@ jobs:
             runner: windows-2022
             file: FortressCup-Windows-x64.zip
           - name: macOS
-            runner: macos-15
+            runner: ${{ inputs.mac_runner || 'macos-26' }}
             file: FortressCup-macOS-Universal.zip
     steps:
       - uses: actions/checkout@v7

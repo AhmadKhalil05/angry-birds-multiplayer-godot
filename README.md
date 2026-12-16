@@ -98,7 +98,7 @@ The **Godot 4.3** workflow runs the regression suite and captures gameplay scree
 
 ### Desktop submission builds
 
-Run **Actions → Submission → Run workflow** on the revision you want to submit. Pushes to the desktop release branch and main also start it. Each native runner verifies Godot 4.3 and its template, builds a ZIP, extracts it and runs the exported game headlessly. Download **FortressCup-macOS-Universal.zip** and **FortressCup-Windows-x64.zip** from the same successful run. Upload the ZIPs themselves to the course portal. The GitHub artifacts are temporary.
+Run **Actions → Submission → Run workflow** on the revision you want to submit. If a Mac runner stays queued, choose another Mac in the manual run. Every choice builds the same Universal format. Pushes to the desktop release branch and main also start it. Each native runner verifies Godot 4.3 and its template, builds a ZIP, extracts it and runs the exported game headlessly. Download **FortressCup-macOS-Universal.zip** and **FortressCup-Windows-x64.zip** from the same successful run. Upload the ZIPs themselves to the course portal. The GitHub artifacts are temporary.
 
 To build on your own Mac or Windows PC, install Godot 4.3 and its official 4.3 export templates. Run `python3 tools/build_desktop.py` on macOS or `py -3 tools/build_desktop.py` on Windows. Use `--godot` to specify the editor executable (the console editor on Windows). The native ZIP goes into `builds/`. Mac builds require the command line tools for signing and architecture checks.
 
