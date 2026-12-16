@@ -25,9 +25,13 @@ func _run() -> void:
 	current_scene.get_node("VBox/HelpBtn").pressed.emit()
 	await _tree.process_frame
 	_check(is_instance_valid(current_scene.help_panel), "main menu opens the in-game rules")
-	await _tree.process_frame
+	await _tree.create_timer(0.25).timeout # check the final size after the entrance animation
+	var rules: Control = current_scene.help_panel.find_child("Rules", true, false)
 	var close: Button = current_scene.help_panel.find_child("CloseHelp", true, false)
-	_check(close.get_global_rect().end.y <= get_viewport().get_visible_rect().end.y, "rules fit the design viewport")
+	var viewport := _tree.root.get_visible_rect()
+	for part in [rules, close]:
+		var bounds: Rect2 = part.get_global_rect()
+		_check(viewport.encloses(bounds), "%s fits viewport %s at %s" % [part.name, viewport, bounds])
 	current_scene.help_panel.close_help()
 	await _tree.process_frame
 	_check(not is_instance_valid(current_scene.help_panel), "rules close without navigating away from the menu")

@@ -2,60 +2,86 @@ extends CanvasLayer
 
 signal closed
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
+const Portrait = preload("res://scenes/ui/FlockPortrait.gd")
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 
 
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var root := Control.new()
+	var root := ColorRect.new()
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = UIStyle.get_theme()
-	var shade := ColorRect.new()
-	root.add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.1, 0.16, 0.13, 0.7)
+	root.color = Color(0.1, 0.16, 0.13, 0.7)
 	var center := CenterContainer.new()
 	root.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(740, 500)
+	panel.name = "Rules"
+	panel.custom_minimum_size.x = 900
 	center.add_child(panel)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 14)
 	panel.add_child(content)
 	var title := Label.new()
 	title.text = "HOW TO PLAY"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", 32)
 	content.add_child(title)
-	for rule in [
-		"PULL BACK\nDrag the bird backwards. Release to fire.",
-		"BRING IT DOWN\nClear every pig. Hit supports to collapse a fort.",
-		"MAKE EACH BIRD COUNT\nUnused birds earn 500 points each after a clear.",
-		"DUEL CARDS\nClick a card or press 1-7. Powers activate automatically. Wall materials are hidden. Watch for cracks.",
-		"FORTRESS CUP\n%d rounds, 60 seconds per turn. Win the most rounds to take the cup. Total points break ties." % Series.ROUNDS,
-	]:
-		var label := Label.new()
-		label.text = rule
-		label.custom_minimum_size.x = 680
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 17)
-		content.add_child(label)
+	var columns := HBoxContainer.new()
+	content.add_child(columns)
+	_add_rules(columns, Draft.NOVA, "Aim & score", Color("ffe7ce"), [
+		"Pull back on the bird.\nRelease to launch.",
+		"Knock out the supports.\nClear every pig to win.",
+		"Each bird you save earns\n500 points after a clear.",
+	])
+	_add_rules(columns, Draft.TRIO, "Duel", Color("d9f2ee"), [
+		"Click a card or press 1-7.\nPowers trigger automatically.",
+		"Wall materials are hidden.\nWatch for cracks.",
+		"%d cup rounds. 60 seconds per turn.\nWin the most rounds. Points break ties." % Series.ROUNDS,
+	])
 	var controls := Label.new()
-	controls.text = "A/D: ANGLE   W/S: POWER   SPACE: FIRE   ESC: MENU"
+	controls.text = "A/D   Angle       W/S   Power       Space   Launch       Esc   Menu"
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_font_size_override("font_size", 16)
 	content.add_child(controls)
 	var close := Button.new()
 	close.name = "CloseHelp"
 	close.text = "Got it"
+	close.custom_minimum_size.x = 240
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	close.theme_type_variation = &"Primary"
 	close.pressed.connect(close_help)
 	content.add_child(close)
 	UIStyle.bind_buttons(self)
 	close.grab_focus.call_deferred()
 	UIStyle.appear(panel)
+
+
+func _add_rules(columns: HBoxContainer, kind: int, heading: String, tint: Color, rules: Array) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", UIStyle.panel(tint, 14, 18))
+	columns.add_child(card)
+	var stack := VBoxContainer.new()
+	card.add_child(stack)
+	var bird := Portrait.new()
+	bird.kind = kind
+	bird.mirrored = kind == Draft.TRIO
+	bird.custom_minimum_size = Vector2(82, 80)
+	stack.add_child(bird)
+	var title := Label.new()
+	title.text = heading
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(title)
+	for rule in rules:
+		var label := Label.new()
+		label.text = rule
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_override("font", ThemeDB.fallback_font)
+		label.add_theme_font_size_override("font_size", 19)
+		stack.add_child(label)
 
 
 func close_help() -> void:
