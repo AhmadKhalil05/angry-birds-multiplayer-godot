@@ -49,6 +49,9 @@ def copy_extras(folder):
                         folder / "FortressCup.app"], check=True)
     notices = folder / "Credits"
     notices.mkdir()
+    if not is_mac:
+        for dependency in (ROOT / ".godot/windows-support").iterdir():
+            shutil.copyfile(dependency, (folder if dependency.suffix == ".dll" else notices) / dependency.name)
     for source in (ROOT / "assets/licenses").iterdir():
         if source.suffix in (".md", ".txt"):
             shutil.copyfile(source, notices / source.name)
@@ -119,6 +122,14 @@ def verify_archive(archive, unpack, app_name):
 
 def build(engine, output):
     preset, app_name, filename = TARGETS[sys.platform]
+    if sys.platform == "win32":
+        os.environ["PATH"] = str(ROOT / ".godot/windows-support") + os.pathsep + os.environ["PATH"]
+        import ctypes
+        for dependency in ["vulkan-1.dll", "DirectML.dll", "VCOMP140.dll", "MSVCP140_1.dll", "VCRUNTIME140_1.dll"]:
+            try:
+                ctypes.WinDLL(dependency, winmode=0)
+            except OSError as exc:
+                raise RuntimeError("Cannot load " + dependency + ": " + str(exc)) from exc
     prepare(engine)
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="fortress-cup-") as temp:

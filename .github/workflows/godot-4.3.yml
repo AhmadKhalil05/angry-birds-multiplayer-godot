@@ -66,6 +66,9 @@ jobs:
           result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=720)
           output = result.stdout + result.stderr
           print(output)
+          if result.returncode or 'SCRIPT ERROR' in output:
+              failed = [line for line in output.splitlines() if "ERROR" in line or "FAIL [" in line]
+              print("::error title=Screen test::" + " | ".join(failed[:3]))
           assert result.returncode == 0, result.returncode
           assert 'SCRIPT ERROR' not in output
           assert len(list(Path('.godot/previews').glob('*.png'))) == 36

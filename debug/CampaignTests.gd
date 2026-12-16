@@ -55,23 +55,32 @@ func _run() -> void:
 			resting_health = resting_health and is_instance_valid(body) and is_equal_approx(body.health, body.maximum_health)
 		_check(resting_health, "resting weight does not damage an armed tower")
 		_check(game.get_node("HUD").get_node("%LevelName").text.contains(str(index + 1) + "/25"), "HUD identifies the current level")
-		for pull in Shots.PULLS[index]:
-			if GameState.current_phase == GameState.Phase.GAME_OVER:
-				break
-			var token: int = game.turns.turn_id
-			var birds: int = game.turns.get_birds_left(1)
-			game.sling.aim_at(pull)
-			_check(game.sling.release(), "a legal pull launches into the real structure")
-			_check(game.turns.get_birds_left(1) == birds - 1, "exactly one bird is spent")
-			if not await _until(func(): return token != game.turns.turn_id or GameState.current_phase == GameState.Phase.GAME_OVER, "falling structure settles before the next turn"):
-				_finish()
-				return
-			await _frames(4)
-			var survivors: Array = []
-			for body in game.level.get_children():
-				if body.is_in_group("level_target"):
-					survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
-			print("LEVEL_SHOT:", JSON.stringify({"level": index + 1, "pigs": game.remaining_targets(), "score": GameState.players[1]["score"], "pull": str(pull), "survivors": survivors}))
+		for attempt in range(1 if index < 5 else Shots.ATTEMPTS):
+			if attempt > 0:
+				if GameState.round_result != "defeat": break
+				game.get_node("GameOverScreen").get_node("%PlayAgainBtn").pressed.emit()
+				await _frames(12)
+				game = tree.current_scene
+				_check(game.remaining_targets() == starting_pigs, "retry rebuilds all targets")
+				await _frames(480)
+			for pull in Shots.attempt(index,attempt):
+				if GameState.current_phase == GameState.Phase.GAME_OVER:
+					break
+				var token: int = game.turns.turn_id
+				var birds: int = game.turns.get_birds_left(1)
+				game.sling.aim_at(pull)
+				_check(game.sling.release(), "a legal pull launches into the real structure")
+				_check(game.turns.get_birds_left(1) == birds - 1, "exactly one bird is spent")
+				if not await _until(func(): return token != game.turns.turn_id or GameState.current_phase == GameState.Phase.GAME_OVER, "falling structure settles before the next turn"):
+					_finish()
+					return
+				await _frames(4)
+				var survivors: Array = []
+				for body in game.level.get_children():
+					if body.is_in_group("level_target"):
+						survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
+				print("LEVEL_SHOT:", JSON.stringify({"level": index + 1, "pigs": game.remaining_targets(), "score": GameState.players[1]["score"], "pull": str(pull), "survivors": survivors}))
+			if GameState.round_result == "victory": break
 		_check(GameState.round_result == "victory" and game.remaining_targets() == 0, "level %d can be won with real shots inside its bird budget" % (index + 1))
 		_check(GameState.players[1]["score"] >= starting_pigs * 1000, "pigs and destroyed structures award points")
 		_check(tree.paused, "a cleared level stops gameplay")

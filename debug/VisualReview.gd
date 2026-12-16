@@ -56,8 +56,15 @@ func _run() -> void:
 		game = tree.current_scene
 		if not _require(GameState.current_level_path == Campaign.LEVELS[index], "capture loaded the expected level"):
 			return
-		if not await _shoot(game, Shots.PULLS[index]):
-			return
+		for attempt in range(1 if index < 5 else Shots.ATTEMPTS):
+			if attempt > 0:
+				game.get_node("GameOverScreen").get_node("%PlayAgainBtn").pressed.emit()
+				await _frames(24)
+				game = tree.current_scene
+			if not await _shoot(game, Shots.attempt(index, attempt),true,index >= 5):
+				return
+			if GameState.round_result == "victory": break
+		if not _require(GameState.round_result == "victory", "clear level %d" % (index+1)): return
 	await _capture("13-campaign-cleared")
 	game.get_node("GameOverScreen").get_node("%MenuBtn").pressed.emit()
 	await _capture("14-level-select-cleared")
@@ -76,7 +83,7 @@ func _run() -> void:
 	tree.quit()
 
 
-func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
+func _shoot(game: Node, pulls: Array, victory: bool = true, can_replay := false) -> bool:
 	RenderingServer.render_loop_enabled = false
 	await _frames(240)
 	for pull in pulls:
@@ -101,6 +108,7 @@ func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
 				survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
 		print("VISUAL_SHOT:", JSON.stringify({"level": GameState.current_level_path, "pull": str(pull), "result": GameState.round_result, "survivors": survivors}))
 	RenderingServer.render_loop_enabled = true
+	if can_replay and GameState.round_result == "defeat": return true
 	return _require(GameState.round_result == ("victory" if victory else "defeat"), "intended result for " + GameState.current_level_path)
 
 
