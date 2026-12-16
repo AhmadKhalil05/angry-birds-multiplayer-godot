@@ -192,6 +192,19 @@ func _mark_loaded(sender: int, match_id: String) -> void:
 		_publish_snapshot(true)
 
 
+func preview_card(token: int, slot: int) -> void:
+	if state == State.PLAYING and not pending_shot and NetworkManager.has_session() and not NetworkManager.is_host():
+		_preview_card.rpc_id(1, GameState.match_id, token, slot)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _preview_card(match_id: String, token: int, slot: int) -> void:
+	if state != State.PLAYING or not NetworkManager.is_host() or not is_instance_valid(_game): return
+	var sender := multiplayer.get_remote_sender_id()
+	if NetworkManager.players.has(sender):
+		_game.preview_online_card(sender, match_id, token, slot)
+
+
 func submit_shot(request: Dictionary) -> Error:
 	if state != State.PLAYING or not is_instance_valid(_game):
 		return ERR_UNAVAILABLE

@@ -214,6 +214,14 @@ func _timeout_case() -> void:
 	await tree.create_timer(0.3).timeout
 
 
+func _host_has_preview() -> bool:
+	var state := MatchSession.latest_snapshot
+	if state.get("turn_id") != _last_acted_turn: return false
+	for body in state.get("bodies", []):
+		if body.id == "active_bird": return body.get("slot", -1) == game._slot
+	return false
+
+
 func _play_round(misses: bool) -> void:
 	for _frame in range(18000):
 		await tree.process_frame
@@ -230,6 +238,7 @@ func _play_round(misses: bool) -> void:
 			if _shots_taken == 0:
 				game.choose_bird(game._hand.find(Draft.NOVA))
 				_check(game.active_bird.power_id == Draft.NOVA, "guest selects Nova before sending its shot")
+				if not await _until(_host_has_preview, "host confirms the selected card before launch", 450): return
 			var recipe: Array = Shots.PULLS[level_index]
 			pull = recipe[mini(_shots_taken, recipe.size() - 1)]
 		_shots_taken += 1

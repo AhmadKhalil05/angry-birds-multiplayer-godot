@@ -126,10 +126,18 @@ func _launch(kind: int, index: int) -> void:
 func _reuse() -> void:
 	await _load(1)
 	var slot := 3
+	var token: int = game.turns.turn_id
+	_check(not game.preview_online_card(77,config.match_id,token,slot), "wrong peer cannot change the sling")
+	_check(not game.preview_online_card(1,"stale",token,slot), "old match cannot change the sling")
+	_check(not game.preview_online_card(1,config.match_id,token-1,slot), "late card preview is ignored")
 	for id in [1,77]:
+		_check(game.preview_online_card(id,config.match_id,game.turns.turn_id,slot), "active player can preview")
+		var preview: Dictionary = game.capture_online_snapshot()
+		_check(preview.bodies[-1].slot == slot and preview.players[id].spent == 0, "preview replicates without spending")
 		var shot := {"match_id":config.match_id, "turn_id":game.turns.turn_id, "pull":Vector2(90,0), "slot":slot}
 		_check(game.accept_online_shot(id, shot) == OK, "both players can use the same slot once")
 		await _frames(200)
+	_check(not game.preview_online_card(1,config.match_id,game.turns.turn_id,slot), "spent slot cannot be previewed")
 	for bad_slot in [slot,-1,7,999,"3"]:
 		var request := {"match_id":config.match_id,"turn_id":game.turns.turn_id,"pull":Vector2(-90,34),"slot":bad_slot}
 		_check(game.accept_online_shot(1,request) == ERR_INVALID_PARAMETER, "invalid or already spent card is rejected")

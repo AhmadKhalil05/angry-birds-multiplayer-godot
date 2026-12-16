@@ -34,6 +34,11 @@ func _draw() -> void:
 	var haze: Color = HORIZON[biome]
 	draw_rect(Rect2(-960,-2100,3400,2900),sky)
 	_fade(-440,590,sky,haze)
+	var tint: Color = FLOOR[biome].lerp(haze,0.26)
+	var opacity := 0.82 if biome in [MEADOW,DUNES] else 0.38
+	draw_texture_rect(BACKS[biome], Rect2(-44,190,1410,570),false,Color(tint,opacity))
+	# Fade the top edge of the painted hills into the open sky.
+	_fade(190,430,sky.lerp(haze,630.0 / 1030.0),Color(haze,0.0))
 	var night := biome == SPORES or biome == AURORA
 	if night:
 		for i in range(82):
@@ -47,7 +52,7 @@ func _draw() -> void:
 				var c := Color("5af8c8") if strip != 1 else Color("bc96f0")
 				draw_polygon([Vector2(x,y),Vector2(x+16,y+6),Vector2(x+32,y-170),Vector2(x+16,y-170)],
 					PackedColorArray([Color(c,0.34),Color(c,0.32),Color(c,0),Color(c,0)]))
-	var sun := Vector2(440 + (biome*123)%200, 104 + (biome%3)*48)
+	var sun := Vector2(440 + (biome*123)%200, 174 + (biome%3)*15)
 	if biome != RAIN:
 		var light := Color("e1fbff") if night or biome == FROST else Color("fff2aa")
 		for size_px in [120,86,63]:
@@ -57,11 +62,6 @@ func _draw() -> void:
 	_clouds(night)
 	var mountain := biome in [FROST, AURORA, CINDER]
 	if mountain or biome == MESA: _ridge(mountain,sky.lerp(haze,0.38))
-	var tint: Color = FLOOR[biome].lerp(haze,0.26)
-	var opacity := 0.82 if biome in [MEADOW,DUNES] else 0.38
-	draw_texture_rect(BACKS[biome], Rect2(-44,190,1410,570),false,Color(tint,opacity))
-	# Fade the top edge of the painted hills into the open sky.
-	_fade(190,430,sky.lerp(haze,630.0 / 1030.0),Color(haze,0.0))
 	draw_rect(Rect2(-920,624,3150,132),FLOOR[biome].darkened(0.61))
 	var prop: int = [0,0,1,3,3,1,2,2][biome]
 	for x in [162,538,1194]:
@@ -90,7 +90,7 @@ func _ridge(mountains: bool, base: Color) -> void:
 		var x := -120.0 + i*264
 		var top := 202.0 + (i*193+biome*45)%180
 		var w := 22.0 if mountains else 92.0
-		var tint: Color = base.lerp(HORIZON[biome],0.18+0.09*(i%3))
+		var tint: Color = Color(base.lerp(HORIZON[biome],0.18+0.09*(i%3)), 0.62)
 		draw_colored_polygon([Vector2(x-255,624),Vector2(x-w,top),Vector2(x+w,top),Vector2(x+244,624)],tint)
 		draw_colored_polygon([Vector2(x-40,624),Vector2(x-w,top),Vector2(x+w,top),Vector2(x+244,624)],tint.darkened(0.08))
 		if biome == FROST:

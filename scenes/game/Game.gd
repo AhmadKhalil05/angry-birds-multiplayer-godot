@@ -324,7 +324,7 @@ func capture_online_snapshot() -> Dictionary:
 		"turn_id": turns.turn_id,
 		"players": players_map,
 		"bodies": bodies_list,
-		"effect": _arenas[turns.current_player_id].power.snapshot() if _arenas.has(turns.current_player_id) else {},
+		"effect": _arenas[turns.current_player_id].power.snapshot() if phase_str == "RESOLVING" and _arenas.has(turns.current_player_id) else {},
 		"time_left_ms": time_left,
 		"turn_expired": _expired_turn == turns.turn_id,
 	}
@@ -558,9 +558,21 @@ func _equip(slot: int) -> void:
 func choose_bird(slot: int) -> void:
 	if not GameState.is_online or not _can_local_aim() or sling.is_dragging or not is_instance_valid(active_bird): return
 	if not Draft.available(_hand.size(), GameState.players[GameState.local_peer_id].spent, slot): return
-	if slot != _slot: AudioManager.play_sound("click")
+	if slot == _slot: return
+	AudioManager.play_sound("click")
 	_equip(slot)
 	sling.queue_redraw()
+	if not GameState.is_host: MatchSession.preview_card(_remote_turn_id, slot)
+
+
+# A preview never spends a card. The launch still validates its own slot independently.
+func preview_online_card(sender: int, match_id: String, token: int, slot: int) -> bool:
+	if not GameState.is_online or not GameState.is_host or GameState.match_id != match_id: return false
+	if GameState.current_phase != GameState.Phase.PLAYING or turns.turn_id != token or not turns.can_launch(sender): return false
+	if _slot < 0 or not is_instance_valid(active_bird) or active_bird.player_id != sender: return false
+	if not Draft.available(_hand.size(), GameState.players[sender].spent, slot): return false
+	if slot != _slot: _equip(slot)
+	return true
 
 
 func available_cards(id: int) -> Array:

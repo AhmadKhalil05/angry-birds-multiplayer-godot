@@ -19,6 +19,8 @@ Both peers load Game and call `begin_online_match(config) -> Error`. The guest f
 | `refresh_online_controls()` | Reconcile local aiming with loading, turn, chat, menu and pending-request state |
 | `stop_online_match()` | Freeze gameplay while networking and recovery UI keep running |
 
+The guest can preview an available card while aiming. The host checks the caller, match, turn and slot and includes the equipped slot in its next snapshots. A preview changes no ammunition.
+
 A shot contains `match_id`, `turn_id`, `pull: Vector2` and a zero-based `slot`. The host resolves the type from its deal and rejects spent or out-of-range slots. Legacy requests without a slot use the first available card. A bit per slot preserves both identities when the seventh card repeats a type. The sender comes from the RPC transport, never a claimed player field. Both host and guest use the same validation path. Wrong actors/tokens, duplicates, missing fields, nonfinite vectors, and pulls outside the 8–105 pixel range leave ammunition and gameplay state unchanged.
 
 ## Snapshot
