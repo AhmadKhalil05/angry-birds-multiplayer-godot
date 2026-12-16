@@ -19,5 +19,10 @@ func _draw() -> void:
 	for index in range(43):
 		var x := index * 31.0 + 8.0
 		draw_line(Vector2(x, 638), Vector2(x + 6, 642), Color("b3844c"), 2.0, true)
+	var bird_tex: Texture2D = BIRD
+	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
+		var custom_tex := load(Preferences.get_bird_texture_path()) as Texture2D
+		if custom_tex != null:
+			bird_tex = custom_tex
 	for index in range(queued_birds):
-		draw_texture_rect(BIRD, Rect2(201 - queued_birds * 42 + index * 42, 590, 36, 35), false)
+		draw_texture_rect(bird_tex, Rect2(201 - queued_birds * 42 + index * 42, 590, 36, 35), false)

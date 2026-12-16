@@ -32,20 +32,180 @@ func has_tts_voice() -> bool:
 	return not voices.is_empty()
 
 
-func speak(text: String) -> bool:
-	if not tts_enabled or DisplayServer.get_name() == "headless":
-		return false
-	var cleaned := text.strip_edges()
-	if cleaned.is_empty():
-		return false
+static func get_available_voice_options() -> Array:
+	var options: Array = []
+	for preset_id in Preferences.VALID_VOICE_PRESETS:
+		options.append({
+			"id": preset_id,
+			"label": str(Preferences.VOICE_LABELS.get(preset_id, preset_id)),
+		})
+	if DisplayServer.get_name() != "headless":
+		var voices := DisplayServer.tts_get_voices()
+		var seen: Dictionary = {}
+		for entry in voices:
+			var vid := ""
+			var vname := ""
+			var lang := ""
+			if entry is Dictionary:
+				lang = str(entry.get("language", "")).to_lower()
+				if not lang.is_empty() and not lang.begins_with("en"):
+					continue
+				vid = str(entry.get("id", "")).strip_edges()
+				vname = str(entry.get("name", vid)).strip_edges()
+			else:
+				vid = str(entry).strip_edges()
+				vname = vid
+			if vid.is_empty() or seen.has(vid):
+				continue
+			seen[vid] = true
+			options.append({
+				"id": "os:" + vid,
+				"label": vname.replace("Microsoft ", "").replace(" Desktop", "").left(28),
+			})
+	return options
+
+
+func get_voice_profile(bird_id: String = "", voice_preset: String = "") -> Dictionary:
+	var key := bird_id if not bird_id.is_empty() else Preferences.assistant_bird
+	var bird_pitch := 1.0
+	var bird_rate := 1.05
+	match key:
+		"blue":
+			bird_pitch = 1.32
+			bird_rate = 1.22
+		"yellow":
+			bird_pitch = 1.15
+			bird_rate = 1.35
+		"black":
+			bird_pitch = 0.72
+			bird_rate = 0.88
+		"white":
+			bird_pitch = 1.18
+			bird_rate = 0.98
+
+	var preset := voice_preset if not voice_preset.is_empty() else Preferences.assistant_voice
+	if preset.begins_with("os:"):
+		return {
+			"pitch": 1.0,
+			"rate": 1.05,
+			"chime": "ai_chime_match_bird",
+			"voice_id": preset.trim_prefix("os:"),
+			"prefer": [],
+			"tts": true,
+		}
+	match preset:
+		"crisp_alto":
+			return {
+				"pitch": 1.24,
+				"rate": 1.08,
+				"chime": "ai_chime_crisp_alto",
+				"prefer": ["zira", "hazel", "eva", "susan", "aria", "jenny", "female"],
+				"tts": true,
+			}
+		"deep_bass":
+			return {
+				"pitch": 0.78,
+				"rate": 0.92,
+				"chime": "ai_chime_deep_bass",
+				"prefer": ["david", "mark", "george", "richard", "guy", "daniel", "male"],
+				"tts": true,
+			}
+		"fast_arcade":
+			return {
+				"pitch": 1.12,
+				"rate": 1.28,
+				"chime": "ai_chime_fast_arcade",
+				"prefer": [],
+				"tts": true,
+			}
+		"calm_guide":
+			return {
+				"pitch": 0.94,
+				"rate": 0.90,
+				"chime": "ai_chime_calm_guide",
+				"prefer": [],
+				"tts": true,
+			}
+		"sfx_only":
+			return {
+				"pitch": 1.0,
+				"rate": 1.0,
+				"chime": "ai_chime_sfx_only",
+				"prefer": [],
+				"tts": false,
+			}
+		_:
+			return {
+				"pitch": bird_pitch,
+				"rate": bird_rate,
+				"chime": "ai_chime_match_bird",
+				"prefer": [],
+				"tts": true,
+			}
+
+
+func _resolve_tts_voice_id(profile: Dictionary) -> String:
+	var explicit := str(profile.get("voice_id", "")).strip_edges()
 	var voices := DisplayServer.tts_get_voices_for_language("en")
 	if voices.is_empty():
 		voices = DisplayServer.tts_get_voices()
 	if voices.is_empty():
+		return ""
+	if not explicit.is_empty() and voices.has(explicit):
+		return explicit
+	var prefer: Array = profile.get("prefer", [])
+	if not prefer.is_empty():
+		for entry in DisplayServer.tts_get_voices():
+			if not (entry is Dictionary):
+				continue
+			var vid := str(entry.get("id", ""))
+			if not voices.has(vid):
+				continue
+			var vname := str(entry.get("name", "")).to_lower()
+			for hint in prefer:
+				if str(hint) in vname:
+					return vid
+	return str(voices[0])
+
+
+func speak(text: String, bird_id: String = "") -> bool:
+	if Preferences.assistant_muted or DisplayServer.get_name() == "headless":
+		return false
+	var cleaned := text.strip_edges()
+	if cleaned.is_empty():
+		return false
+	var profile := get_voice_profile(bird_id)
+	var chime := str(profile.get("chime", "ai_chime_match_bird"))
+	if not bool(profile.get("tts", true)):
+		AudioManager.play_sound(chime)
+		return true
+	if not tts_enabled:
+		return false
+	AudioManager.play_sound(chime)
+	var voice_id := _resolve_tts_voice_id(profile)
+	if voice_id.is_empty():
 		return false
 	DisplayServer.tts_stop()
-	DisplayServer.tts_speak(cleaned, voices[0], 60, 1.05, 1.05)
+	DisplayServer.tts_speak(cleaned, voice_id, 60, float(profile.get("pitch", 1.0)), float(profile.get("rate", 1.05)))
 	return true
+
+
+static func preview_sound_set(bird_id: String = "", voice_preset: String = "") -> void:
+	var bridge := new()
+	var profile := bridge.get_voice_profile(bird_id, voice_preset)
+	AudioManager.play_sound(str(profile.get("chime", "ai_chime_match_bird")))
+	if DisplayServer.get_name() != "headless" and bool(profile.get("tts", true)):
+		var voice_id := bridge._resolve_tts_voice_id(profile)
+		if not voice_id.is_empty():
+			DisplayServer.tts_stop()
+			DisplayServer.tts_speak(
+				"Ready to launch with %s!" % Preferences.get_assistant_bird_name(),
+				voice_id,
+				60,
+				float(profile.get("pitch", 1.0)),
+				float(profile.get("rate", 1.05))
+			)
+	bridge.free()
 
 
 func stop_speaking() -> void:

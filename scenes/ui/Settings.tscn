@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://bjosf6nv4fww8"]
+[gd_scene load_steps=4 format=3 uid="uid://bjosf6nv4fww8"]
 
 [ext_resource type="Script" path="res://scenes/ui/Settings.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://cw0jtrvowune7" path="res://assets/backgrounds/colored_grass.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/characters/birds/red.tres" id="3"]
 
 [node name="Settings" type="Control"]
 process_mode = 3
@@ -31,10 +32,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -270.0
-offset_top = -290.0
-offset_right = 270.0
-offset_bottom = 290.0
+offset_left = -300.0
+offset_top = -255.0
+offset_right = 300.0
+offset_bottom = 255.0
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 0
@@ -42,90 +43,164 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -225.0
-offset_top = -245.0
-offset_right = 225.0
-offset_bottom = 245.0
-theme_override_constants/separation = 15
+offset_left = -266.0
+offset_top = -235.0
+offset_right = 266.0
+offset_bottom = 235.0
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Title" type="Label" parent="VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 35
+theme_override_font_sizes/font_size = 26
 text = "SETTINGS"
 horizontal_alignment = 1
 
 [node name="MasterRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="VBox/MasterRow"]
+custom_minimum_size = Vector2(158, 0)
+layout_mode = 2
+text = "Master volume"
+
+[node name="VolumeSlider" type="HSlider" parent="VBox/MasterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 22)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Master volume"
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 0.8
 
 [node name="MasterValue" type="Label" parent="VBox/MasterRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 0)
 layout_mode = 2
 text = "80%"
-
-[node name="VolumeSlider" type="HSlider" parent="VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-max_value = 1.0
-step = 0.01
-value = 0.8
+horizontal_alignment = 2
 
 [node name="MusicRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="VBox/MusicRow"]
+custom_minimum_size = Vector2(158, 0)
+layout_mode = 2
+text = "Music"
+
+[node name="MusicSlider" type="HSlider" parent="VBox/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 22)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Music"
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+value = 0.8
 
 [node name="MusicValue" type="Label" parent="VBox/MusicRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 0)
 layout_mode = 2
 text = "80%"
-
-[node name="MusicSlider" type="HSlider" parent="VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-max_value = 1.0
-step = 0.01
-value = 0.8
+horizontal_alignment = 2
 
 [node name="EffectsRow" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="VBox/EffectsRow"]
+custom_minimum_size = Vector2(158, 0)
 layout_mode = 2
-size_flags_horizontal = 3
 text = "Sound effects"
 
-[node name="EffectsValue" type="Label" parent="VBox/EffectsRow"]
+[node name="EffectsSlider" type="HSlider" parent="VBox/EffectsRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 22)
 layout_mode = 2
-text = "80%"
-
-[node name="EffectsSlider" type="HSlider" parent="VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 max_value = 1.0
 step = 0.01
 value = 0.8
 
-[node name="FullscreenCheck" type="CheckButton" parent="VBox"]
+[node name="EffectsValue" type="Label" parent="VBox/EffectsRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(54, 0)
 layout_mode = 2
+text = "80%"
+horizontal_alignment = 2
+
+[node name="CompanionRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/CompanionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "AI companion"
+
+[node name="BirdPreview" type="TextureRect" parent="VBox/CompanionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BirdSelect" type="OptionButton" parent="VBox/CompanionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 34)
+layout_mode = 2
+
+[node name="VoiceRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="VBox/VoiceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "AI voice"
+
+[node name="VoiceSelect" type="OptionButton" parent="VBox/VoiceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 34)
+layout_mode = 2
+
+[node name="TestVoiceBtn" type="Button" parent="VBox/VoiceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 34)
+layout_mode = 2
+tooltip_text = "Preview selected AI voice or sound set"
+theme_type_variation = &"Quiet"
+theme_override_font_sizes/font_size = 16
+text = "Test"
+
+[node name="TogglesRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SlingshotBirdCheck" type="CheckButton" parent="VBox/TogglesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Bird in slingshot"
+
+[node name="FullscreenCheck" type="CheckButton" parent="VBox/TogglesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Fullscreen"
 
 [node name="BackBtn" type="Button" parent="VBox"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_type_variation = &"Primary"
 text = "Back"

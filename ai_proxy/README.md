@@ -1,8 +1,8 @@
-# Local & LAN AI Proxy (`ai_proxy/`)
+# Local & LAN AI Proxy (`[BACKEND_SERVICE]` — `ai_proxy/`)
 
-This lightweight Python server keeps LLM API keys exclusively out of Godot client builds, validates structured JSON replies, caches responses by board state, and enforces per-client rate limits. It uses only the Python standard library (no `pip install` needed).
+This lightweight Python server keeps LLM API keys strictly out of Godot client builds, injects bird personas and strict game-only guardrails, validates structured JSON replies, caches responses by board state + persona + mode, and enforces per-client rate limits. It uses only the Python standard library (no `pip install` needed).
 
-## Quick Start (Free Google Gemini Tier)
+## Quick Start (Recommended: Google Gemini Free Tier)
 
 1. Create a free API key in Google AI Studio.
 2. Copy the example environment file:
@@ -15,16 +15,11 @@ This lightweight Python server keeps LLM API keys exclusively out of Godot clien
    python ai_proxy/server.py
    ```
 
-## Option 2: 100% Local Free (Ollama, No Key Needed)
+## Alternative Providers (`AI_PROVIDER`)
 
-1. Install Ollama and pull a small model (`ollama pull qwen2.5:3b`).
-2. In `ai_proxy/.env`, set:
-   ```ini
-   AI_PROVIDER=ollama
-   OLLAMA_URL=http://127.0.0.1:11434
-   AI_MODEL=qwen2.5:3b
-   ```
-3. Run `python ai_proxy/server.py`.
+- **Groq (`AI_PROVIDER=groq`)**: Set `GROQ_API_KEY=...` (default `AI_MODEL=openai/gpt-oss-20b`) for ultra-low latency LPU responses.
+- **OpenAI (`AI_PROVIDER=openai`)**: Set `OPENAI_API_KEY=...` (default `AI_MODEL=gpt-4o-mini`).
+- **Ollama (`AI_PROVIDER=ollama`)**: Set `OLLAMA_URL=http://127.0.0.1:11434` and `AI_MODEL=qwen2.5:3b` (zero external key).
 
 ## Second LAN Computer & Public HTTPS Setup
 
@@ -41,4 +36,4 @@ This lightweight Python server keeps LLM API keys exclusively out of Godot clien
   ```
 - **Public / Internet Deployment**: Place `ai_proxy/server.py` behind an HTTPS reverse proxy (Caddy/Nginx/Cloudflare Tunnel), keep `AI_PROXY_HOST=127.0.0.1`, require `AI_PROXY_TOKEN`, and point clients to `https://your-domain.example`.
 
-If the proxy is not running or unreachable, `AIManager` automatically switches to deterministic offline tactical tips without freezing or crashing.
+If the proxy is not running or unreachable, the companion surfaces a brief connection notice without blocking or pausing gameplay.

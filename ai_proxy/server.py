@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Local/LAN AI proxy for Angry Birds Multiplayer.
 
-Keeps LLM API keys exclusively on the server/proxy side, enforces per-client
-rate limits and optional bearer-token auth, validates structured JSON outputs,
-caches responses by board state, and optionally transcribes push-to-talk WAVs.
+Keeps LLM API keys exclusively on the server/proxy side, supports Gemini,
+Groq, OpenAI, and local Ollama, enforces per-client rate limits and optional
+bearer-token auth, enforces strict game-context guardrails and bird personas,
+and validates structured JSON outputs for Godot's HTTPRequest client.
 """
 from __future__ import annotations
 
@@ -22,19 +23,74 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
-SYSTEM_PROMPT = (
-    "You are Red from Angry Birds acting as a grumpy, sharp-eyed tactical coach. "
-    "Analyze the 2D physics snapshot (slingshot on the left, ground near the bottom; "
-    "x increases right, y increases downward). GLASS breaks easiest, WOOD is medium, "
-    "STONE is heavy/resistant, and armored pigs need stronger or indirect hits. "
-    "Give concise 1-2 sentence advice grounded ONLY in the snapshot. "
-    "Describe targets using natural gameplay words (e.g., 'the front glass pillar', "
-    "'the upper wooden roof', 'the helmet pig on the right'). "
-    "NEVER mention pixel coordinates (like x=880 or y=560), JSON, or code terms. "
-    "Respond strictly as JSON with keys: reply (string, <=240 chars), "
-    "suggested_angle_deg (int 5..75 or null), suggested_power_pct (int 25..100 or null), "
-    "target_hint (string <=48 chars or null), mood ('confident'|'cautious'|'amused')."
+
+PERSONAS: dict[str, tuple[str, str]] = {
+    "red": (
+        "Red",
+        "You are Red, the grumpy, sharp-eyed flock leader. Be direct, tactical, and focused on smart angles.",
+    ),
+    "blue": (
+        "The Blues",
+        "You are The Blues, energetic and playful. Be upbeat and quick to spot fragile glass or clever multi-hit angles.",
+    ),
+    "yellow": (
+        "Chuck",
+        "You are Chuck, fast-talking and bold. Keep sentences punchy and love smashing through wooden supports.",
+    ),
+    "black": (
+        "Bomb",
+        "You are Bomb, calm and deadpan. Focus on heavy stone structures, weak foundations, and big chain collapses.",
+    ),
+    "white": (
+        "Matilda",
+        "You are Matilda, warm and encouraging. Give calm, strategic big-picture guidance on conserving birds.",
+    ),
+}
+
+GAME_RULES_CONTEXT = (
+    "GAME RULES & CONTROLS: Drag the bird back from the slingshot on the left and release to launch "
+    "(or use A/D for angle, W/S for power, Space to fire, Esc for menu, C for companion chat). "
+    "Goal: pop every pig directly or by collapsing towers. GLASS breaks easiest, WOOD is medium, STONE is heavy/resistant, "
+    "and helmet pigs take extra force or falling debris. Unused birds earn 500 bonus points on a clear. "
+    "In 2-player online duels, players alternate turns with a 60-second shot clock on mirrored Red/Blue arenas."
 )
+
+STRICT_GUARDRAIL = (
+    "STRICT SCOPE GUARDRAIL: You may ONLY discuss this Angry Birds game—its rules, controls, "
+    "bird/block physics, and the current match snapshot. If the player asks about anything outside "
+    "the game (general trivia, coding, math homework, weather, politics, real-world topics), "
+    "politely refuse in character and redirect them back to the match in 1 short sentence."
+)
+
+
+def build_system_prompt(persona_id: str = "red", mode: str = "chat") -> str:
+    pid = persona_id.strip().lower()
+    name, bio = PERSONAS.get(pid, PERSONAS["red"])
+    clean_mode = mode.strip().lower()
+    if clean_mode == "greeting":
+        task = (
+            f"MODE=GREETING: Introduce yourself briefly as {name}, explain how to aim/fire in one short phrase, "
+            "and report the current level name, birds left, and targets remaining from the snapshot."
+        )
+    elif clean_mode == "event":
+        task = (
+            "MODE=EVENT_REACTION: Give a crisp 1-2 sentence in-character reaction to the discrete game event "
+            "and current snapshot (shot outcome, win/loss, or gentle idle nudge)."
+        )
+    else:
+        task = (
+            "MODE=CHAT: Answer the player's question in 1-2 short sentences grounded ONLY in the snapshot and rules, "
+            "or refuse and redirect if off-topic."
+        )
+
+    return (
+        f"{bio}\n{GAME_RULES_CONTEXT}\n{STRICT_GUARDRAIL}\n{task}\n"
+        "Describe targets in natural gameplay language (e.g., 'the front glass pillar', 'the upper wooden roof', "
+        "'the helmet pig on the right'). NEVER mention pixel coordinates (like x=880 or y=560), JSON, or code terms. "
+        "Respond strictly as JSON with keys: reply (string, <=240 chars), "
+        "suggested_angle_deg (int 5..75 or null), suggested_power_pct (int 25..100 or null), "
+        "target_hint (string <=48 chars or null), mood ('confident'|'cautious'|'amused')."
+    )
 
 
 def load_env(env_path: Path | None = None) -> dict[str, str]:
@@ -71,7 +127,7 @@ def clamp_chat_payload(raw: Any) -> dict[str, Any]:
 
     reply = str(raw.get("reply", "")).strip()
     if not reply:
-        reply = "Aim low at the weakest support block near the pigs."
+        reply = "Pull back on the slingshot and aim for the weakest support near the pigs."
     reply = reply[:280]
 
     angle = raw.get("suggested_angle_deg")
@@ -134,11 +190,15 @@ def _quantize_blocks(blocks: Any) -> list[list[Any]]:
     return sorted(items)
 
 
-def make_cache_key(provider: str, model: str, snapshot: dict[str, Any], question: str) -> str:
-    """Build a board-state-aware cache key so moved/damaged towers miss stale replies."""
+def make_cache_key(
+    provider: str, model: str, snapshot: dict[str, Any], question: str, persona: str = "red", mode: str = "chat"
+) -> str:
+    """Build a board-state-aware cache key so moved/damaged towers or persona changes miss stale replies."""
     sig = {
         "provider": provider,
         "model": model,
+        "persona": persona,
+        "mode": mode,
         "player": snapshot.get("player_id", 1),
         "level": snapshot.get("level_path", snapshot.get("level_title", "")),
         "birds": snapshot.get("birds_left", 0),
@@ -197,13 +257,21 @@ class RateLimiter:
         return True
 
 
-def build_user_prompt(snapshot: dict[str, Any], question: str) -> str:
+def build_user_prompt(snapshot: dict[str, Any], question: str, event_details: dict[str, Any] | None = None) -> str:
     compact = json.dumps(snapshot, separators=(",", ":"), ensure_ascii=True)[:2200]
-    return f"Level snapshot: {compact}\nPlayer asks: {question[:300]}"
+    event_part = f"\nEvent details: {json.dumps(event_details, separators=(',', ':'), ensure_ascii=True)[:300]}" if event_details else ""
+    return f"Level snapshot: {compact}{event_part}\nPlayer input: {question[:300]}"
 
 
 def call_gemini_chat(
-    api_key: str, model: str, snapshot: dict[str, Any], question: str, history: list[dict[str, Any]]
+    api_key: str,
+    model: str,
+    snapshot: dict[str, Any],
+    question: str,
+    history: list[dict[str, Any]],
+    persona: str = "red",
+    mode: str = "chat",
+    event_details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     contents: list[dict[str, Any]] = []
     for turn in history[-4:]:
@@ -211,10 +279,10 @@ def call_gemini_chat(
         text = str(turn.get("text", "")).strip()[:300]
         if text:
             contents.append({"role": role, "parts": [{"text": text}]})
-    contents.append({"role": "user", "parts": [{"text": build_user_prompt(snapshot, question)}]})
+    contents.append({"role": "user", "parts": [{"text": build_user_prompt(snapshot, question, event_details)}]})
 
     body = {
-        "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "system_instruction": {"parts": [{"text": build_system_prompt(persona, mode)}]},
         "contents": contents,
         "generationConfig": {
             "temperature": 0.4,
@@ -226,7 +294,11 @@ def call_gemini_chat(
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+            "User-Agent": "AngryBirdsMultiplayerProxy/1.0",
+        },
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=12) as resp:
@@ -237,16 +309,70 @@ def call_gemini_chat(
     return clamp_chat_payload(text)
 
 
-def call_ollama_chat(
-    ollama_url: str, model: str, snapshot: dict[str, Any], question: str, history: list[dict[str, Any]]
+def call_openai_compat_chat(
+    endpoint_url: str,
+    api_key: str,
+    model: str,
+    snapshot: dict[str, Any],
+    question: str,
+    history: list[dict[str, Any]],
+    persona: str = "red",
+    mode: str = "chat",
+    event_details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    messages: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    """Call Groq or OpenAI Chat Completions API (non-streaming JSON for Godot HTTPRequest)."""
+    messages: list[dict[str, str]] = [{"role": "system", "content": build_system_prompt(persona, mode)}]
     for turn in history[-4:]:
         role = "assistant" if turn.get("role") == "assistant" else "user"
         text = str(turn.get("text", "")).strip()[:300]
         if text:
             messages.append({"role": role, "content": text})
-    messages.append({"role": "user", "content": build_user_prompt(snapshot, question)})
+    messages.append({"role": "user", "content": build_user_prompt(snapshot, question, event_details)})
+
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.4,
+        "max_tokens": 512,
+        "stream": False,
+        "response_format": {"type": "json_object"},
+    }
+    if "gpt-oss" in model.lower() and "groq.com" in endpoint_url:
+        body["reasoning_effort"] = "low"
+    req = urllib.request.Request(
+        endpoint_url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": "AngryBirdsMultiplayerProxy/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    choices = data.get("choices") or []
+    content = ((choices[0].get("message") or {}).get("content", "")) if choices else ""
+    return clamp_chat_payload(content)
+
+
+def call_ollama_chat(
+    ollama_url: str,
+    model: str,
+    snapshot: dict[str, Any],
+    question: str,
+    history: list[dict[str, Any]],
+    persona: str = "red",
+    mode: str = "chat",
+    event_details: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    messages: list[dict[str, str]] = [{"role": "system", "content": build_system_prompt(persona, mode)}]
+    for turn in history[-4:]:
+        role = "assistant" if turn.get("role") == "assistant" else "user"
+        text = str(turn.get("text", "")).strip()[:300]
+        if text:
+            messages.append({"role": role, "content": text})
+    messages.append({"role": "user", "content": build_user_prompt(snapshot, question, event_details)})
 
     body = {"model": model, "messages": messages, "stream": False, "format": "json"}
     req = urllib.request.Request(
@@ -284,7 +410,11 @@ def call_gemini_stt(api_key: str, model: str, wav_bytes: bytes) -> str:
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+            "User-Agent": "AngryBirdsMultiplayerProxy/1.0",
+        },
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
@@ -297,12 +427,21 @@ def call_gemini_stt(api_key: str, model: str, wav_bytes: bytes) -> str:
 class ProxyApp:
     """Stateful proxy runtime shared across request handler threads."""
 
+    DEFAULT_MODELS = {
+        "gemini": "gemini-2.5-flash-lite",
+        "groq": "openai/gpt-oss-20b",
+        "openai": "gpt-4o-mini",
+        "ollama": "qwen2.5:3b",
+    }
+
     def __init__(self, env: dict[str, str] | None = None) -> None:
         cfg = env if env is not None else load_env()
         self.provider = cfg.get("AI_PROVIDER", "gemini").strip().lower()
-        default_model = "gemini-2.5-flash" if self.provider == "gemini" else "qwen2.5:3b"
+        default_model = self.DEFAULT_MODELS.get(self.provider, "gemini-2.5-flash-lite")
         self.model = cfg.get("AI_MODEL", default_model).strip() or default_model
         self.gemini_key = cfg.get("GEMINI_API_KEY", "").strip()
+        self.groq_key = cfg.get("GROQ_API_KEY", "").strip()
+        self.openai_key = cfg.get("OPENAI_API_KEY", "").strip()
         self.ollama_url = cfg.get("OLLAMA_URL", "http://127.0.0.1:11434").strip()
         self.proxy_token = cfg.get("AI_PROXY_TOKEN", "").strip()
         self.max_rpm = max(1, int(cfg.get("AI_MAX_RPM", "15")))
@@ -312,6 +451,10 @@ class ProxyApp:
     def is_configured(self) -> bool:
         if self.provider == "ollama":
             return bool(self.ollama_url)
+        if self.provider == "groq":
+            return bool(self.groq_key)
+        if self.provider == "openai":
+            return bool(self.openai_key)
         return bool(self.gemini_key)
 
     def authorize(self, auth_header: str) -> bool:
@@ -337,11 +480,22 @@ class ProxyApp:
         history = payload.get("history")
         if not isinstance(history, list):
             history = []
+        persona = str(payload.get("persona", "red")).strip().lower()
+        if persona not in PERSONAS:
+            persona = "red"
+        mode = str(payload.get("mode", "chat")).strip().lower()
+        if mode not in ("greeting", "event", "chat"):
+            mode = "chat"
+        event_details = payload.get("event_details")
+        if not isinstance(event_details, dict):
+            event_details = None
 
-        cache_key = make_cache_key(self.provider, self.model, snapshot, question)
+        cache_key = make_cache_key(self.provider, self.model, snapshot, question, persona, mode)
         cached = self.cache.get(cache_key)
         if cached is not None:
             cached["source"] = "cache"
+            cached["mode"] = mode
+            cached["persona"] = persona
             return 200, cached
 
         if not self._allow_client(client_key):
@@ -352,15 +506,42 @@ class ProxyApp:
 
         try:
             if self.provider == "ollama":
-                result = call_ollama_chat(self.ollama_url, self.model, snapshot, question, history)
+                result = call_ollama_chat(self.ollama_url, self.model, snapshot, question, history, persona, mode, event_details)
+            elif self.provider == "groq":
+                result = call_openai_compat_chat(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    self.groq_key,
+                    self.model,
+                    snapshot,
+                    question,
+                    history,
+                    persona,
+                    mode,
+                    event_details,
+                )
+            elif self.provider == "openai":
+                result = call_openai_compat_chat(
+                    "https://api.openai.com/v1/chat/completions",
+                    self.openai_key,
+                    self.model,
+                    snapshot,
+                    question,
+                    history,
+                    persona,
+                    mode,
+                    event_details,
+                )
             else:
-                result = call_gemini_chat(self.gemini_key, self.model, snapshot, question, history)
+                result = call_gemini_chat(self.gemini_key, self.model, snapshot, question, history, persona, mode, event_details)
         except urllib.error.HTTPError as exc:
             return 502, {"error": f"Upstream LLM HTTP {exc.code}"}
         except Exception:  # noqa: BLE001
             return 502, {"error": "Upstream LLM request failed."}
 
+        result = dict(result)
         result["source"] = "llm"
+        result["mode"] = mode
+        result["persona"] = persona
         self.cache.put(cache_key, result)
         return 200, result
 

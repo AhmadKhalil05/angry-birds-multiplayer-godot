@@ -1,14 +1,15 @@
 extends Node
-## Global AI Coach manager (Autoload: "AIManager").
-## Routes LLM requests asynchronously through a key-safe proxy, with
-## board-state caching, per-player budgets, timeouts, cancellation, and fallbacks.
+## Global AI Companion manager (Autoload: "AIManager").
+## Routes greetings, discrete game events, and player chat asynchronously
+## through the backend proxy (ai_proxy/) so API keys never reach the client.
 
 const DEFAULT_PROXY_URL := "http://127.0.0.1:8787"
 const DEFAULT_CONFIG_PATH := "user://ai_config.cfg"
 const REQUEST_TIMEOUT := 10.0
-const MIN_COOLDOWN_SEC := 2.5
-const MAX_REQUESTS_PER_ROUND := 10
-const MAX_CACHE_ENTRIES := 50
+const MIN_COOLDOWN_SEC := 2.0
+const MIN_EVENT_COOLDOWN_SEC := 4.0
+const MAX_REQUESTS_PER_ROUND := 16
+const MAX_CACHE_ENTRIES := 64
 const MAX_HISTORY := 4
 
 var proxy_url := DEFAULT_PROXY_URL
@@ -22,10 +23,13 @@ var _request_generation := 0
 var _pending_generation := 0
 var _pending_player_id := 1
 var _pending_question := ""
+var _pending_mode := "chat"
+var _pending_persona := "red"
 var _pending_snapshot: Dictionary = {}
 var _pending_cache_key := ""
 var _active_context := ""
 var _last_request_msec_by_player: Dictionary = {}
+var _last_event_msec_by_player: Dictionary = {}
 var _round_requests_by_player: Dictionary = {}
 var _cache: Dictionary = {}
 var _cache_order: Array[String] = []
@@ -46,6 +50,8 @@ func _ready() -> void:
 	_stt_http.timeout = 15.0
 	_stt_http.request_completed.connect(_on_stt_completed)
 	add_child(_stt_http)
+
+	Preferences.assistant_settings_changed.connect(_on_preferences_changed)
 
 
 func load_proxy_config(config_path: String = DEFAULT_CONFIG_PATH) -> void:
@@ -84,6 +90,7 @@ func clear_history() -> void:
 func reset_round_budget() -> void:
 	_round_requests_by_player.clear()
 	_last_request_msec_by_player.clear()
+	_last_event_msec_by_player.clear()
 
 
 func get_remaining_budget(player_id: int = 1) -> int:
@@ -100,7 +107,7 @@ func cancel_pending() -> void:
 	if _pending:
 		_http.cancel_request()
 		_pending = false
-		EventBus.ai_status_changed.emit(false, "Ready")
+		EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
 	if is_instance_valid(_stt_http):
 		_stt_http.cancel_request()
 	_stt_callback = Callable()
@@ -110,46 +117,93 @@ func is_busy() -> bool:
 	return _pending
 
 
+func _on_preferences_changed() -> void:
+	if Preferences.assistant_muted:
+		cancel_pending()
+
+
+func request_greeting(snapshot: Dictionary, player_id: int = 1) -> void:
+	if Preferences.assistant_muted:
+		return
+	var prompt := "Greet the player, briefly explain how to aim and shoot, and report the level status."
+	_dispatch_llm(prompt, snapshot, player_id, "greeting", {})
+
+
+func trigger_event(event_name: String, details: Dictionary, snapshot: Dictionary, player_id: int = 1) -> void:
+	if Preferences.assistant_muted:
+		return
+	var is_end_event := event_name == "round_won" or event_name == "round_lost"
+	if is_end_event and _pending:
+		cancel_pending()
+	if _pending:
+		return
+	var now_msec := Time.get_ticks_msec()
+	var last_ev := int(_last_event_msec_by_player.get(player_id, -10000))
+	if not is_end_event and (now_msec - last_ev) < int(MIN_EVENT_COOLDOWN_SEC * 1000.0):
+		return
+	_last_event_msec_by_player[player_id] = now_msec
+	var prompt := "React briefly to game event: %s." % event_name
+	_dispatch_llm(prompt, snapshot, player_id, "event", details)
+
+
 func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
+	if Preferences.assistant_muted:
+		EventBus.ai_status_changed.emit(false, "Muted")
+		EventBus.ai_response_received.emit(player_id, {
+			"reply": "I'm muted right now. Unmute me if you want advice!",
+			"suggested_angle_deg": null,
+			"suggested_power_pct": null,
+			"target_hint": null,
+			"mood": "cautious",
+			"source": "muted",
+			"mode": "chat",
+		})
+		return
+	_dispatch_llm(question, snapshot, player_id, "chat", {})
+
+
+func _dispatch_llm(question: String, snapshot: Dictionary, player_id: int, mode: String, event_details: Dictionary) -> void:
 	var clean_q := question.strip_edges().left(300)
 	if clean_q.is_empty():
 		clean_q = "Give me a quick tactical tip for this level."
 
-	# Isolate conversation history across different matches, levels, and players.
-	var ctx := "%s|%s|%d" % [
+	var persona := Preferences.assistant_bird
+	# Isolate conversation history across different matches, levels, players, and bird personas.
+	var ctx := "%s|%s|%d|%s" % [
 		str(snapshot.get("match_id", "")),
 		str(snapshot.get("level_path", snapshot.get("level_title", ""))),
 		player_id,
+		persona,
 	]
 	if ctx != _active_context:
 		_active_context = ctx
 		cancel_pending()
 		clear_history()
 
-	var cache_key := _make_cache_key(snapshot, clean_q, player_id)
-	if _cache.has(cache_key):
+	var cache_key := _make_cache_key(snapshot, clean_q, player_id, persona, mode)
+	if mode == "chat" and _cache.has(cache_key):
 		var cached: Dictionary = _cache[cache_key].duplicate(true)
 		cached["source"] = "cache"
-		_emit_success(player_id, clean_q, cached, "Cached tip")
+		cached["mode"] = mode
+		cached["persona"] = persona
+		_emit_success(player_id, clean_q, cached, "Cached")
 		return
 
 	if _pending:
-		EventBus.ai_status_changed.emit(true, "Thinking...")
+		if mode == "chat":
+			EventBus.ai_status_changed.emit(true, "Thinking...")
 		return
 
 	var now_msec := Time.get_ticks_msec()
 	var last_msec := int(_last_request_msec_by_player.get(player_id, -10000))
-	if (now_msec - last_msec) < int(MIN_COOLDOWN_SEC * 1000.0):
-		var cooled := build_fallback_response(snapshot, clean_q)
-		cooled["reply"] = "Easy, feathers! Give me a moment. " + str(cooled["reply"])
-		_emit_success(player_id, clean_q, cooled, "Coach tips")
+	if mode == "chat" and (now_msec - last_msec) < int(MIN_COOLDOWN_SEC * 1000.0):
+		EventBus.ai_status_changed.emit(false, "Hold on a second...")
 		return
 
 	var used := int(_round_requests_by_player.get(player_id, 0))
 	if used >= MAX_REQUESTS_PER_ROUND:
-		var capped := build_fallback_response(snapshot, clean_q)
-		capped["reply"] = "That's all my live tips for this round, so trust your eye: " + str(capped["reply"])
-		_emit_success(player_id, clean_q, capped, "Coach tips")
+		if mode == "chat":
+			_emit_error(player_id, mode, "That's my limit for this round—you've got this!")
 		return
 
 	_pending = true
@@ -157,6 +211,8 @@ func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
 	_pending_generation = _request_generation
 	_pending_player_id = player_id
 	_pending_question = clean_q
+	_pending_mode = mode
+	_pending_persona = persona
 	_pending_snapshot = snapshot.duplicate(true)
 	_pending_cache_key = cache_key
 	_last_request_msec_by_player[player_id] = now_msec
@@ -165,11 +221,16 @@ func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
 
 	var payload_snapshot := snapshot.duplicate(true)
 	payload_snapshot["player_id"] = player_id
-	var body := JSON.stringify({
+	var payload := {
 		"snapshot": payload_snapshot,
 		"question": clean_q,
 		"history": _history,
-	})
+		"persona": persona,
+		"mode": mode,
+	}
+	if not event_details.is_empty():
+		payload["event_details"] = event_details
+	var body := JSON.stringify(payload)
 
 	if _transport_override.is_valid():
 		var response = _transport_override.call(proxy_url + "/v1/chat", body)
@@ -181,8 +242,7 @@ func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
 	var err := _http.request(proxy_url.trim_suffix("/") + "/v1/chat", headers, HTTPClient.METHOD_POST, body)
 	if err != OK:
 		_pending = false
-		var fallback := build_fallback_response(_pending_snapshot, _pending_question)
-		_emit_success(_pending_player_id, _pending_question, fallback, "Coach tips")
+		_emit_error(_pending_player_id, _pending_mode, "Can't reach the AI coach proxy right now.")
 
 
 func transcribe_audio(wav_bytes: PackedByteArray, callback: Callable) -> void:
@@ -223,20 +283,29 @@ func _complete_http(gen: int, result: int, response_code: int, _headers: PackedS
 		return
 	_pending = false
 
+	if Preferences.assistant_muted:
+		EventBus.ai_status_changed.emit(false, "Muted")
+		return
+
 	var parsed: Dictionary = {}
 	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
 		var raw_text := body.get_string_from_utf8()
 		var json_parser := JSON.new()
 		if json_parser.parse(raw_text) == OK and json_parser.data is Dictionary and not str(json_parser.data.get("reply", "")).strip_edges().is_empty():
-			parsed = _normalize_payload(json_parser.data)
+			parsed = _normalize_payload(json_parser.data, _pending_mode, _pending_persona)
 
 	if parsed.is_empty():
-		var fallback := build_fallback_response(_pending_snapshot, _pending_question)
-		_emit_success(_pending_player_id, _pending_question, fallback, "Coach tips")
+		var msg := "Can't reach the AI coach proxy right now—start the backend service and try again."
+		if result == HTTPRequest.RESULT_TIMEOUT:
+			msg = "The AI coach took too long to answer. Try asking again in a moment."
+		elif response_code == 429:
+			msg = "Too many questions right now—give the AI coach a few seconds."
+		_emit_error(_pending_player_id, _pending_mode, msg)
 		return
 
-	_store_cache(_pending_cache_key, parsed)
-	var status := "Cached tip" if parsed.get("source") == "cache" else "Coach online"
+	if _pending_mode == "chat":
+		_store_cache(_pending_cache_key, parsed)
+	var status := "Cached" if parsed.get("source") == "cache" else "Online"
 	_emit_success(_pending_player_id, _pending_question, parsed, status)
 
 
@@ -255,8 +324,27 @@ func _on_stt_completed(result: int, response_code: int, _headers: PackedStringAr
 		cb.call(false, "I couldn't make out that question—try speaking closer or typing.")
 
 
+func _emit_error(player_id: int, mode: String, message: String) -> void:
+	last_source = "error"
+	if mode == "event":
+		# Keep background event failures quiet so gameplay never gets spammed when offline.
+		EventBus.ai_status_changed.emit(false, "Offline")
+		return
+	EventBus.ai_status_changed.emit(false, "Proxy offline")
+	EventBus.ai_response_received.emit(player_id, {
+		"reply": message,
+		"suggested_angle_deg": null,
+		"suggested_power_pct": null,
+		"target_hint": null,
+		"mood": "cautious",
+		"source": "error",
+		"mode": mode,
+		"persona": _pending_persona,
+	})
+
+
 func _emit_success(player_id: int, question: String, data: Dictionary, status_text: String) -> void:
-	last_source = str(data.get("source", "fallback"))
+	last_source = str(data.get("source", "llm"))
 	_append_history("user", question)
 	_append_history("assistant", str(data.get("reply", "")))
 	EventBus.ai_status_changed.emit(false, status_text)
@@ -280,7 +368,7 @@ func _store_cache(key: String, data: Dictionary) -> void:
 		_cache.erase(oldest)
 
 
-func _make_cache_key(snapshot: Dictionary, question: String, player_id: int) -> String:
+func _make_cache_key(snapshot: Dictionary, question: String, player_id: int, persona: String, mode: String) -> String:
 	var norm_q := " ".join(question.to_lower().split(" ", false))
 	var pig_sig: Array = []
 	for pig in (snapshot.get("pigs", []) as Array):
@@ -304,7 +392,9 @@ func _make_cache_key(snapshot: Dictionary, question: String, player_id: int) -> 
 			])
 	block_sig.sort()
 
-	var raw := "%d|%s|%d|%s|%s|%s" % [
+	var raw := "%s|%s|%d|%s|%d|%s|%s|%s" % [
+		persona,
+		mode,
 		player_id,
 		str(snapshot.get("level_path", snapshot.get("level_title", ""))),
 		int(snapshot.get("birds_left", 0)),
@@ -315,7 +405,7 @@ func _make_cache_key(snapshot: Dictionary, question: String, player_id: int) -> 
 	return raw.sha256_text()
 
 
-static func _normalize_payload(raw: Dictionary) -> Dictionary:
+static func _normalize_payload(raw: Dictionary, mode: String, persona: String) -> Dictionary:
 	var reply := str(raw.get("reply", "")).strip_edges().left(280)
 	var angle = raw.get("suggested_angle_deg", null)
 	if angle is int or angle is float:
@@ -340,7 +430,7 @@ static func _normalize_payload(raw: Dictionary) -> Dictionary:
 		mood = "confident"
 
 	var src := str(raw.get("source", "llm"))
-	if src not in ["llm", "cache", "fallback"]:
+	if src not in ["llm", "cache", "error"]:
 		src = "llm"
 
 	return {
@@ -350,80 +440,6 @@ static func _normalize_payload(raw: Dictionary) -> Dictionary:
 		"target_hint": target_hint,
 		"mood": mood,
 		"source": src,
-	}
-
-
-static func _describe_zone(pos_x: float, pos_y: float) -> String:
-	var depth := "front" if pos_x < 780.0 else ("middle" if pos_x < 980.0 else "back")
-	var height := "upper" if pos_y < 490.0 else "lower"
-	return "%s %s" % [height, depth]
-
-
-static func build_fallback_response(snapshot: Dictionary, question: String) -> Dictionary:
-	var pigs: Array = snapshot.get("pigs", [])
-	var blocks: Array = snapshot.get("blocks", [])
-	var birds := int(snapshot.get("birds_left", 0))
-	var sling: Dictionary = snapshot.get("slingshot", {"x": 255, "y": 528})
-	var sx := float(sling.get("x", 255))
-	var sy := float(sling.get("y", 528))
-	var q_lower := question.to_lower()
-
-	if pigs.is_empty():
-		return {
-			"reply": "Those pigs are already finished! Wait for the dust to settle.",
-			"suggested_angle_deg": null,
-			"suggested_power_pct": null,
-			"target_hint": "level clear",
-			"mood": "amused",
-			"source": "fallback",
-		}
-
-	var weak_block: Dictionary = {}
-	for block in blocks:
-		if str(block.get("mat", "")) == "GLASS":
-			weak_block = block
-			break
-	if weak_block.is_empty():
-		for block in blocks:
-			if str(block.get("mat", "")) == "WOOD":
-				weak_block = block
-				break
-
-	var target: Dictionary = weak_block if not weak_block.is_empty() else pigs[0]
-	var tx := float(target.get("x", 880))
-	var ty := float(target.get("y", 560))
-	var dx := maxf(80.0, tx - sx)
-	var dy := sy - ty
-	var angle := clampi(roundi(24.0 + clampf(dy / dx * 40.0, -6.0, 22.0)), 14, 52)
-	var power := clampi(roundi(62.0 + (dx - 450.0) * 0.055), 65, 98)
-	var arc_feel := "low, hard shot" if angle < 28 else ("medium arc" if angle < 40 else "high lob")
-
-	var reply := ""
-	var hint := ""
-	if "status" in q_lower or "bird" in q_lower or "how many" in q_lower:
-		reply = "We have %d bird(s) left and %d pig(s) still standing—make every shot count!" % [birds, pigs.size()]
-		hint = "%d pigs remaining" % pigs.size()
-	elif not weak_block.is_empty():
-		var mat := str(weak_block.get("mat", "WOOD")).to_lower()
-		var zone := _describe_zone(tx, ty)
-		hint = "%s %s support" % [zone, mat]
-		reply = "Use a %s into the %s %s support to topple the structure onto the pigs!" % [arc_feel, zone, mat]
-	else:
-		var armored := bool(pigs[0].get("armored", false))
-		var zone := _describe_zone(tx, ty)
-		hint = "%s %s" % [zone, "helmet pig" if armored else "pig"]
-		reply = "Send a %s at the %s %s—%s" % [
-			arc_feel,
-			zone,
-			"helmet pig" if armored else "pig",
-			"hit hard or drop blocks onto it!" if armored else "a clean hit will pop it.",
-		]
-
-	return {
-		"reply": reply,
-		"suggested_angle_deg": angle,
-		"suggested_power_pct": power,
-		"target_hint": hint,
-		"mood": "cautious" if birds <= 1 else "confident",
-		"source": "fallback",
+		"mode": mode,
+		"persona": persona,
 	}

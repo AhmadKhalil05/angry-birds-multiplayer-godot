@@ -12,6 +12,12 @@ const SOUNDS := {
 	"pig": "res://assets/audio/gameplay/pig_pop.wav",
 	"victory": "res://assets/audio/gameplay/victory.wav",
 	"defeat": "res://assets/audio/gameplay/defeat.wav",
+	"ai_chime_match_bird": "res://assets/audio/ui/question_001.ogg",
+	"ai_chime_crisp_alto": "res://assets/audio/ui/confirmation_002.ogg",
+	"ai_chime_deep_bass": "res://assets/audio/ui/bong_001.ogg",
+	"ai_chime_fast_arcade": "res://assets/audio/ui/maximize_004.ogg",
+	"ai_chime_calm_guide": "res://assets/audio/ui/open_002.ogg",
+	"ai_chime_sfx_only": "res://assets/audio/ui/pluck_002.ogg",
 }
 const TRACKS := {
 	"menu": "res://assets/audio/music/monkeys-spinning-monkeys.ogg",

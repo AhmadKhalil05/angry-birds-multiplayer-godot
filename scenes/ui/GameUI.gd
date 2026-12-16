@@ -40,6 +40,28 @@ static func get_theme() -> Theme:
 			theme.set_color(state, variant, Color.WHITE if variant == "Primary" else INK)
 		theme.set_color("font_disabled_color", variant, Color("9c9989"))
 		theme.set_font_size("font_size", variant, 22)
+
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var fill := Color("f5ead0")
+		if state == "hover": fill = fill.lightened(0.08)
+		elif state == "pressed": fill = fill.darkened(0.08)
+		var ob_box := panel(fill, 10, 12)
+		ob_box.shadow_size = 0 if state == "pressed" else 2
+		theme.set_stylebox(state, "OptionButton", ob_box)
+	theme.set_stylebox("focus", "OptionButton", theme.get_stylebox("focus", "Quiet"))
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		theme.set_color(state, "OptionButton", INK)
+	theme.set_font_size("font_size", "OptionButton", 17)
+
+	var menu_panel := panel(Color("fff8e6"), 12, 10)
+	menu_panel.shadow_size = 4
+	theme.set_stylebox("panel", "PopupMenu", menu_panel)
+	var menu_hover := panel(Color("e7ead2"), 8, 8)
+	menu_hover.shadow_size = 0
+	theme.set_stylebox("hover", "PopupMenu", menu_hover)
+	theme.set_color("font_color", "PopupMenu", INK)
+	theme.set_color("font_hover_color", "PopupMenu", INK)
+	theme.set_font_size("font_size", "PopupMenu", 17)
 	return theme
 
 

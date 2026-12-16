@@ -20,6 +20,17 @@ class TestProxyServer(unittest.TestCase):
         self.assertEqual(cleaned["suggested_power_pct"], 25)
         self.assertEqual(cleaned["mood"], "confident")
 
+    def test_system_prompt_contains_persona_guardrail_and_modes(self) -> None:
+        prompt_blue = server.build_system_prompt("blue", "greeting")
+        self.assertIn("The Blues", prompt_blue)
+        self.assertIn("STRICT SCOPE GUARDRAIL", prompt_blue)
+        self.assertIn("MODE=GREETING", prompt_blue)
+        self.assertIn("NEVER mention pixel coordinates", prompt_blue)
+
+        prompt_black = server.build_system_prompt("black", "event")
+        self.assertIn("Bomb", prompt_black)
+        self.assertIn("MODE=EVENT_REACTION", prompt_black)
+
     def test_ttl_cache_expires_and_evicts(self) -> None:
         cache = server.TTLCache(max_entries=2, ttl_seconds=10)
         cache.put("a", {"reply": "A"}, now=0.0)
@@ -39,12 +50,12 @@ class TestProxyServer(unittest.TestCase):
     def test_load_env_reads_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"
-            env_file.write_text('AI_PROVIDER=ollama\nAI_MODEL="qwen2.5:3b"\n', encoding="utf-8")
+            env_file.write_text('AI_PROVIDER=groq\nAI_MODEL="openai/gpt-oss-20b"\n', encoding="utf-8")
             loaded = server.load_env(env_file)
-            self.assertEqual(loaded["AI_PROVIDER"], "ollama")
-            self.assertEqual(loaded["AI_MODEL"], "qwen2.5:3b")
+            self.assertEqual(loaded["AI_PROVIDER"], "groq")
+            self.assertEqual(loaded["AI_MODEL"], "openai/gpt-oss-20b")
 
-    def test_handle_chat_caches_and_invalidates_on_board_change(self) -> None:
+    def test_handle_chat_caches_and_separates_persona_mode_and_board(self) -> None:
         app = server.ProxyApp({"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "test-key"})
         fake_response = {
             "reply": "Break the front glass column first.",
@@ -57,24 +68,35 @@ class TestProxyServer(unittest.TestCase):
             "player_id": 1,
             "level_title": "Outpost",
             "birds_left": 3,
-            "pigs": [{"x": 880, "y": 601, "hp_pct": 100, "armored": False}],
+            "pigs": [{"x": 880, "y": 601, "armored": False, "hp_pct": 100}],
             "blocks": [{"mat": "GLASS", "x": 828, "y": 568, "hp_pct": 100}],
         }
         snap_moved = {
             "player_id": 1,
             "level_title": "Outpost",
             "birds_left": 3,
-            "pigs": [{"x": 880, "y": 601, "hp_pct": 100, "armored": False}],
+            "pigs": [{"x": 880, "y": 601, "armored": False, "hp_pct": 100}],
             "blocks": [{"mat": "GLASS", "x": 920, "y": 568, "hp_pct": 40}],
         }
         with patch.object(server, "call_gemini_chat", return_value=fake_response) as mock_call:
-            code1, resp1 = app.handle_chat({"snapshot": snap1, "question": "Best shot?"})
-            code2, resp2 = app.handle_chat({"snapshot": snap1, "question": "  best   shot? "})
-            code3, resp3 = app.handle_chat({"snapshot": snap_moved, "question": "Best shot?"})
+            code1, resp1 = app.handle_chat({"snapshot": snap1, "question": "Best shot?", "persona": "red", "mode": "chat"})
+            code2, resp2 = app.handle_chat({"snapshot": snap1, "question": "  best   shot? ", "persona": "red", "mode": "chat"})
+            code3, resp3 = app.handle_chat({"snapshot": snap1, "question": "Best shot?", "persona": "yellow", "mode": "chat"})
+            code4, resp4 = app.handle_chat({"snapshot": snap_moved, "question": "Best shot?", "persona": "red", "mode": "chat"})
             self.assertEqual((code1, resp1["source"]), (200, "llm"))
             self.assertEqual((code2, resp2["source"]), (200, "cache"))
-            self.assertEqual((code3, resp3["source"]), (200, "llm"))
-            self.assertEqual(mock_call.call_count, 2)
+            self.assertEqual((code3, resp3["source"], resp3["persona"]), (200, "llm", "yellow"))
+            self.assertEqual((code4, resp4["source"]), (200, "llm"))
+            self.assertEqual(mock_call.call_count, 3)
+
+    def test_groq_and_openai_adapters_route_correctly(self) -> None:
+        fake = {"reply": "Go fast through wood!", "suggested_angle_deg": 22, "suggested_power_pct": 95, "target_hint": "wood wall", "mood": "confident"}
+        app_groq = server.ProxyApp({"AI_PROVIDER": "groq", "GROQ_API_KEY": "groq-key"})
+        with patch.object(server, "call_openai_compat_chat", return_value=fake) as mock_compat:
+            code, resp = app_groq.handle_chat({"snapshot": {"player_id": 1}, "question": "Go?", "persona": "yellow"})
+            self.assertEqual(code, 200)
+            self.assertEqual(resp["source"], "llm")
+            self.assertIn("api.groq.com", mock_compat.call_args.args[0])
 
     def test_bearer_token_and_per_client_rate_limit(self) -> None:
         app = server.ProxyApp({

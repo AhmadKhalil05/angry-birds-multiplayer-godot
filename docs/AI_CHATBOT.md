@@ -1,28 +1,34 @@
-# In-Game AI Coach (`AIManager` + `AIChat` + `ai_proxy/`)
+# In-Game AI Companion (`AIManager` + `AIChat` + `ai_proxy/`)
 
 ## Overview
-**Red's Tactical Coach** is an in-game text chatbot (with optional OS TTS + Push-to-Talk STT voice bonus) integrated into [`Game.tscn`](../scenes/game/Game.tscn) for both single-player and two-player LAN matches:
-- **Key safety**: API keys live exclusively in `ai_proxy/.env` or server environment variables (never shipped inside Godot exports, commits, or logs).
-- **Godot client**: [`AIManager.gd`](../autoloads/AIManager.gd) sends async `HTTPRequest` calls with a 10s timeout, board-state cache invalidation (re-evaluates whenever pigs/blocks move or take damage), per-player round budgets/cooldowns, context isolation across levels/matches/players, request cancellation, and deterministic offline tactical fallbacks.
-- **Live level context**: [`GameSnapshot.gd`](../scripts/ai/GameSnapshot.gd) captures alive pigs, material types (`WOOD`, `GLASS`, `STONE`), health percentages, birds left, score, and slingshot anchor state from the local player's active arena (`get_player_arena(local_peer_id)` in online duels).
-- **UI**: [`AIChat.tscn`](../scenes/ui/AIChat.tscn) / [`AIChat.gd`](../scenes/ui/AIChat.gd) matches [`GameUI.gd`](../scenes/ui/GameUI.gd), opens from the HUD **Coach** button or `C`, locks local aiming while open without pausing online simulation, and adjusts margins automatically for `MultiplayerHUD`.
-- **Voice bonus**: [`VoiceBridge.gd`](../scripts/ai/VoiceBridge.gd) speaks replies with OS TTS (`DisplayServer.tts_speak`) and captures Push-to-Talk microphone WAV audio to `/v1/stt`, handling missing voices, denied mic permissions, and cancellations gracefully.
+The **AI Bird Companion** is an LLM-driven conversational tactical assistant (with optional OS TTS per-bird voice profiles and Push-to-Talk STT bonus) integrated into [`Game.tscn`](../scenes/game/Game.tscn) and [`Settings.tscn`](../scenes/ui/Settings.tscn) for both single-player and two-player LAN matches:
+- **Key safety**: Provider API keys live exclusively in `ai_proxy/.env` or server environment variables (never shipped inside Godot exports, commits, or logs).
+- **Pure LLM via Backend Proxy**: All dialogue goes through [`AIManager.gd`](../autoloads/AIManager.gd) -> [`ai_proxy/server.py`](../ai_proxy/server.py). If the backend proxy is unreachable or errors, the client displays a concise non-blocking connection notice (`source = "error"`) instead of fake hardcoded gameplay rules.
+- **Game-Context Guardrail**: The proxy system prompt injects the game's controls, objectives, bird persona, and live board snapshot, and rejects out-of-context queries back to the match.
+- **Round Greeting & Discrete Event Triggers**:
+  - **Greeting (`mode = "greeting"`)**: Automatically introduces the active bird, explains slingshot controls, and reports live round status at round start via a non-blocking preview toast (`%ToastCard`).
+  - **Discrete Events (`mode = "event"`)**: Triggers after shots settle (`shot_settled`), win/loss (`round_won` / `round_lost`), or **12 seconds** of aiming inactivity (`player_idle`), rather than per physics frame.
+  - **Free-Text Chat (`mode = "chat"`)**: Live Q&A using [`GameSnapshot.gd`](../scripts/ai/GameSnapshot.gd) state, with board-state cache invalidation, per-player budgets/cooldowns, and context isolation.
+- **Companion Customization & Mute**: In **Settings**, players pick any of the 5 birds (`red.tres`, `blue.tres`, `yellow.tres`, `black.tres`, `white.tres`), choose from 6 built-in voice/sound sets (`Match Bird`, `Crisp & Bright`, `Deep Commander`, `Fast Tactician`, `Calm Mentor`, `Bird Chimes Only`) or any installed OS English TTS voice with a **Test** preview button, and optionally swap the single-player slingshot bird sprite. Inside **AIChat**, `%MuteBtn` mutes AI calls and TTS immediately without pausing the match.
+- **Voice Bonus**: [`VoiceBridge.gd`](../scripts/ai/VoiceBridge.gd) pairs subtle UI cue chimes with OS TTS (`DisplayServer.tts_speak`, using Godot 4.3 `DisplayServer.tts_get_voices()` discovery) and captures Push-to-Talk microphone WAV audio to `/v1/stt`.
 
 ## Running Locally
-1. Configure `ai_proxy/.env` from [`ai_proxy/.env.example`](../ai_proxy/.env.example) (free Google AI Studio `GEMINI_API_KEY` or local Ollama).
-2. Start the proxy:
+1. Configure `ai_proxy/.env` from [`ai_proxy/.env.example`](../ai_proxy/.env.example) (`GROQ_API_KEY` with `qwen/qwen3.8-27b` recommended for lowest latency, `GEMINI_API_KEY`, `OPENAI_API_KEY`, or local Ollama).
+2. Start the backend service:
    ```bash
    python ai_proxy/server.py
    ```
-3. Run the game in Godot 4.3, enter any single-player or online match, and click **Coach** (or press `C`).
+3. Run the game in Godot 4.3, pick your companion bird in **Settings**, enter any single-player or online match, and click **Coach** (or press `C`).
 
 ## Environment Variables (No Secrets Committed)
 
 | Variable | Side | Default | Purpose |
 |---|---|---|---|
-| `AI_PROVIDER` | Proxy | `gemini` | `gemini` (Google AI Studio) or `ollama` (local) |
+| `AI_PROVIDER` | Proxy | `gemini` | `gemini` (Google AI Studio), `groq`, `openai`, or `ollama` |
 | `GEMINI_API_KEY` | Proxy | *(unset)* | Gemini API key (server-side only) |
-| `AI_MODEL` | Proxy | `gemini-2.5-flash` / `qwen2.5:3b` | Model name |
+| `GROQ_API_KEY` | Proxy | *(unset)* | Groq API key when `AI_PROVIDER=groq` |
+| `OPENAI_API_KEY` | Proxy | *(unset)* | OpenAI API key when `AI_PROVIDER=openai` |
+| `AI_MODEL` | Proxy | `gemini-2.5-flash` | Model override per provider |
 | `OLLAMA_URL` | Proxy | `http://127.0.0.1:11434` | Local Ollama endpoint |
 | `AI_PROXY_HOST` | Proxy | `127.0.0.1` | Use `0.0.0.0` when sharing on LAN |
 | `AI_PROXY_PORT` | Proxy | `8787` | Proxy listen port |

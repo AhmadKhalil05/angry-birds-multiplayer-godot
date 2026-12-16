@@ -12,6 +12,9 @@ var _transport_calls := 0
 var _last_response: Dictionary = {}
 var _last_hint := ""
 var _response_count := 0
+var _captured_requests: Array = []
+var _saved_cfg_path := ""
+var _temp_cfg_path := ""
 
 
 func _ready() -> void:
@@ -25,10 +28,43 @@ func _run() -> void:
 	Preferences.master_volume = 0.0
 	Preferences.apply_audio()
 
+	_saved_cfg_path = Preferences.save_path
+	var tmp_dir := OS.get_environment("TEMP")
+	if tmp_dir.is_empty():
+		tmp_dir = "/tmp"
+	_temp_cfg_path = tmp_dir.path_join("ab_ai_prefs_%d.cfg" % Time.get_ticks_usec())
+	Preferences.save_path = _temp_cfg_path
+	Preferences.assistant_bird = "red"
+	Preferences.apply_bird_to_slingshot = false
+	Preferences.assistant_muted = false
+	Preferences.assistant_tts = true
+
 	AIManager.clear_cache()
 	AIManager.clear_history()
 	AIManager.reset_round_budget()
 	GameState.current_level_path = "res://scenes/game/levels/Level01.tscn"
+
+	_transport_calls = 0
+	_captured_requests.clear()
+	AIManager.set_transport_override(func(_url: String, body: String) -> Dictionary:
+		_transport_calls += 1
+		var req = JSON.parse_string(body)
+		if req is Dictionary:
+			_captured_requests.append(req)
+		return {
+			"result": HTTPRequest.RESULT_SUCCESS,
+			"code": 200,
+			"body": JSON.stringify({
+				"reply": "Welcome to Outpost! Drag the slingshot to aim and topple the wooden tower.",
+				"suggested_angle_deg": 28,
+				"suggested_power_pct": 88,
+				"target_hint": "front wooden pillar",
+				"mood": "confident",
+			}),
+		}
+	)
+	EventBus.ai_response_received.connect(_on_test_response)
+	EventBus.ai_hint_ready.connect(_on_test_hint)
 
 	tree.current_scene = null
 	tree.change_scene_to_file("res://scenes/game/Game.tscn")
@@ -38,6 +74,24 @@ func _run() -> void:
 	_check(is_instance_valid(game) and game.scene_file_path == "res://scenes/game/Game.tscn", "Game scene opens")
 	var chat := game.get_node_or_null("AIChat")
 	_check(is_instance_valid(chat), "AIChat node is instanced in Game.tscn")
+
+	# 0. Round-start LLM greeting flow (runs non-blocking with toast while slingshot stays free)
+	_check(
+		_captured_requests.size() >= 1 and str(_captured_requests[0].get("mode", "")) == "greeting",
+		"Round start triggers LLM greeting flow"
+	)
+	_check(
+		str(_last_response.get("mode", "")) == "greeting" and str(_last_response.get("source", "")) == "llm",
+		"Greeting receives live mocked LLM response"
+	)
+	_check(
+		chat.get_node("%ToastCard").visible and not chat.is_open,
+		"Greeting shows non-blocking toast while AIChat drawer stays closed"
+	)
+	_check(
+		chat.get_node("%Messages").get_child_count() >= 1,
+		"Greeting appends companion bubble to chat history"
+	)
 
 	# 1. Snapshot capture on Level01
 	var snap := GameSnapshot.capture(game)
@@ -51,15 +105,22 @@ func _run() -> void:
 	game.get_node("HUD").get_node("%CoachBtn").pressed.emit()
 	await _frames(4)
 	_check(chat.is_open and chat.get_node("%Card").visible, "CoachBtn opens AIChat panel")
+	_check(not chat.get_node("%ToastCard").visible, "Opening AIChat hides preview toast")
 	_check(not game.sling.enabled, "Opening AIChat locks slingshot aiming/launch")
 	_check(not tree.paused, "Opening AIChat keeps game simulation running")
 	_bounds(chat.get_node("%Card"), "AIChat card")
 	_bounds(game.get_node("HUD").get_node("Root/Top"), "HUD top row with CoachBtn")
 
 	# 3. Mocked HTTP structured JSON response + board-state cache hit & invalidation
+	AIManager.clear_cache()
+	AIManager.reset_round_budget()
 	_transport_calls = 0
-	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
+	_captured_requests.clear()
+	AIManager.set_transport_override(func(_url: String, body: String) -> Dictionary:
 		_transport_calls += 1
+		var req = JSON.parse_string(body)
+		if req is Dictionary:
+			_captured_requests.append(req)
 		return {
 			"result": HTTPRequest.RESULT_SUCCESS,
 			"code": 200,
@@ -76,8 +137,6 @@ func _run() -> void:
 	_last_response = {}
 	_last_hint = ""
 	_response_count = 0
-	EventBus.ai_response_received.connect(_on_test_response)
-	EventBus.ai_hint_ready.connect(_on_test_hint)
 
 	var before_msgs := chat.get_node("%Messages").get_child_count()
 	chat.get_node("%InputEdit").text = "Where should I aim?"
@@ -129,7 +188,7 @@ func _run() -> void:
 	_check(captured_histories.size() == 1 and int(captured_histories[0]) == 0, "Context switch clears old conversation history")
 	_check(AIManager.get_remaining_budget(1) == p1_budget_before and AIManager.get_remaining_budget(2) == AIManager.MAX_REQUESTS_PER_ROUND - 1, "Players have independent equal assistance budgets")
 
-	# 5. Malformed JSON, HTTP 500, timeout, unavailable proxy, and cancellation
+	# 5. Pure LLM error handling: malformed JSON, HTTP 500, timeout, unavailable proxy, and cancellation
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
 	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
@@ -137,7 +196,7 @@ func _run() -> void:
 	)
 	AIManager.ask("Malformed test", snap, 1)
 	await _frames(4)
-	_check(_last_response.get("source") == "fallback" and _is_natural_reply(_last_hint), "Malformed JSON triggers natural offline fallback")
+	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Malformed JSON emits non-blocking error notice")
 
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
@@ -146,7 +205,7 @@ func _run() -> void:
 	)
 	AIManager.ask("HTTP 500 test", snap, 1)
 	await _frames(4)
-	_check(_last_response.get("source") == "fallback" and _is_natural_reply(_last_hint), "HTTP 500 triggers natural offline fallback")
+	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "HTTP 500 emits non-blocking error notice")
 
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
@@ -155,7 +214,7 @@ func _run() -> void:
 	)
 	AIManager.ask("Timeout test", snap, 1)
 	await _frames(4)
-	_check(_last_response.get("source") == "fallback" and _is_natural_reply(_last_hint), "Timeout triggers natural offline fallback")
+	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Timeout emits non-blocking error notice")
 
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
@@ -164,7 +223,7 @@ func _run() -> void:
 	)
 	AIManager.ask("Unavailable proxy test", snap, 1)
 	await _frames(4)
-	_check(_last_response.get("source") == "fallback" and _is_natural_reply(_last_hint), "Unavailable proxy triggers natural offline fallback")
+	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Unavailable proxy emits non-blocking error notice")
 
 	# Mid-flight cancellation must drop deferred response
 	AIManager.clear_cache()
@@ -203,17 +262,107 @@ func _run() -> void:
 	_check(wav.size() == 44 + frames.size() * 2, "WAV encoder outputs exact 44-byte header + PCM samples")
 	_check(wav.slice(0, 4).get_string_from_ascii() == "RIFF", "WAV starts with RIFF header")
 	_check(wav.slice(8, 12).get_string_from_ascii() == "WAVE", "WAV has WAVE marker")
+	var red_prof: Dictionary = vb.get_voice_profile("red")
+	var black_prof: Dictionary = vb.get_voice_profile("black")
+	var blue_prof: Dictionary = vb.get_voice_profile("blue")
+	_check(float(black_prof.get("pitch", 1.0)) < float(red_prof.get("pitch", 1.0)) and float(blue_prof.get("pitch", 1.0)) > float(red_prof.get("pitch", 1.0)), "VoiceBridge exposes distinct per-bird pitch profiles")
 	vb.queue_free()
 
-	# 8. Closing AIChat restores slingshot
+	# 8. Closing AIChat restores slingshot + Mute toggle stops AI without pausing
 	chat.get_node("%CloseBtn").pressed.emit()
 	await _frames(3)
 	_check(not chat.is_open and not chat.get_node("%Card").visible, "CloseBtn closes AIChat")
 	_check(game.sling.enabled, "Closing AIChat re-enables slingshot")
 
+	# 9. Discrete events (shot_settled, player_idle, round_won, round_lost) + Mute button
+	_transport_calls = 0
+	_captured_requests.clear()
+	AIManager.clear_cache()
+	AIManager.reset_round_budget()
+	AIManager.set_transport_override(func(_url: String, body: String) -> Dictionary:
+		_transport_calls += 1
+		var req = JSON.parse_string(body)
+		if req is Dictionary:
+			_captured_requests.append(req)
+		return {
+			"result": HTTPRequest.RESULT_SUCCESS,
+			"code": 200,
+			"body": JSON.stringify({"reply": "Nice aim—aim just beneath the beam!", "mood": "confident"}),
+		}
+	)
+	AIManager._last_event_msec_by_player.clear()
+	game._trigger_shot_settled(1)
+	await _frames(4)
+	_check(_transport_calls == 1 and str(_captured_requests[0].get("mode", "")) == "event", "shot_settled triggers discrete event LLM call")
+
+	AIManager._last_event_msec_by_player.clear()
+	game._idle_hint_sent = false
+	game._on_idle_timeout()
+	await _frames(4)
+	_check(_transport_calls == 2 and int(_captured_requests[1].get("event_details", {}).get("idle_seconds", 0)) == int(game.IDLE_HINT_SECONDS), "12s idle timeout triggers player_idle LLM event")
+
+	AIManager._last_event_msec_by_player.clear()
+	game._trigger_companion_event("round_won", {"won": true, "score": 1500}, 1)
+	await _frames(4)
+	_check(_transport_calls == 3 and "round_won" in str(_captured_requests[2].get("question", "")), "round_won event reaches LLM backend")
+
+	# Mute toggle via %MuteBtn stops triggers without pausing the match
+	chat.get_node("%MuteBtn").button_pressed = true
+	await _frames(2)
+	_check(Preferences.assistant_muted and not tree.paused, "Mute toggle mutes companion without pausing match")
+	var calls_while_muted := _transport_calls
+	AIManager.request_greeting(snap, 1)
+	AIManager.trigger_event("round_lost", {"won": false}, snap, 1)
+	await _frames(3)
+	_check(_transport_calls == calls_while_muted, "Muted companion blocks automatic greeting and event requests")
+	chat.get_node("%MuteBtn").button_pressed = false
+	await _frames(2)
+	_check(not Preferences.assistant_muted, "Unmuting %MuteBtn restores assistant state")
+
+	# 10. Bird selection in Preferences & Settings UI + optional slingshot bird visual swap
+	Preferences.set_assistant_bird("yellow")
+	Preferences.set_apply_bird_to_slingshot(true)
+	await _frames(3)
+	_check("CHUCK COACH" in chat.get_node("%Title").text, "AIChat header updates dynamically for selected bird (Chuck)")
+	var bird_tex: Texture2D = game.active_bird.get_node("Sprite2D").texture
+	_check(bird_tex != null and "yellow" in bird_tex.resource_path, "Single-player slingshot bird swaps when apply_bird_to_slingshot is enabled")
+
 	EventBus.ai_response_received.disconnect(_on_test_response)
 	EventBus.ai_hint_ready.disconnect(_on_test_hint)
+
+	tree.change_scene_to_file("res://scenes/ui/Settings.tscn")
+	await _frames(30)
+	var settings := tree.current_scene
+	_check(is_instance_valid(settings) and settings.get_node("%BirdSelect").item_count == 5, "Settings offers all 5 bird characters (red..white)")
+	_check(settings.get_node("%VoiceSelect").item_count >= 6, "Settings offers multiple AI voice sound sets")
+	settings.get_node("%BirdSelect").select(3)
+	settings.get_node("%BirdSelect").item_selected.emit(3)
+	settings.get_node("%VoiceSelect").select(2)
+	settings.get_node("%VoiceSelect").item_selected.emit(2)
+	settings.get_node("%SlingshotBirdCheck").toggled.emit(false)
+	await _frames(2)
+	_check(Preferences.assistant_bird == "black" and Preferences.assistant_voice == "deep_bass" and not Preferences.apply_bird_to_slingshot, "Settings companion, voice set, and slingshot toggle update Preferences")
+	var vb_voice := VoiceBridge.new()
+	var bass_prof: Dictionary = vb_voice.get_voice_profile("red", "deep_bass")
+	var crisp_prof: Dictionary = vb_voice.get_voice_profile("red", "crisp_alto")
+	_check(float(bass_prof.get("pitch", 1.0)) < float(crisp_prof.get("pitch", 1.0)) and str(bass_prof.get("chime", "")) != str(crisp_prof.get("chime", "")), "Voice presets customize both pitch/rate and chime sound set")
+	vb_voice.free()
+	var settings_panel: Control = settings.get_node("Panel")
+	var settings_vbox: Control = settings.get_node("VBox")
+	_bounds(settings_panel, "Settings panel")
+	_bounds(settings_vbox, "Settings VBox")
+	var panel_rect := settings_panel.get_global_rect()
+	var vbox_rect := settings_vbox.get_global_rect()
+	var left_pad := vbox_rect.position.x - panel_rect.position.x
+	var right_pad := (panel_rect.position.x + panel_rect.size.x) - (vbox_rect.position.x + vbox_rect.size.x)
+	_check(absf(left_pad - right_pad) < 2.0 and left_pad >= 24.0 and right_pad >= 24.0, "Settings panel has symmetric left/right padding around VBox (L=%.1f, R=%.1f)" % [left_pad, right_pad])
+	_check(panel_rect.size.x <= 960.0 and panel_rect.size.y <= 540.0, "Settings panel fits inside 960x540 minimum viewport (%s)" % [panel_rect.size])
+
 	AIManager.set_transport_override(Callable())
+	Preferences.save_path = _saved_cfg_path
+	Preferences.load_settings()
+	if FileAccess.file_exists(_temp_cfg_path):
+		DirAccess.remove_absolute(_temp_cfg_path)
 	Preferences.master_volume = _saved_volumes[0]
 	Preferences.music_volume = _saved_volumes[1]
 	Preferences.effects_volume = _saved_volumes[2]

@@ -16,7 +16,20 @@ var _reported_structure_hit := false
 
 func _ready() -> void:
 	freeze = true
+	add_to_group("slingshot_birds")
 	body_entered.connect(_on_body_entered)
+	apply_bird_appearance()
+
+
+func apply_bird_appearance() -> void:
+	if not is_instance_valid($Sprite2D):
+		return
+	var tex_path := "res://assets/characters/birds/red.tres"
+	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
+		tex_path = Preferences.get_bird_texture_path()
+	var custom_tex := load(tex_path) as Texture2D
+	if custom_tex != null:
+		$Sprite2D.texture = custom_tex
 
 
 func launch(velocity: Vector2) -> void:
