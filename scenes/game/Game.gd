@@ -112,6 +112,7 @@ func _ready() -> void:
 	EventBus.targets_updated.emit(_total_targets, _total_targets)
 	AudioManager.play_music("game")
 	_round_finished = false
+	AIManager.warm_up()
 	turns.start_match([1], int(level.get("birds")) if level_number >= 0 else 3)
 	_reset_idle_timer()
 	if not GameState.is_online:
@@ -181,6 +182,7 @@ func begin_online_match(config: Dictionary) -> Error:
 	_clear_level()
 	_load_online_arenas(level_path, player_ids, match_seed)
 	_register_level_bodies()
+	AIManager.warm_up()
 
 	var level_number: int = Series.LEVELS.find(level_path)
 	EventBus.level_loaded.emit(level_number + 1, Series.ROUNDS, str(level.get("title")) if level_number >= 0 else "Online Match")

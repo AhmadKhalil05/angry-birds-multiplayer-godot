@@ -2,6 +2,7 @@
 """Validate real tower destruction and the five-level campaign on Godot 4.3."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -25,7 +26,7 @@ def main():
                 engine, "--headless", "--path", str(ROOT), "--resolution", resolution,
                 "--fixed-fps", "120", "--log-file", str(Path(directory) / f"{resolution}.log"),
                 "res://debug/CampaignTests.tscn",
-            ], capture_output=True, text=True, timeout=75)
+            ], env={**os.environ, "AB_AI_DISABLED": "1"}, capture_output=True, text=True, timeout=75)
             output = result.stdout + result.stderr
             summaries = [line.split(":", 1)[1] for line in output.splitlines() if line.startswith("LEVEL_TEST_RESULT:")]
             if result.returncode or not summaries or "SCRIPT ERROR" in output:

@@ -2,6 +2,7 @@
 """Exercise real Godot peers, including cancellation, reconnection and capacity."""
 from pathlib import Path
 import argparse
+import os
 import socket
 import subprocess
 import tempfile
@@ -42,7 +43,7 @@ def main():
                 command += ["res://debug/NavigationTests.tscn"]
             else:
                 command += ["res://debug/LobbySmoke.tscn", "--", f"--case={case}", f"--role={role}", f"--port={port}"]
-            process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(command, env={**os.environ, "AB_AI_DISABLED": "1"}, stdout=stream, stderr=subprocess.STDOUT)
             children.append((process, stream, output))
             return process, output
 

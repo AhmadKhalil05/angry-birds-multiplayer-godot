@@ -14,7 +14,7 @@ config/name="AngryBirdsMultiplayer"
 config/description="A slingshot physics game. Single-player and two-player lobby."
 config/tags=PackedStringArray("multiplayer", "physics", "2d")
 run/main_scene="res://scenes/ui/MainMenu.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/ui/icon.svg"
 
 [audio]

@@ -1,18 +1,26 @@
-name: Prepare Godot 4.3
-description: Install the pinned Linux runtime and import the checked-out game
+name: Prepare Godot 4.7 & NobodyWho
+description: Install the pinned Godot 4.7 runtime, NobodyWho GDExtension binaries, and import the checked-out game
 runs:
   using: composite
   steps:
     - uses: actions/setup-python@v7
       with:
         python-version: '3.12'
-    - name: Download the team's pinned Godot release
+    - name: Download the pinned Godot 4.7 release
       shell: bash
       run: |
-        curl --fail --location --retry 3 'https://downloads.godotengine.org/?version=4.3&flavor=stable&slug=linux.x86_64.zip&platform=linux.64' --output "$RUNNER_TEMP/godot-4.3.zip"
-        unzip -q "$RUNNER_TEMP/godot-4.3.zip" -d "$RUNNER_TEMP/godot-4.3"
-        chmod +x "$RUNNER_TEMP/godot-4.3/Godot_v4.3-stable_linux.x86_64"
-        echo "GODOT_BIN=$RUNNER_TEMP/godot-4.3/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+        curl --fail --location --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' --output "$RUNNER_TEMP/godot-4.7.zip"
+        unzip -q "$RUNNER_TEMP/godot-4.7.zip" -d "$RUNNER_TEMP/godot-4.7"
+        chmod +x "$RUNNER_TEMP/godot-4.7/Godot_v4.7.2-stable_linux.x86_64"
+        echo "GODOT_BIN=$RUNNER_TEMP/godot-4.7/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+    - name: Fetch NobodyWho v13.0.0 GDExtension binaries (excluded from Git due to 100 MB limit)
+      shell: bash
+      run: |
+        if [ ! -f addons/nobodywho/libnobodywho-godot-x86_64-unknown-linux-gnu-release.so ]; then
+          curl --fail --location --retry 3 'https://github.com/nobodywho-ooo/nobodywho/releases/download/nobodywho-godot-v13.0.0/nobodywho-godot-nobodywho-godot-v13.0.0.zip' --output "$RUNNER_TEMP/nobodywho.zip"
+          unzip -oq "$RUNNER_TEMP/nobodywho.zip" -d "$RUNNER_TEMP/nobodywho-unzip"
+          cp -rn "$RUNNER_TEMP/nobodywho-unzip/addons/nobodywho/"* addons/nobodywho/ 2>/dev/null || cp -r "$RUNNER_TEMP/nobodywho-unzip/addons/nobodywho/"* addons/nobodywho/
+        fi
     - name: Verify project and engine versions
       shell: bash
       run: |
@@ -20,8 +28,8 @@ runs:
         from pathlib import Path
         import os, subprocess
         version = subprocess.check_output([os.environ['GODOT_BIN'], '--version'], text=True).strip()
-        assert version.startswith('4.3.'), version
-        assert 'config/features=PackedStringArray("4.3",' in Path('project.godot').read_text()
+        assert version.startswith('4.7.'), version
+        assert 'config/features=PackedStringArray("4.7",' in Path('project.godot').read_text()
         print('Validated runtime:', version)
         PY
     - name: Import a clean checkout with Godot 4.3

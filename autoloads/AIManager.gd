@@ -1,25 +1,40 @@
 extends Node
 ## Global AI Companion manager (Autoload: "AIManager").
-## Routes greetings, discrete game events, and player chat asynchronously
-## through the backend proxy (ai_proxy/) so API keys never reach the client.
+## Runs completely offline on-device via NobodyWho (GGUF + llama.cpp Vulkan/Metal)
+## with streaming token updates, native tool calling, per-player budgets,
+## board-state caching, and context isolation across matches/levels/players.
 
-const DEFAULT_PROXY_URL := "http://127.0.0.1:8787"
-const DEFAULT_CONFIG_PATH := "user://ai_config.cfg"
-const REQUEST_TIMEOUT := 45.0
+const CoachPrompts = preload("res://scripts/ai/CoachPrompts.gd")
+const LocalModelLoader = preload("res://scripts/ai/LocalModelLoader.gd")
+const GameTools = preload("res://scripts/ai/GameTools.gd")
+
 const MIN_COOLDOWN_SEC := 2.0
 const MIN_EVENT_COOLDOWN_SEC := 4.0
 const MAX_REQUESTS_PER_ROUND := 16
 const MAX_CACHE_ENTRIES := 64
 const MAX_HISTORY := 4
+const CONTEXT_SIZE := 2048
+const MAX_STREAM_TOKENS := 160
+const TEMPERATURE := 0.4
 
-var proxy_url := DEFAULT_PROXY_URL
-var auth_token := ""
 var last_source := "ready"
-var last_http_status := 0
-var last_transport_result := -1
+var model_name := LocalModelLoader.DEFAULT_MODEL_FILENAME
+var resolved_model_path := ""
+var last_load_ms := 0
+var last_ttft_ms := 0
+var last_total_ms := 0
 
-var _http: HTTPRequest
-var _stt_http: HTTPRequest
+var _tools: GameTools
+var _nw_model: Variant = null
+var _nw_chat: Variant = null
+var _nw_tools: Array = []
+var _model_loading := false
+var _copy_thread: Thread = null
+var _copy_pct := -1
+var _copy_done := false
+var _copy_err: Error = OK
+var _copy_dest := ""
+
 var _pending := false
 var _request_generation := 0
 var _pending_generation := 0
@@ -29,7 +44,9 @@ var _pending_mode := "chat"
 var _pending_persona := "red"
 var _pending_snapshot: Dictionary = {}
 var _pending_cache_key := ""
+var _pending_event_details: Dictionary = {}
 var _active_context := ""
+var _active_chat_key := ""
 var _last_request_msec_by_player: Dictionary = {}
 var _last_event_msec_by_player: Dictionary = {}
 var _round_requests_by_player: Dictionary = {}
@@ -37,57 +54,31 @@ var _cache: Dictionary = {}
 var _cache_order: Array[String] = []
 var _history: Array = []
 var _transport_override: Callable = Callable()
-var _stt_callback: Callable = Callable()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	load_proxy_config()
-	_http = HTTPRequest.new()
-	_http.timeout = REQUEST_TIMEOUT
-	_http.request_completed.connect(_on_http_completed)
-	add_child(_http)
-
-	_stt_http = HTTPRequest.new()
-	_stt_http.timeout = 15.0
-	_stt_http.request_completed.connect(_on_stt_completed)
-	add_child(_stt_http)
-
+	model_name = LocalModelLoader.get_configured_filename()
+	_tools = GameTools.new()
 	Preferences.assistant_settings_changed.connect(_on_preferences_changed)
 
 
-func load_proxy_config(config_path: String = DEFAULT_CONFIG_PATH) -> void:
-	proxy_url = DEFAULT_PROXY_URL
-	auth_token = ""
-	var config := ConfigFile.new()
-	if not config_path.is_empty() and config.load(config_path) == OK:
-		var cfg_url := str(config.get_value("ai", "proxy_url", "")).strip_edges().trim_suffix("/")
-		var cfg_tok := str(config.get_value("ai", "auth_token", "")).strip_edges()
-		if not cfg_url.is_empty():
-			proxy_url = cfg_url
-		if not cfg_tok.is_empty():
-			auth_token = cfg_tok
-	var env_url := OS.get_environment("AB_AI_PROXY_URL").strip_edges().trim_suffix("/")
-	if not env_url.is_empty():
-		proxy_url = env_url
-	var env_tok := OS.get_environment("AB_AI_PROXY_TOKEN").strip_edges()
-	if not env_tok.is_empty():
-		auth_token = env_tok
-
-
-func set_proxy_config(url: String, token: String = "") -> void:
-	var clean := url.strip_edges().trim_suffix("/")
-	proxy_url = clean if not clean.is_empty() else DEFAULT_PROXY_URL
-	auth_token = token.strip_edges()
+func _exit_tree() -> void:
+	cancel_pending()
+	if _copy_thread != null and _copy_thread.is_started():
+		_copy_thread.wait_to_finish()
 
 
 func set_transport_override(handler: Callable) -> void:
+	## Deterministic hook used by headless unit tests to simulate streaming/errors without a 2.5 GB GGUF.
 	_transport_override = handler
 
 
 func clear_history() -> void:
 	_history.clear()
 	clear_cache()
+	if is_instance_valid(_nw_chat) and _nw_chat.has_method("reset_history"):
+		_nw_chat.reset_history()
 
 
 func reset_round_budget() -> void:
@@ -108,20 +99,22 @@ func clear_cache() -> void:
 func cancel_pending() -> void:
 	_request_generation += 1
 	if _pending:
-		_http.cancel_request()
 		_pending = false
+		if is_instance_valid(_nw_chat) and _nw_chat.has_method("stop_generation"):
+			_nw_chat.stop_generation()
 		EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
-	cancel_transcription()
 
 
 func cancel_transcription() -> void:
-	if is_instance_valid(_stt_http):
-		_stt_http.cancel_request()
-	_stt_callback = Callable()
+	pass
 
 
 func is_busy() -> bool:
 	return _pending
+
+
+func chat_is_busy() -> bool:
+	return _pending and _pending_mode == "chat"
 
 
 func _on_preferences_changed() -> void:
@@ -129,15 +122,26 @@ func _on_preferences_changed() -> void:
 		cancel_pending()
 
 
+func warm_up() -> void:
+	## Starts asynchronous first-run model copy & worker initialization in the background.
+	if OS.get_environment("AB_AI_DISABLED") == "1":
+		return
+	if Preferences.assistant_muted or _transport_override.is_valid():
+		return
+	if is_instance_valid(_nw_model) or _model_loading:
+		return
+	_ensure_model_ready()
+
+
 func request_greeting(snapshot: Dictionary, player_id: int = 1) -> void:
-	if Preferences.assistant_muted:
+	if Preferences.assistant_muted or (OS.get_environment("AB_AI_DISABLED") == "1" and not _transport_override.is_valid()):
 		return
 	var prompt := "Greet the player, briefly explain how to aim and shoot, and report the level status."
 	_dispatch_llm(prompt, snapshot, player_id, "greeting", {})
 
 
 func trigger_event(event_name: String, details: Dictionary, snapshot: Dictionary, player_id: int = 1) -> void:
-	if Preferences.assistant_muted:
+	if Preferences.assistant_muted or (OS.get_environment("AB_AI_DISABLED") == "1" and not _transport_override.is_valid()):
 		return
 	var is_end_event := event_name in ["round_won", "round_lost", "round_draw"]
 	if is_end_event and _pending:
@@ -151,10 +155,6 @@ func trigger_event(event_name: String, details: Dictionary, snapshot: Dictionary
 	_last_event_msec_by_player[player_id] = now_msec
 	var prompt := "React briefly to game event: %s." % event_name
 	_dispatch_llm(prompt, snapshot, player_id, "event", details)
-
-
-func chat_is_busy() -> bool:
-	return _pending and _pending_mode == "chat"
 
 
 func can_submit_chat(question: String, snapshot: Dictionary, player_id: int) -> bool:
@@ -175,15 +175,13 @@ func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
 		EventBus.ai_status_changed.emit(false, "Muted")
 		EventBus.ai_response_received.emit(player_id, {
 			"reply": "I'm muted right now. Unmute me if you want advice!",
-			"suggested_angle_deg": null,
-			"suggested_power_pct": null,
-			"target_hint": null,
 			"mood": "cautious",
 			"source": "muted",
 			"mode": "chat",
+			"persona": Preferences.assistant_bird,
 		})
 		return
-	# A direct question takes priority over a pending automatic reaction.
+	# Direct player questions supersede automatic background event reactions.
 	if _pending and _pending_mode != "chat":
 		cancel_pending()
 	_dispatch_llm(question, snapshot, player_id, "chat", {})
@@ -242,137 +240,293 @@ func _dispatch_llm(question: String, snapshot: Dictionary, player_id: int, mode:
 	_pending_persona = persona
 	_pending_snapshot = snapshot.duplicate(true)
 	_pending_cache_key = cache_key
+	_pending_event_details = event_details.duplicate(true)
 	if mode == "chat":
 		_last_request_msec_by_player[player_id] = now_msec
 	_round_requests_by_player[player_id] = used + 1
 	EventBus.ai_status_changed.emit(true, "Thinking...")
 
-	var payload_snapshot := snapshot.duplicate(true)
-	payload_snapshot["player_id"] = player_id
-	var payload := {
-		"snapshot": payload_snapshot,
-		"question": clean_q,
-		"history": _history,
-		"persona": persona,
-		"mode": mode,
-	}
-	if not event_details.is_empty():
-		payload["event_details"] = event_details
-	var body := JSON.stringify(payload)
-
 	if _transport_override.is_valid():
-		var response = _transport_override.call(proxy_url + "/v1/chat", body)
-		if response is Dictionary:
-			_handle_mock_transport(response, _pending_generation)
+		_tools.set_snapshot_provider(func() -> Dictionary: return _pending_snapshot)
+		var req_payload := {
+			"snapshot": _pending_snapshot,
+			"question": clean_q,
+			"history": _history,
+			"persona": persona,
+			"mode": mode,
+		}
+		if not event_details.is_empty():
+			req_payload["event_details"] = event_details
+		var response = _transport_override.call("local://nobodywho", JSON.stringify(req_payload))
+		_handle_mock_response.call_deferred(_pending_generation, response)
+		return
+
+	_run_local_generation(_pending_generation)
+
+
+func _run_local_generation(gen: int) -> void:
+	if not is_instance_valid(_nw_model):
+		var ready := await _ensure_model_ready()
+		if gen != _request_generation or not _pending:
+			return
+		if not ready:
+			_pending = false
+			_emit_error(
+				_pending_player_id,
+				_pending_mode,
+				"Local AI model (%s) is missing or corrupted. Place it in user://models/ or models/." % model_name
+			)
 			return
 
-	var headers := _build_headers("application/json")
-	var err := _http.request(proxy_url.trim_suffix("/") + "/v1/chat", headers, HTTPClient.METHOD_POST, body)
-	if err != OK:
+	var persona := _pending_persona
+	var mode := _pending_mode
+	var sys_prompt := CoachPrompts.build_system_prompt(persona, mode, true)
+	var chat_key := "%s|%s|%s" % [_active_context, persona, mode]
+
+	if not is_instance_valid(_nw_chat):
+		var ok := await _create_nobodywho_chat(sys_prompt)
+		if gen != _request_generation or not _pending:
+			return
+		if not ok:
+			_pending = false
+			_emit_error(_pending_player_id, _pending_mode, "Failed to initialize local AI companion.")
+			return
+		_active_chat_key = chat_key
+	elif _active_chat_key != chat_key:
+		_active_chat_key = chat_key
+		# Switch mode/persona instructions cleanly for this turn without leaking stale mode framing.
+		if _nw_chat.has_method("set_system_prompt"):
+			_nw_chat.set_system_prompt(sys_prompt)
+		if mode != "chat" and _nw_chat.has_method("reset_history"):
+			_nw_chat.reset_history()
+
+	_tools.set_snapshot_provider(func() -> Dictionary: return _pending_snapshot)
+	var user_prompt := CoachPrompts.build_user_prompt(_pending_question, _pending_snapshot, _pending_event_details)
+
+	var t_start := Time.get_ticks_msec()
+	last_ttft_ms = 0
+	var stream = _nw_chat.ask(user_prompt)
+	if not (stream is Object) or not stream.has_method("next_token"):
 		_pending = false
-		_emit_error(_pending_player_id, _pending_mode, "Can't reach the AI coach proxy right now.")
-
-
-func transcribe_audio(wav_bytes: PackedByteArray, callback: Callable) -> void:
-	if wav_bytes.is_empty():
-		if callback.is_valid():
-			callback.call(false, "I didn't catch anything—try holding Mic a little longer.")
+		_emit_error(_pending_player_id, _pending_mode, "Local AI companion did not return a valid token stream.")
 		return
-	_stt_callback = callback
-	_stt_http.cancel_request()
-	var headers := _build_headers("audio/wav")
-	var err := _stt_http.request_raw(proxy_url.trim_suffix("/") + "/v1/stt", headers, HTTPClient.METHOD_POST, wav_bytes)
-	if err != OK and _stt_callback.is_valid():
-		var cb := _stt_callback
-		_stt_callback = Callable()
-		cb.call(false, "Voice input is unavailable right now—type your question instead.")
 
+	var raw_acc := ""
+	var token_count := 0
+	var last_emitted := ""
+	while true:
+		if gen != _request_generation or Preferences.assistant_muted:
+			if _nw_chat.has_method("stop_generation"):
+				_nw_chat.stop_generation()
+			_pending = false
+			EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
+			return
+		var tok = await stream.next_token()
+		if gen != _request_generation or Preferences.assistant_muted:
+			if _nw_chat.has_method("stop_generation"):
+				_nw_chat.stop_generation()
+			_pending = false
+			EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
+			return
+		if tok == null or (tok is String and tok.is_empty()):
+			break
+		if last_ttft_ms == 0:
+			last_ttft_ms = Time.get_ticks_msec() - t_start
+		raw_acc += str(tok)
+		token_count += 1
+		var visible_partial := CoachPrompts.strip_think_tags(raw_acc, true)
+		if not visible_partial.is_empty() and visible_partial != last_emitted:
+			last_emitted = visible_partial
+			EventBus.ai_response_updated.emit(_pending_player_id, visible_partial, _pending_mode, _pending_persona)
+		if token_count >= MAX_STREAM_TOKENS:
+			if _nw_chat.has_method("stop_generation"):
+				_nw_chat.stop_generation()
+			break
 
-func _build_headers(content_type: String) -> PackedStringArray:
-	var headers := PackedStringArray(["Content-Type: " + content_type])
-	if not auth_token.is_empty():
-		headers.append("Authorization: Bearer " + auth_token)
-	return headers
-
-
-func _handle_mock_transport(response: Dictionary, gen: int) -> void:
-	var result_code := int(response.get("result", HTTPRequest.RESULT_SUCCESS))
-	var http_code := int(response.get("code", 200))
-	var raw_body: String = str(response.get("body", "{}"))
-	_complete_http.call_deferred(gen, result_code, http_code, PackedStringArray(), raw_body.to_utf8_buffer())
-
-
-func _on_http_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	_complete_http(_pending_generation, result, response_code, headers, body)
-
-
-func _complete_http(gen: int, result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	last_total_ms = Time.get_ticks_msec() - t_start
 	if not _pending or gen != _request_generation:
 		return
 	_pending = false
 
+	var cleaned := CoachPrompts.clean_reply(raw_acc)
+	if cleaned.is_empty():
+		_emit_error(_pending_player_id, _pending_mode, "The companion had nothing to say. Try asking again.")
+		return
+
+	var data := {
+		"reply": cleaned,
+		"mood": "confident",
+		"source": "llm",
+		"mode": _pending_mode,
+		"persona": _pending_persona,
+		"ttft_ms": last_ttft_ms,
+		"total_ms": last_total_ms,
+	}
+	if _pending_mode == "chat":
+		_store_cache(_pending_cache_key, data)
+	_emit_success(_pending_player_id, _pending_question, data, "Ready (Local)")
+
+
+func _ensure_model_ready() -> bool:
+	if is_instance_valid(_nw_model):
+		return true
+	if _model_loading:
+		while _model_loading:
+			await get_tree().process_frame
+		return is_instance_valid(_nw_model)
+
+	if OS.get_environment("AB_AI_DISABLED") == "1":
+		return false
+
+	_model_loading = true
+	if not ClassDB.class_exists(&"NobodyWhoModel"):
+		_model_loading = false
+		return false
+
+	var lookup := LocalModelLoader.resolve_ready_model_path(model_name)
+	var status := str(lookup.get("status", "missing"))
+	var target_path := str(lookup.get("path", ""))
+
+	if status == "needs_copy":
+		var src := str(lookup.get("source_path", ""))
+		var dst := str(lookup.get("dest_path", ""))
+		EventBus.ai_status_changed.emit(true, "Copying AI model (0%)...")
+		_copy_pct = 0
+		_copy_done = false
+		_copy_err = OK
+		_copy_dest = dst
+		_copy_thread = Thread.new()
+		_copy_thread.start(func():
+			_copy_err = LocalModelLoader.copy_to_user_atomic(src, dst, func(pct: int, _copied: int, _total: int):
+				_copy_pct = pct
+			)
+			_copy_done = true
+		)
+		var shown_pct := -1
+		while not _copy_done:
+			if _copy_pct != shown_pct:
+				shown_pct = _copy_pct
+				EventBus.ai_status_changed.emit(true, "Copying AI model (%d%%)..." % shown_pct)
+			await get_tree().process_frame
+		_copy_thread.wait_to_finish()
+		_copy_thread = null
+		if _copy_err != OK:
+			_model_loading = false
+			return false
+		target_path = dst
+	elif status != "ready":
+		_model_loading = false
+		return false
+
+	resolved_model_path = target_path
+	EventBus.ai_status_changed.emit(true, "Loading local AI...")
+	var t0 := Time.get_ticks_msec()
+	var task = ClassDB.class_call_static(&"NobodyWhoModel", &"create", target_path, {})
+	var created = await task
+	last_load_ms = Time.get_ticks_msec() - t0
+	_nw_model = created
+	_model_loading = false
+	if is_instance_valid(_nw_model):
+		EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready (Local)")
+		return true
+	return false
+
+
+func _create_nobodywho_chat(system_prompt: String) -> bool:
+	if not is_instance_valid(_nw_model) or not ClassDB.class_exists(&"NobodyWhoChat"):
+		return false
+	_nw_tools = _tools.build_nobodywho_tools()
+	var sampler = ClassDB.class_call_static(&"NobodyWhoSamplerPresets", &"temperature", TEMPERATURE)
+	var cfg := {
+		"system_prompt": system_prompt,
+		"n_ctx": CONTEXT_SIZE,
+		"use_gpu": true,
+		"sampler": sampler,
+		"template_variables": {"enable_thinking": false},
+		"tools": _nw_tools,
+	}
+	var task = ClassDB.class_call_static(&"NobodyWhoChat", &"create", _nw_model, cfg)
+	var created = await task
+	_nw_chat = created
+	return is_instance_valid(_nw_chat)
+
+
+func _handle_mock_response(gen: int, response: Variant) -> void:
+	if not _pending or gen != _request_generation:
+		return
 	if Preferences.assistant_muted:
+		_pending = false
 		EventBus.ai_status_changed.emit(false, "Muted")
 		return
 
-	last_http_status = response_code
-	last_transport_result = result
-	var parsed: Dictionary = {}
-	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
-		var raw_text := body.get_string_from_utf8()
+	if response is Dictionary:
+		var code := int(response.get("code", 200))
+		var result_code := int(response.get("result", 0))
+		if response.has("chunks") and response["chunks"] is Array:
+			var acc := ""
+			for chunk in (response["chunks"] as Array):
+				acc += str(chunk)
+				var vis := CoachPrompts.strip_think_tags(acc, true)
+				if not vis.is_empty():
+					EventBus.ai_response_updated.emit(_pending_player_id, vis, _pending_mode, _pending_persona)
+				await get_tree().process_frame
+				if gen != _request_generation or Preferences.assistant_muted:
+					_pending = false
+					return
+			_pending = false
+			var clean := CoachPrompts.clean_reply(acc)
+			if clean.is_empty():
+				_emit_error(_pending_player_id, _pending_mode, "No reply received from mocked local backend.")
+				return
+			var data := {
+				"reply": clean,
+				"mood": "confident",
+				"source": "llm",
+				"mode": _pending_mode,
+				"persona": _pending_persona,
+			}
+			if _pending_mode == "chat":
+				_store_cache(_pending_cache_key, data)
+			_emit_success(_pending_player_id, _pending_question, data, "Ready (Local)")
+			return
+
+		_pending = false
+		if result_code != 0 or code != 200:
+			_emit_error(_pending_player_id, _pending_mode, str(response.get("error", "Local AI model unavailable.")))
+			return
 		var json_parser := JSON.new()
-		if json_parser.parse(raw_text) == OK and json_parser.data is Dictionary and json_parser.data.get("reply") is String and not str(json_parser.data.reply).strip_edges().is_empty():
-			parsed = _normalize_payload(json_parser.data, _pending_mode, _pending_persona)
-
-	if parsed.is_empty():
-		var msg := "Coach offline. %d birds left, %d targets remaining. Pull back and release to launch." % [
-			int(_pending_snapshot.get("birds_left", 0)), int(_pending_snapshot.get("targets_left", 0))]
-		if response_code == 503:
-			msg = "Coach not configured. Set up a model on the proxy to get live advice."
-		elif response_code == 401:
-			msg = "The coach could not connect. Check the proxy token."
-		elif response_code >= 500:
-			msg = "The model is unavailable. Try again in a moment."
-		elif result == HTTPRequest.RESULT_TIMEOUT:
-			msg = "The AI coach took too long to answer. Try asking again in a moment."
-		elif response_code == 429:
-			msg = "Too many questions right now—give the AI coach a few seconds."
-		_emit_error(_pending_player_id, _pending_mode, msg)
+		var raw_reply := ""
+		if json_parser.parse(str(response.get("body", "{}"))) == OK and json_parser.data is Dictionary and json_parser.data.get("reply") is String:
+			raw_reply = str(json_parser.data.get("reply", "")).strip_edges()
+		if raw_reply.is_empty():
+			_emit_error(_pending_player_id, _pending_mode, "Invalid output from local AI companion.")
+			return
+		var parsed: Dictionary = json_parser.data
+		var cleaned := CoachPrompts.clean_reply(raw_reply)
+		var data := {
+			"reply": cleaned,
+			"mood": str(parsed.get("mood", "confident")) if parsed is Dictionary else "confident",
+			"source": "llm",
+			"mode": _pending_mode,
+			"persona": _pending_persona,
+		}
+		if _pending_mode == "chat":
+			_store_cache(_pending_cache_key, data)
+		_emit_success(_pending_player_id, _pending_question, data, "Ready (Local)")
 		return
 
-	if _pending_mode == "chat":
-		_store_cache(_pending_cache_key, parsed)
-	var status := "Cached" if parsed.get("source") == "cache" else "Online"
-	_emit_success(_pending_player_id, _pending_question, parsed, status)
-
-
-func _on_stt_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	if not _stt_callback.is_valid():
-		return
-	var cb := _stt_callback
-	_stt_callback = Callable()
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		cb.call(false, "Mic input needs a Gemini proxy. You can still type." if response_code == 501 else "Voice input is unavailable. Type your question instead.")
-		return
-	var json_parser := JSON.new()
-	if json_parser.parse(body.get_string_from_utf8()) == OK and json_parser.data is Dictionary and not str(json_parser.data.get("text", "")).strip_edges().is_empty():
-		cb.call(true, str(json_parser.data["text"]).strip_edges())
-	else:
-		cb.call(false, "I couldn't make out that question—try speaking closer or typing.")
+	_pending = false
+	_emit_error(_pending_player_id, _pending_mode, "Local AI backend returned unsupported data.")
 
 
 func _emit_error(player_id: int, mode: String, message: String) -> void:
 	last_source = "error"
 	if mode != "chat":
-		# Keep background event failures quiet so gameplay never gets spammed when offline.
 		EventBus.ai_status_changed.emit(false, "Offline")
 		return
-	EventBus.ai_status_changed.emit(false, "Coach unavailable")
+	EventBus.ai_status_changed.emit(false, "Model unavailable")
 	EventBus.ai_response_received.emit(player_id, {
 		"reply": message,
-		"suggested_angle_deg": null,
-		"suggested_power_pct": null,
-		"target_hint": null,
 		"mood": "cautious",
 		"source": "error",
 		"mode": mode,
@@ -429,7 +583,8 @@ func _make_cache_key(snapshot: Dictionary, question: String, player_id: int, per
 			])
 	block_sig.sort()
 
-	var raw := "%s|%s|%d|%s|%d|%s|%s|%s" % [
+	var raw := "%s|%s|%s|%d|%s|%d|%s|%s|%s" % [
+		model_name,
 		persona,
 		mode,
 		player_id,
@@ -440,43 +595,3 @@ func _make_cache_key(snapshot: Dictionary, question: String, player_id: int, per
 		norm_q,
 	]
 	return JSON.stringify([raw, snapshot.get("match_id", ""), snapshot.get("score", 0), snapshot.get("side", ""), snapshot.get("cup_round", 0), snapshot.get("cards", [])]).sha256_text()
-
-
-static func _normalize_payload(raw: Dictionary, mode: String, persona: String) -> Dictionary:
-	var reply := str(raw.get("reply", "")).strip_edges().left(280)
-	var angle = raw.get("suggested_angle_deg", null)
-	if angle is int or angle is float:
-		angle = clampi(roundi(float(angle)), 5, 75)
-	else:
-		angle = null
-
-	var power = raw.get("suggested_power_pct", null)
-	if power is int or power is float:
-		power = clampi(roundi(float(power)), 25, 100)
-	else:
-		power = null
-
-	var target_hint = raw.get("target_hint", null)
-	if target_hint != null:
-		target_hint = str(target_hint).strip_edges().left(60)
-		if str(target_hint).is_empty():
-			target_hint = null
-
-	var mood := str(raw.get("mood", "confident")).strip_edges().to_lower()
-	if mood not in ["confident", "cautious", "amused"]:
-		mood = "confident"
-
-	var src := str(raw.get("source", "llm"))
-	if src not in ["llm", "cache", "error"]:
-		src = "llm"
-
-	return {
-		"reply": reply,
-		"suggested_angle_deg": angle,
-		"suggested_power_pct": power,
-		"target_hint": target_hint,
-		"mood": mood,
-		"source": src,
-		"mode": mode,
-		"persona": persona,
-	}

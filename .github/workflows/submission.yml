@@ -3,7 +3,7 @@ name: Submission
 on:
   workflow_dispatch:
   push:
-    branches: [integration/final-ai, main]
+    branches: [integration/final-ai, feature/ai/nobodywho-local-llm, main]
 
 permissions:
   contents: read
@@ -12,44 +12,37 @@ jobs:
   verify:
     name: ${{ matrix.check }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        check: [Windows, LiveCoach]
-    env:
-      GODOT_BIN: ${{ github.workspace }}/../Godot_v4.3-stable_linux.x86_64
-      AI_PROVIDER: ollama
-      AI_MODEL: qwen2.5:1.5b
+        check: [Windows, LiveLocalLLM]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Import with Godot 4.3
+      - uses: ./.github/actions/godot-43
+      - name: Download Qwen3 GGUF sidecar and verify embedded chat template
         run: |
-          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d ..
-          chmod +x "$GODOT_BIN"
-          python3 tools/run_lobby.py --prepare-only
-      - name: Get Windows template
+          mkdir -p models
+          curl --fail --location --retry 3 'https://huggingface.co/NobodyWho/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf' -o models/Qwen_Qwen3-1.7B-Q4_K_M.gguf
+          python3 tools/verify_gguf.py models/Qwen_Qwen3-1.7B-Q4_K_M.gguf --require-chat-template --require-arch qwen3 --expect-sha256 3ebcddd7418577d7c6e64d35aece35fd4a7b7ac16aa75b84aa4179f257e656f0
+      - name: Get Windows export template (4.7.2-stable)
         if: matrix.check == 'Windows'
         run: |
-          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz' -o "$RUNNER_TEMP/templates.zip"
-          unzip -j "$RUNNER_TEMP/templates.zip" templates/windows_release_x86_64.exe -d "$HOME/.local/share/godot/export_templates/4.3.stable"
-      - name: Export Windows game and launch the resulting resource pack
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o "$RUNNER_TEMP/templates.zip"
+          unzip -j "$RUNNER_TEMP/templates.zip" templates/windows_release_x86_64.exe -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+      - name: Export Windows game with offline GGUF sidecar and boot check
         if: matrix.check == 'Windows'
         shell: bash
         run: |
-          dest="$RUNNER_TEMP/Windows"
-          mkdir -p "$dest/ai_proxy"
-          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "$dest/FortressCup.exe"
+          python3 tools/package_release.py --platform windows --godot "$GODOT_BIN" --out "$RUNNER_TEMP/out"
+          dest="$RUNNER_TEMP/out/FortressCup-Windows-x64"
           test -s "$dest/FortressCup.exe"
           test -s "$dest/FortressCup.pck"
-          cp ai_proxy/server.py ai_proxy/.env.example ai_proxy/README.md "$dest/ai_proxy/"
-          cp README.md "$dest/"
-          mkdir -p "$dest/assets"
-          cp -R assets/licenses assets/README.md "$dest/assets/"
-          cp -R docs "$dest/"
+          test -s "$dest/models/Qwen_Qwen3-1.7B-Q4_K_M.gguf"
+          test ! -d "$dest/ai_proxy"
           cd "$dest"
           "$GODOT_BIN" --headless --main-pack FortressCup.pck --quit-after 15 2>&1 | tee "$RUNNER_TEMP/pack.log"
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|ERROR:' "$RUNNER_TEMP/pack.log"; then
@@ -60,18 +53,10 @@ jobs:
         if: matrix.check == 'Windows'
         with:
           name: FortressCup-Windows-x64
-          path: ${{ runner.temp }}/Windows/
+          path: ${{ runner.temp }}/out/FortressCup-Windows-x64/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30
-      - name: Load the test model on this runner
-        if: matrix.check == 'LiveCoach'
-        run: |
-          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.11.10
-          curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:11434/api/version
-      - name: Download the local test model
-        if: matrix.check == 'LiveCoach'
-        run: docker exec ollama ollama pull "$AI_MODEL"
-      - name: Test the live coach from the in-game chat drawer
-        if: matrix.check == 'LiveCoach'
-        run: python3 tools/run_demo.py --ollama "$AI_MODEL" --smoke-test
+      - name: Test on-device NobodyWho companion in the chat drawer
+        if: matrix.check == 'LiveLocalLLM'
+        run: python3 tools/run_demo.py --smoke-test --godot "$GODOT_BIN"

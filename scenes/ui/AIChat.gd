@@ -7,9 +7,10 @@ const VoiceBridgeScript = preload("res://scripts/ai/VoiceBridge.gd")
 
 var is_open := false
 var _voice: Node
-var _recording_active := false
 var _last_match_id := ""
 var _toast_timer: Timer
+var _streaming_msg_label: Label = null
+var _streaming_mode := ""
 
 
 func _ready() -> void:
@@ -20,7 +21,6 @@ func _ready() -> void:
 
 	_voice = VoiceBridgeScript.new()
 	_voice.name = "VoiceBridge"
-	_voice.recording_timed_out.connect(_on_record_timeout)
 	add_child(_voice)
 
 	_toast_timer = Timer.new()
@@ -37,9 +37,9 @@ func _ready() -> void:
 	%QuickStatusBtn.pressed.connect(func(): _submit_question("How are we doing on birds and pigs?"))
 	%MuteBtn.toggled.connect(_on_mute_toggled)
 	%VoiceBtn.toggled.connect(_on_voice_toggled)
-	%MicBtn.pressed.connect(_on_mic_pressed)
 
 	EventBus.ai_chat_toggled.connect(_on_chat_toggled)
+	EventBus.ai_response_updated.connect(_on_ai_response_updated)
 	EventBus.ai_response_received.connect(_on_ai_response)
 	EventBus.ai_status_changed.connect(_on_ai_status_changed)
 	EventBus.level_loaded.connect(_on_level_loaded)
@@ -48,7 +48,7 @@ func _ready() -> void:
 	Preferences.assistant_settings_changed.connect(_sync_assistant_ui)
 
 	_last_match_id = GameState.match_id
-	%MicBtn.visible = _voice.can_record()
+	%MicBtn.visible = false
 	%VoiceBtn.visible = _voice.has_tts_voice() or DisplayServer.get_name() == "headless"
 	%Card.visible = false
 	%ToastCard.visible = false
@@ -83,9 +83,6 @@ func _on_chat_toggled(opened: bool) -> void:
 		%InputEdit.grab_focus()
 	else:
 		%Card.visible = false
-		_stop_mic_if_active(false)
-		AIManager.cancel_transcription()
-		%MicBtn.disabled = false
 		_voice.stop_speaking()
 
 
@@ -110,11 +107,10 @@ func _on_session_exited(_reason: String) -> void:
 
 
 func _reset_conversation() -> void:
-	_stop_mic_if_active(false)
 	_voice.stop_speaking()
-	AIManager.cancel_transcription()
+	_streaming_msg_label = null
+	_streaming_mode = ""
 	%InputEdit.clear()
-	%MicBtn.disabled = false
 	for child in %Messages.get_children():
 		child.queue_free()
 	%ToastCard.visible = false
@@ -160,6 +156,22 @@ func _on_ai_status_changed(is_loading: bool, status_text: String) -> void:
 		button.disabled = waiting
 
 
+func _on_ai_response_updated(player_id: int, partial_text: String, mode: String, persona: String) -> void:
+	var expected_id: int = GameState.local_peer_id if GameState.is_online else 1
+	if player_id != expected_id or Preferences.assistant_muted:
+		return
+	if partial_text.is_empty():
+		return
+	if _streaming_msg_label == null or not is_instance_valid(_streaming_msg_label) or _streaming_mode != mode:
+		_streaming_mode = mode
+		_streaming_msg_label = _append_coach_message(partial_text, {"persona": persona})
+	else:
+		_streaming_msg_label.text = partial_text
+		_scroll_to_bottom.call_deferred()
+	if not is_open and (mode == "greeting" or mode == "event"):
+		_show_toast(_speaker_name(persona), partial_text, false)
+
+
 func _on_ai_response(player_id: int, data: Dictionary) -> void:
 	var expected_id: int = GameState.local_peer_id if GameState.is_online else 1
 	if player_id != expected_id:
@@ -169,14 +181,21 @@ func _on_ai_response(player_id: int, data: Dictionary) -> void:
 		return
 	var reply := str(data.get("reply", "")).strip_edges()
 	if reply.is_empty():
-		return
-	_append_coach_message(reply, data)
-	if source == "error":
+		_streaming_msg_label = null
 		return
 	var mode := str(data.get("mode", "chat"))
 	var persona := str(data.get("persona", Preferences.assistant_bird))
+	if _streaming_msg_label != null and is_instance_valid(_streaming_msg_label) and _streaming_mode == mode:
+		_streaming_msg_label.text = reply
+		_scroll_to_bottom.call_deferred()
+	else:
+		_append_coach_message(reply, data)
+	_streaming_msg_label = null
+	_streaming_mode = ""
+	if source == "error":
+		return
 	if not is_open and (mode == "greeting" or mode == "event") and not Preferences.assistant_muted and source != "muted":
-		_show_toast(_speaker_name(persona), reply)
+		_show_toast(_speaker_name(persona), reply, true)
 	if not Preferences.assistant_muted and source != "muted":
 		_voice.speak(reply, persona)
 
@@ -184,8 +203,8 @@ func _on_ai_response(player_id: int, data: Dictionary) -> void:
 func _on_mute_toggled(muted: bool) -> void:
 	Preferences.set_assistant_muted(muted)
 	if muted:
-		_stop_mic_if_active(false)
-		%MicBtn.disabled = false
+		_streaming_msg_label = null
+		_streaming_mode = ""
 		_voice.stop_speaking()
 		%ToastCard.visible = false
 		if is_instance_valid(_toast_timer):
@@ -224,62 +243,17 @@ func _sync_assistant_ui() -> void:
 		%StatusLabel.text = "Muted"
 
 
-func _show_toast(speaker: String, text: String) -> void:
+func _show_toast(speaker: String, text: String, start_auto_hide: bool = true) -> void:
 	if not is_instance_valid(%ToastCard):
 		return
 	%ToastSpeaker.text = speaker.to_upper()
 	%ToastLabel.text = text
 	%ToastCard.visible = true
 	if is_instance_valid(_toast_timer):
-		_toast_timer.start(8.0)
-
-
-func _on_mic_pressed() -> void:
-	if not _recording_active:
-		if _voice.start_recording():
-			_recording_active = true
-			%MicBtn.text = "Stop"
-			%StatusLabel.text = "Listening..."
+		if start_auto_hide:
+			_toast_timer.start(8.0)
 		else:
-			%StatusLabel.text = "Mic unavailable"
-	else:
-		_stop_mic_if_active(true)
-
-
-func _on_record_timeout() -> void:
-	if _recording_active:
-		_stop_mic_if_active(true)
-
-
-func _stop_mic_if_active(transcribe: bool) -> void:
-	if not _recording_active:
-		return
-	_recording_active = false
-	%MicBtn.text = "Mic"
-	if not transcribe:
-		_voice.cancel_recording()
-		%StatusLabel.text = "Ready"
-		return
-
-	var wav: PackedByteArray = _voice.stop_and_encode_wav()
-	if wav.is_empty():
-		%StatusLabel.text = "No audio heard"
-		return
-
-	%StatusLabel.text = "Listening..."
-	%MicBtn.disabled = true
-	AIManager.transcribe_audio(
-		wav,
-		func(ok: bool, result_text: String) -> void:
-			%MicBtn.disabled = false
-			if ok:
-				%InputEdit.text = result_text
-				%StatusLabel.text = "Ready"
-				_on_send_pressed()
-			else:
-				%StatusLabel.text = "Voice unavailable"
-				_append_coach_message(result_text, {})
-	)
+			_toast_timer.stop()
 
 
 func _append_player_message(text: String) -> void:
@@ -293,12 +267,13 @@ func _speaker_name(persona_id: String = "") -> String:
 	return str(Preferences.BIRD_LABELS.get(key, Preferences.get_assistant_bird_name()))
 
 
-# Display natural advice without technical metadata.
-func _append_coach_message(text: String, meta: Dictionary) -> void:
+# Display natural advice without technical metadata; return msg label so tokens can stream live.
+func _append_coach_message(text: String, meta: Dictionary) -> Label:
 	var speaker := _speaker_name(str(meta.get("persona", Preferences.assistant_bird)))
 	var bubble := _make_bubble(speaker, text, Color("f5ead0"), HORIZONTAL_ALIGNMENT_LEFT)
 	%Messages.add_child(bubble)
 	_scroll_to_bottom.call_deferred()
+	return bubble.get_meta("msg_label") as Label
 
 
 func _make_bubble(
@@ -338,6 +313,7 @@ func _make_bubble(
 	msg.add_theme_constant_override("line_spacing", 4)
 	msg.add_theme_color_override("font_color", UIStyle.INK)
 	col.add_child(msg)
+	box.set_meta("msg_label", msg)
 	return box
 
 

@@ -2,6 +2,7 @@
 """Play real two-process ENet matches, validate replication, and kill peers in flight."""
 import argparse
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -39,7 +40,7 @@ def main():
                 engine, "--headless", "--path", str(ROOT), "--resolution", resolution,
                 "--fixed-fps", "120", "--log-file", str(directory / f"protocol-{resolution}.log"),
                 "res://debug/MatchProtocolTests.tscn",
-            ], capture_output=True, text=True, timeout=45)
+            ], env={**os.environ, "AB_AI_DISABLED": "1"}, capture_output=True, text=True, timeout=45)
             output = result.stdout + result.stderr
             summaries = [line.split(":", 1)[1] for line in output.splitlines() if line.startswith("MATCH_PROTOCOL_RESULT:")]
             if result.returncode or not summaries or "SCRIPT ERROR" in output or "FAIL [" in output:
@@ -54,7 +55,7 @@ def main():
             result = subprocess.run([
                 engine, "--headless", "--path", str(ROOT), "--fixed-fps", "60",
                 "--log-file", str(directory / "duel-cup.log"), "res://debug/DuelCupTests.tscn",
-            ], capture_output=True, text=True, timeout=90)
+            ], env={**os.environ, "AB_AI_DISABLED": "1"}, capture_output=True, text=True, timeout=90)
             output = result.stdout + result.stderr
             summaries = [line.split(":", 1)[1] for line in output.splitlines() if line.startswith("DUEL_CUP_RESULT:")]
             if result.returncode or not summaries or "SCRIPT ERROR" in output or "FAIL [" in output:
@@ -82,7 +83,7 @@ def main():
                            "--max-fps", "120", "--log-file", str(path.with_suffix(".engine.log")),
                            "res://debug/OnlineMatchSmoke.tscn", "--", f"--role={role}",
                            f"--case={case}", f"--level={level}", f"--port={port}"]
-                children[role] = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT)
+                children[role] = subprocess.Popen(command, env={**os.environ, "AB_AI_DISABLED": "1"}, stdout=stream, stderr=subprocess.STDOUT)
 
             def wait_for(role, marker, timeout=15):
                 deadline = time.monotonic() + timeout
