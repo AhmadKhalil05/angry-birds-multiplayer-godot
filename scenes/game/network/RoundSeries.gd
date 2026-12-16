@@ -1,9 +1,14 @@
 extends RefCounted
 ## Round wins decide the cup. Total points break ties.
 
-const Campaign = preload("res://scenes/game/levels/Campaign.gd")
 const TITLES := ["Outpost", "Twin towers", "Citadel", "The bridge", "Stronghold", "Sun steps", "Frost ravine", "Sky keep"]
-const LEVELS := Campaign.LEVELS + [
+# Godot 4.3 requires a literal for a cross-script constant array.
+const LEVELS := [
+	"res://scenes/game/levels/Level01.tscn",
+	"res://scenes/game/levels/Level02.tscn",
+	"res://scenes/game/levels/Level03.tscn",
+	"res://scenes/game/levels/Level04.tscn",
+	"res://scenes/game/levels/Level05.tscn",
 	"res://scenes/game/levels/Level06.tscn",
 	"res://scenes/game/levels/Level07.tscn",
 	"res://scenes/game/levels/Level08.tscn",

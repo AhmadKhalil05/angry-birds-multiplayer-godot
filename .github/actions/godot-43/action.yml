@@ -33,8 +33,18 @@ runs:
         output = result.stdout + result.stderr
         print(output)
         if result.returncode != 0:
-            first = next((x for x in output.splitlines() if 'SCRIPT ERROR' in x or 'Parse Error' in x), 'Import or startup validation failed')
-            print("::error title=Godot import::" + first)
+            from pathlib import Path
+            diagnostics = {}
+            for log in Path('.godot/lobby-demo').glob('*.log'):
+                lines = log.read_text(errors='replace').splitlines()
+                for index, line in enumerate(lines):
+                    if 'Parse Error' in line or 'SCRIPT ERROR' in line:
+                        location = lines[index + 1].strip() if index + 1 < len(lines) else ''
+                        diagnostics.setdefault(line, location)
+            if not diagnostics:
+                print("::error title=Godot import::Import or startup validation failed")
+            for message, location in list(diagnostics.items())[:8]:
+                print("::error title=Godot import::" + (message + " " + location).replace("%", "%25"))
             raise SystemExit(result.returncode)
         assert not any(marker in output for marker in ['SCRIPT ERROR', 'Parse Error', 'Failed to load', 'Error importing'])
         PY
