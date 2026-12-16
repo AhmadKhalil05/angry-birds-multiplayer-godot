@@ -1,0 +1,40 @@
+name: Prepare Godot 4.3
+description: Install the pinned Linux runtime and import the checked-out game
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+    - name: Download the team's pinned Godot release
+      shell: bash
+      run: |
+        curl --fail --location --retry 3 'https://downloads.godotengine.org/?version=4.3&flavor=stable&slug=linux.x86_64.zip&platform=linux.64' --output "$RUNNER_TEMP/godot-4.3.zip"
+        unzip -q "$RUNNER_TEMP/godot-4.3.zip" -d "$RUNNER_TEMP/godot-4.3"
+        chmod +x "$RUNNER_TEMP/godot-4.3/Godot_v4.3-stable_linux.x86_64"
+        echo "GODOT_BIN=$RUNNER_TEMP/godot-4.3/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+    - name: Verify project and engine versions
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import os, subprocess
+        version = subprocess.check_output([os.environ['GODOT_BIN'], '--version'], text=True).strip()
+        assert version.startswith('4.3.'), version
+        assert 'config/features=PackedStringArray("4.3",' in Path('project.godot').read_text()
+        print('Validated runtime:', version)
+        PY
+    - name: Import a clean checkout with Godot 4.3
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import os, subprocess
+        result = subprocess.run(['python3', 'tools/run_lobby.py', '--prepare-only'], capture_output=True, text=True, timeout=190)
+        output = result.stdout + result.stderr
+        print(output)
+        if result.returncode != 0:
+            first = next((x for x in output.splitlines() if 'SCRIPT ERROR' in x or 'Parse Error' in x), 'Import or startup validation failed')
+            print("::error title=Godot import::" + first)
+            raise SystemExit(result.returncode)
+        assert not any(marker in output for marker in ['SCRIPT ERROR', 'Parse Error', 'Failed to load', 'Error importing'])
+        PY

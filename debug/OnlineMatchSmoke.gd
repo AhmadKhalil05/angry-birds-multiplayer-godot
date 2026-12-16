@@ -15,6 +15,7 @@ var game: Node
 var _client_ready := false
 var _invalid_done := false
 var _remote_digest: Dictionary = {}
+var _compared_match_id := ""
 var _last_acted_turn := -1
 var _shots_taken := 0
 var _round := 1
@@ -279,18 +280,25 @@ func _verify_result(draw: bool) -> void:
 		_check(game.get_player_arena(1).get_remaining_targets() > 0, "guest's shots never destroy the host's separate fort")
 		_check(int(GameState.players[1].fortress) == 100 and int(GameState.players[guest_id].fortress) < 100, "both peers present independent authoritative fortress bars")
 	await _capture("draw" if draw else ("victory" if role == "client" else "defeat"))
+	# Screenshot encoding can finish at different times. Never let the guest
+	# clear both worlds through Return to lobby while the host is comparing them.
+	var match_id := GameState.match_id
+	var local := _digest()
 	if role == "client":
-		_report_digest.rpc_id(1, _digest())
+		_report_digest.rpc_id(1, match_id, local)
+		if not await _until(func(): return _compared_match_id == match_id, "host compared this round before either peer leaves"):
+			return
 	else:
 		if not await _until(func(): return not _remote_digest.is_empty(), "guest reports its actual presented world"):
 			return
-		var local := _digest()
-		_check(local.players == _remote_digest.players and local.pigs == _remote_digest.pigs, "world target count and authoritative scores agree")
+		_check(local.players == _remote_digest.players, "authoritative player stats agree in %s round %d" % [scenario, _round])
+		_check(local.pigs == _remote_digest.pigs, "world target counts agree in %s round %d" % [scenario, _round])
 		_check(local.bodies.keys() == _remote_digest.bodies.keys(), "both worlds contain the same surviving objects")
 		for id in local.bodies:
 			if _remote_digest.bodies.has(id):
 				_check(local.bodies[id].position.distance_to(_remote_digest.bodies[id].position) < 0.5, "settled body poses agree: " + str(id))
 				_check(is_equal_approx(float(local.bodies[id].health), float(_remote_digest.bodies[id].health)), "surviving body health agrees: " + str(id))
+		_digest_compared.rpc(match_id)
 	await tree.create_timer(0.2).timeout
 
 
@@ -454,8 +462,14 @@ func _invalid_complete() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _report_digest(digest: Dictionary) -> void:
-	_remote_digest = digest.duplicate(true)
+func _report_digest(match_id: String, digest: Dictionary) -> void:
+	if role == "host" and match_id == GameState.match_id and multiplayer.get_remote_sender_id() == MatchSession.config.player_ids[1]:
+		_remote_digest = digest.duplicate(true)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _digest_compared(match_id: String) -> void:
+	_compared_match_id = match_id
 
 
 func _scene_is(path: String) -> bool:
