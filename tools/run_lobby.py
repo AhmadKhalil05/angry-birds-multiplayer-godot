@@ -18,35 +18,46 @@ def main():
         args.godot = resolve_godot(args.godot)
     except RuntimeError as error:
         parser.error(str(error))
+    log_dir = prepare(args.godot)
+    if args.prepare_only:
+        print("Project assets are ready.")
+        return
+    open_lobby(args.godot, args.port, log_dir)
+
+
+def prepare(engine, env=None):
     log_dir = ROOT / ".godot/lobby-demo"
     log_dir.mkdir(parents=True, exist_ok=True)
     print("Importing project assets with Godot 4.3...", flush=True)
     imported = subprocess.run([
-        args.godot, "--headless", "--editor", "--path", str(ROOT), "--import", "--quit",
-    ], capture_output=True, text=True, timeout=180)
+        engine, "--headless", "--editor", "--path", str(ROOT), "--import", "--quit",
+    ], env=env, capture_output=True, text=True, timeout=180)
     output = imported.stdout + imported.stderr
     (log_dir / "import.log").write_text(output)
     if imported.returncode or any(marker in output for marker in ["SCRIPT ERROR", "Parse Error", "Failed to load", "Error importing"]):
         raise SystemExit("Project import failed. See " + str(log_dir / "import.log") + "\n" + output[-4000:])
     probe = subprocess.run([
-        args.godot, "--headless", "--path", str(ROOT), "--script", "res://debug/LaunchCheck.gd",
-    ], capture_output=True, text=True, timeout=30)
+        engine, "--headless", "--path", str(ROOT), "--script", "res://debug/LaunchCheck.gd",
+    ], env=env, capture_output=True, text=True, timeout=30)
     output = probe.stdout + probe.stderr
     (log_dir / "startup-check.log").write_text(output)
     if probe.returncode or "READY_FOR_LAUNCH" not in output or any(marker in output for marker in ["SCRIPT ERROR", "Parse Error", "Failed to load"]):
         raise SystemExit("Startup validation failed. See " + str(log_dir / "startup-check.log") + "\n" + output[-4000:])
-    if args.prepare_only:
-        print("Project assets are ready.")
-        return
+    return log_dir
+
+
+def open_lobby(engine, port, log_dir, env=None):
+    children = []
     for role, x in [("host", 20), ("client", 180)]:
-        command = [args.godot, "--path", str(ROOT), "--resolution", "960x540",
+        command = [engine, "--path", str(ROOT), "--resolution", "960x540",
                    "--position", f"{x},80", "--log-file", str(log_dir / f"{role}.log"),
                    "res://debug/LobbyDemo.tscn", "--", f"--lobby-role={role}",
-                   f"--lobby-port={args.port}"]
+                   f"--lobby-port={port}"]
         with (log_dir / f"{role}-console.log").open("w") as stream:
-            subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+            children.append(subprocess.Popen(command, env=env, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True))
     print("Opened Host and Guest. Click I'm ready in both windows, then Start match on Host.")
-    print("Logs:", log_dir)
+    print("Logs:", log_dir, flush=True)
+    return children
 
 
 if __name__ == "__main__":

@@ -2,7 +2,25 @@ extends Node2D
 
 const BACKGROUND = preload("res://assets/backgrounds/colored_grass.png")
 const BIRD = preload("res://assets/characters/birds/red.tres")
+const GroundGrid = preload("res://scripts/Grid.gd")
+const GROUND_TILES = preload("res://assets/tiles/EnvironmentTileSet.tres")
 var queued_birds := 2
+
+
+func _ready() -> void:
+	# Online arenas create their own scenery inside separate SubViewports.
+	var tiles := get_node_or_null("TileMapLayer") as TileMapLayer
+	if tiles == null:
+		tiles = TileMapLayer.new()
+		tiles.name = "TileMapLayer"
+		tiles.tile_set = GROUND_TILES
+		add_child(tiles)
+	tiles.position = Vector2(0, 624)
+	tiles.scale = GroundGrid.CELL_SIZE / Vector2(tiles.tile_set.tile_size)
+	tiles.collision_enabled = false
+	var cells := GroundGrid.ground_cells(1280.0)
+	for cell in cells:
+		tiles.set_cell(cell, cells[cell], Vector2i.ZERO)
 
 
 func set_queue(count: int) -> void:
@@ -13,12 +31,6 @@ func set_queue(count: int) -> void:
 func _draw() -> void:
 	draw_rect(Rect2(0, -1600, 1280, 1600), Color("cef3f7"))
 	draw_texture_rect(BACKGROUND, Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 624, 1280, 96), Color("8b6239"))
-	draw_rect(Rect2(0, 624, 1280, 12), Color("649a32"))
-	draw_rect(Rect2(0, 624, 1280, 4), Color("a3cc59"))
-	for index in range(43):
-		var x := index * 31.0 + 8.0
-		draw_line(Vector2(x, 638), Vector2(x + 6, 642), Color("b3844c"), 2.0, true)
 	var bird_tex: Texture2D = BIRD
 	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
 		var custom_tex := load(Preferences.get_bird_texture_path()) as Texture2D

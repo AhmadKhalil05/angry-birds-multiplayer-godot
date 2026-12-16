@@ -39,6 +39,9 @@ func _run() -> void:
 	game = tree.current_scene
 	_check(game.scene_file_path == "res://scenes/game/Game.tscn", "Play opens the integrated game")
 	_check(GameState.players.size() == 1 and GameState.players.has(1), "single-player roster is fresh")
+	var tiles := game.get_node("Scenery/TileMapLayer") as TileMapLayer
+	_check(tiles.get_used_cells().size() == 44 and tiles.tile_set.get_terrain_sets_count() == 1, "The terrain grid spans the playfield")
+	_check(tiles.get_cell_tile_data(Vector2i.ZERO).get_custom_data("surface") == "grass" and tiles.get_cell_tile_data(Vector2i(19, 1)).get_custom_data("surface") == "soil", "The tile layer keeps grass and soil metadata")
 	_check(game.remaining_targets() == 3, "practice fixture is available for focused UI regression")
 	_check(game.turns.get_birds_left(1) == 3, "round starts with three birds")
 	_check(game.get_node("HUD").get_node("%ScoreP1").text == "0", "HUD starts at zero")

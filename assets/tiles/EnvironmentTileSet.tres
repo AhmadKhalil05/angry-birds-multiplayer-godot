@@ -13,6 +13,9 @@
 texture = ExtResource("1_hvesj")
 texture_region_size = Vector2i(70, 70)
 0:0/0 = 0
+0:0/0/terrain_set = 0
+0:0/0/terrain = 0
+0:0/0/custom_data_0 = "grass"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3nqmf"]
 texture = ExtResource("2_m88d5")
@@ -23,6 +26,9 @@ texture_region_size = Vector2i(70, 70)
 texture = ExtResource("3_fn3ip")
 texture_region_size = Vector2i(70, 70)
 0:0/0 = 0
+0:0/0/terrain_set = 0
+0:0/0/terrain = 1
+0:0/0/custom_data_0 = "soil"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_btkoo"]
 texture = ExtResource("4_l51nj")
@@ -51,6 +57,13 @@ texture_region_size = Vector2i(70, 70)
 
 [resource]
 tile_size = Vector2i(70, 70)
+terrain_set_0/mode = 2
+terrain_set_0/terrain_0/name = "Grass"
+terrain_set_0/terrain_0/color = Color(0.48, 0.7, 0.22, 1)
+terrain_set_0/terrain_1/name = "Soil"
+terrain_set_0/terrain_1/color = Color(0.64, 0.4, 0.2, 1)
+custom_data_layer_0/name = "surface"
+custom_data_layer_0/type = 4
 sources/0 = SubResource("TileSetAtlasSource_yrxas")
 sources/1 = SubResource("TileSetAtlasSource_3nqmf")
 sources/2 = SubResource("TileSetAtlasSource_yhp2f")

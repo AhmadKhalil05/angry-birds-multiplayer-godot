@@ -1,154 +1,45 @@
 # Angry Birds Multiplayer
 
-Godot **4.3** · GDScript · Python 3 AI Proxy · 1280 × 720
+A Godot 4.3 physics game with five solo forts and two-player LAN matches. In Fortress Cup you take turns on mirrored arenas. Win the most rounds to take the cup. Total points break a tie.
 
-A slingshot physics game featuring a five-level single-player campaign, destructible wood/glass/stone structures, saved records, a **live LLM-driven AI Bird Companion** (with selectable bird personas, voice/sound sets, greeting, discrete game-event reactions, and mute toggle), and two-player turn-based LAN duels with a five-round Fortress Cup.
+## Play
 
----
+- **Windows build** — Extract the entire Windows archive. Keep `FortressCup.exe` beside `FortressCup.pck` and launch the executable. The included [proxy guide](ai_proxy/README.md) covers live chat.
+- **Source** — Import `project.godot` into standard **Godot 4.3**, let the assets finish importing and press **F5**. Keep the project pinned to 4.3.
+- **Solo** — Select **Play** and choose Outpost. Clear each fort to unlock the next. Best scores and stars persist across launches.
+- **LAN** — Open **Multiplayer Lobby** on both machines. Create a room on Host and enter its LAN address and matching port on Guest. The default is UDP 7777. For two windows on one machine, use the launcher below.
 
-## Full Setup & Run Guide (Game + Live AI Companion)
+## Demo from the source folder
 
-### Prerequisites
-- **Godot 4.3** (standard build; do not save `project.godot` upgrades from newer versions)
-- **Python 3.10+** (used to run the local key-safe AI proxy; standard library only—no `pip install` needed)
-- An API key for **Groq**, **Google Gemini**, or **OpenAI** — **OR** local [Ollama](https://ollama.com/) (100% free, offline, no key)
+Use Python 3.10 or newer. The tools use the standard library. Set `GODOT_BIN` or append `--godot /path/to/Godot4.3` if the executable is outside the search paths. On Windows, use `py -3` in place of `python3`.
 
----
-
-### Step 1: Clone the repository and open in Godot 4.3
-```bash
-git clone https://github.com/AhmadKhalil05/angry-birds-multiplayer-godot.git
-cd angry-birds-multiplayer-godot
-```
-Open `project.godot` inside **Godot 4.3** (wait for assets to finish importing).
-
----
-
-### Step 2: Configure the AI Proxy (`.env`)
-API keys are **never** placed inside Godot files or committed to Git. Create your local config file inside `angry-birds-multiplayer-godot/ai_proxy/`:
-
-**PowerShell (Windows):**
-```powershell
-Copy-Item ai_proxy\.env.example ai_proxy\.env
-```
-
-**macOS / Linux:**
-```bash
-cp ai_proxy/.env.example ai_proxy/.env
-```
-
-Open `ai_proxy/.env` and configure **one** provider:
-
-#### Option A — Groq *(Fastest Tested, Free Tier)*
-```ini
-AI_PROVIDER=groq
-GROQ_API_KEY=your_groq_api_key_here
-AI_MODEL=qwen/qwen3.8-27b
-```
-*(Alternatively, `openai/gpt-oss-20b` is also supported; the proxy automatically enables low reasoning effort for `gpt-oss` models.)*
-
-#### Option B — Google Gemini *(Free Tier via Google AI Studio)*
-Create an unbilled free-tier API key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (`AIza...`):
-```ini
-AI_PROVIDER=gemini
-GEMINI_API_KEY=your_gemini_api_key_here
-AI_MODEL=gemini-2.5-flash-lite
-```
-
-#### Option C — OpenAI
-```ini
-AI_PROVIDER=openai
-OPENAI_API_KEY=your_openai_api_key_here
-AI_MODEL=gpt-4o-mini
-```
-
-#### Option D — Local Ollama *(No API Key, 100% Offline)*
-1. Install Ollama and pull a small local model:
-   ```bash
-   ollama pull qwen2.5:3b
-   ```
-2. Set in `ai_proxy/.env`:
-   ```ini
-   AI_PROVIDER=ollama
-   OLLAMA_URL=http://127.0.0.1:11434
-   AI_MODEL=qwen2.5:3b
-   ```
-
-> **Security note:** `ai_proxy/.env` is already listed in `.gitignore`. Never commit or share `.env` files or API keys.
-
----
-
-### Step 3: Start the AI Proxy Server
-Keep this terminal open while playing:
-
-```bash
-python ai_proxy/server.py
-```
-
-You should see:
-```text
-AI proxy listening on http://127.0.0.1:8787 (provider=..., model=..., configured=True, auth=False)
-```
-
-*(Optional health check: open `http://127.0.0.1:8787/health` in your browser—verify `"ok": true` and `"configured": true`.)*
-
----
-
-### Step 4: Run the Game & Customize Your AI Companion
-1. In **Godot 4.3**, press **F5** to launch `MainMenu.tscn`.
-2. Open **Settings** to customize:
-   - **Master / Music / Sound effects** volume sliders
-   - **AI companion**: choose from `Red`, `The Blues`, `Chuck`, `Bomb`, or `Matilda`
-   - **AI voice**: choose from 6 built-in sound sets (`Match Bird`, `Crisp & Bright`, `Deep Commander`, `Fast Tactician`, `Calm Mentor`, `Bird Chimes Only`) or any installed OS English TTS voice, and click **Test** to preview it
-   - **Bird in slingshot**: toggle whether your chosen companion bird also replaces the single-player slingshot bird sprite
-   - **Fullscreen** toggle
-3. Click **Play**, choose a level, and launch!
-
----
-
-### Step 5: Playing & AI Companion Controls
-
-| Input / Control | Action |
+| Demo | Command |
 |---|---|
-| Drag bird backward & release | Aim and fire the slingshot |
-| `A` / `D` | Adjust keyboard launch angle |
-| `W` / `S` | Adjust launch power |
-| `Space` | Launch bird (keyboard aiming) |
-| `C` or **Coach** button | Open / close the in-game AI Companion chat drawer |
-| **Mute** button (in Coach header) | Mute companion responses, event triggers, and TTS **without pausing the match** |
-| **Voice** button (in Coach header) | Toggle TTS voice readout on/off |
-| **Mic** button (when audio input is enabled) | Push-to-talk STT *(requires Gemini provider)* |
-| `Esc` | Close chat drawer or pause / resume |
+| Two connected windows without a managed proxy | `python3 tools/run_lobby.py` |
+| Two connected windows with Gemini | `python3 tools/run_demo.py --lobby --gemini` |
+| Two connected windows with local Ollama | `python3 tools/run_demo.py --lobby --ollama` |
+| Use the provider configured in `ai_proxy/.env` | `python3 tools/run_demo.py --lobby` |
+| Run a headless live model check | `python3 tools/run_demo.py --ollama --smoke-test` |
 
-How the AI Companion behaves during a round:
-- **Round greeting**: When a level starts, your bird greets you via a non-blocking preview toast (without locking the slingshot), explains how to shoot, and reports the current level status.
-- **Discrete event reactions**: Reacts once a shot settles, on **round win/loss**, and after **12 seconds** of aiming inactivity (never spams every physics frame).
-- **Live free-text Q&A**: Open **Coach** (`C`) and ask anything about your shot or the current tower. The system prompt restricts replies strictly to the game's rules, controls, and live board snapshot (off-topic questions are politely redirected back to the match).
-- **Pure LLM mode**: If the proxy is stopped or unreachable, the UI shows a concise non-blocking connection notice (`Proxy offline`) instead of hardcoded fake advice.
+For Gemini, enter a valid key at the hidden terminal prompt. The launcher keeps it in memory for this session. For local inference, start Ollama and run `ollama pull qwen2.5:1.5b` once before the demo. Keep the terminal open. Omit `--lobby` from the game launcher to start at the main menu.
 
----
+1. On Host, choose **Fortress Cup** or **Single round**. Click **I'm ready** in both windows, then **Start match** on Host.
+2. Open **Coach** and ask “Which support should I hit first?” Close the drawer to aim. The 60-second online clock keeps running.
+3. Take turns. Each clear awards 500 points per unused bird. After both players finish, both vote to continue. The next round swaps the starting player.
+4. Open **Settings** to change audio, fullscreen, companion, voice or the solo bird. The microphone needs a Gemini proxy and OS permission. Speech output uses installed system voices.
 
-### Step 6: Playing Two-Player LAN Multiplayer
-1. Start the game on both PCs (**Multiplayer lobby**).
-2. Default **Fortress Cup** plays all five forts in order; choose **Single round** to pick one level. Both players ready up; **Host** starts.
-3. **Optional — sharing one AI proxy on LAN**:
-   - On the host PC, set `AI_PROXY_HOST=0.0.0.0` (and recommended `AI_PROXY_TOKEN=<random-secret>`) in `ai_proxy/.env`, then start `python ai_proxy/server.py`.
-   - On the second PC, set environment variables `AB_AI_PROXY_URL=http://<HOST_LAN_IP>:8787` and `AB_AI_PROXY_TOKEN=<same-secret>` (or place them under `[ai]` in `user://ai_config.cfg`).
-4. For two visible local windows on one PC:
-   ```bash
-   python3 tools/run_lobby.py
-   ```
-See [LAN setup and online acceptance](docs/ONLINE_MULTIPLAYER.md) for details.
+## Controls
 
----
+| Action | Control |
+|---|---|
+| Aim and launch | Drag away from the tower, then release |
+| Change angle, power and launch | A/D, W/S, Space |
+| Alternative Guest controls | Left/Right, Up/Down, Enter |
+| Chat | C or Coach to open, Enter to send, Esc to close |
+| Menu | Esc pauses solo play and opens a local menu online |
+| Mute | Suppresses automatic coaching and speech |
 
-### Troubleshooting
-- **Chat says `"Can't reach the AI coach proxy right now"`**: Make sure `python ai_proxy/server.py` is running in a terminal and listening on `http://127.0.0.1:8787`.
-- **Gemini returns HTTP `402` (`RESOURCE_EXHAUSTED`)**: That key belongs to a Google Cloud project with depleted prepayment credits. Create a free-tier `AIza...` key in a new project at Google AI Studio, or switch to Groq (`AI_PROVIDER=groq`) or Ollama (`AI_PROVIDER=ollama`).
-- **Voice dropdown only shows presets (no Windows voices)**: Windows TTS voices are queried automatically at runtime (not in headless mode). Use the 6 built-in sound sets (`Match Bird`, `Crisp & Bright`, `Deep Commander`, `Fast Tactician`, `Calm Mentor`, `Bird Chimes Only`) or install extra English speech packs in Windows Settings -> Time & Language -> Speech.
-- **No microphone input button**: Push-to-talk **Mic** only appears when `audio/driver/enable_input` is enabled and STT requires `AI_PROVIDER=gemini`.
-
----
+Chat uses the selected model and the local player's live board. A missing service leaves the game playable and shows an offline status when you ask. Provider keys belong on the proxy. See the [proxy guide](ai_proxy/README.md) for provider selection, data flow and LAN access.
 
 ## Features
 
@@ -162,9 +53,7 @@ See [LAN setup and online acceptance](docs/ONLINE_MULTIPLAYER.md) for details.
 | Settings | Saved audio, fullscreen, 5-bird companion selector, optional slingshot sprite swap, 6+ AI voice/sound sets with live preview |
 | Multiplayer | Host/join, five-round Fortress Cup, single-round mode, mirrored Red/Blue arenas, synchronized turns and physics, 60-second shot clock, rematch voting and disconnect recovery |
 | TurnManager | Independent rules, shared by both single-player and online matches |
-| AI Companion | Pure-LLM proxy client (`AIManager` + `AIChat` + `ai_proxy/`), game-only guardrails, round greeting, discrete events, 12s idle hint, mute without pause, board-state caching, equal per-player budgets, and OS TTS + STT voice bonus |
-
-Clearing a level unlocks the next. Stars and best scores are saved locally across restarts; a lower replay result never overwrites a better record.
+| AI Companion | LLM proxy client (`AIManager` + `AIChat` + `ai_proxy/`), game-only guardrails, round greeting, discrete events, 12s idle hint, mute without pause, board-state caching, equal per-player budgets, and OS TTS + STT voice bonus |
 
 T, Y and G are not cheats in the real game. The separate `debug/UIDemo.tscn` supports T to update score/birds, G for victory, and L for defeat when checking the UI alone.
 
@@ -172,9 +61,10 @@ T, Y and G are not cheats in the real game. The separate `debug/UIDemo.tscn` sup
 
 ## Verify (Automated Tests)
 
-Tests require **Godot 4.3**. Set `GODOT_BIN` or pass `--godot /path/to/Godot4.3`:
+Tests use Godot 4.3. Set `GODOT_BIN` as needed. Run the commands from the repository root.
 
 ```bash
+python3 tools/run_lobby.py --prepare-only
 python3 -m unittest ai_proxy/test_server.py
 python3 tools/test_ai.py
 python3 tools/test_stage_one.py
@@ -184,6 +74,8 @@ python3 tools/test_lobby.py
 python3 tools/test_turn_manager.py
 python3 tools/test_online_match.py
 ```
+
+The **Godot 4.3** workflow runs the regression suite and captures gameplay screens. **Submission** exports the Windows executable, boots its resource pack and checks a real model through the chat drawer.
 
 For a local visual capture, run `debug/VisualReview.tscn` with a rendering device. Images are written to `.godot/previews/`.
 
@@ -202,6 +94,7 @@ For a local visual capture, run `debug/VisualReview.tscn` with a rendering devic
 | `scenes/game/Game.gd` | Match lifecycle, round greeting, discrete event & 12s idle hooks, pause and restart |
 | `scenes/game/slingshot/` | Pointer/keyboard aiming and bird physics (`Bird.gd` supports optional SP sprite swap) |
 | `scenes/game/objects/` | Reusable Block/Pig scenes and contact-based health/damage |
+| `scripts/Grid.gd`, `scenes/game/Scenery.gd` | TileMapLayer terrain, surface metadata and grid placement |
 | `scenes/game/levels/` | Five authored levels, level effects and campaign order |
 | `scenes/game/network/TurnManager.gd` | Standalone turn and bird-allocation rules |
 | `scenes/ui/` | UI scenes/controllers and shared `GameUI.gd` styling |

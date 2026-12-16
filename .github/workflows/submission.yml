@@ -47,6 +47,9 @@ jobs:
           test -s "$dest/FortressCup.pck"
           cp ai_proxy/server.py ai_proxy/.env.example ai_proxy/README.md "$dest/ai_proxy/"
           cp README.md "$dest/"
+          mkdir -p "$dest/assets"
+          cp -R assets/licenses assets/README.md "$dest/assets/"
+          cp -R docs "$dest/"
           cd "$dest"
           "$GODOT_BIN" --headless --main-pack FortressCup.pck --quit-after 15 2>&1 | tee "$RUNNER_TEMP/pack.log"
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|ERROR:' "$RUNNER_TEMP/pack.log"; then
@@ -65,19 +68,10 @@ jobs:
         if: matrix.check == 'LiveCoach'
         run: |
           docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.11.10
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
-          docker exec ollama ollama pull "$AI_MODEL"
-          curl -fsS http://127.0.0.1:11434/api/generate -d "{\"model\":\"$AI_MODEL\",\"keep_alive\":\"5m\"}"
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:11434/api/version
+      - name: Download the local test model
+        if: matrix.check == 'LiveCoach'
+        run: docker exec ollama ollama pull "$AI_MODEL"
       - name: Test the live coach from the in-game chat drawer
         if: matrix.check == 'LiveCoach'
-        shell: bash
-        run: |
-          python3 -u ai_proxy/server.py &
-          proxy_pid=$!
-          trap 'kill "$proxy_pid"' EXIT
-          curl -fsS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:8787/health
-          timeout 90 "$GODOT_BIN" --headless --path . --max-fps 60 res://debug/LiveCoachSmoke.tscn 2>&1 | tee "$RUNNER_TEMP/coach.log"
-          grep -q LIVE_COACH_OK "$RUNNER_TEMP/coach.log"
-          if grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/coach.log"; then
-            exit 1
-          fi
+        run: python3 tools/run_demo.py --ollama "$AI_MODEL" --smoke-test

@@ -1,39 +1,27 @@
-# Local & LAN AI Proxy (`[BACKEND_SERVICE]` — `ai_proxy/`)
+# Coach service
 
-This lightweight Python server keeps LLM API keys strictly out of Godot client builds, injects bird personas and strict game-only guardrails, validates structured JSON replies, caches responses by board state + persona + mode, and enforces per-client rate limits. It uses only the Python standard library (no `pip install` needed).
+The game can run on its own. To get live replies, run this service on the same computer before opening the game. Use Python 3.10 or newer. The proxy uses the Python standard library.
 
-## Quick Start (Recommended: Google Gemini Free Tier)
+## Windows build or Godot source
 
-1. Create a free API key in Google AI Studio.
-2. Copy the example environment file:
-   ```bash
-   cp ai_proxy/.env.example ai_proxy/.env
-   ```
-3. Edit `ai_proxy/.env` and set `GEMINI_API_KEY=...`.
-4. Start the proxy before launching the game:
-   ```bash
-   python ai_proxy/server.py
-   ```
+1. From the extracted game folder, copy `ai_proxy/.env.example` to `ai_proxy/.env`. In PowerShell use `Copy-Item ai_proxy\.env.example ai_proxy\.env`. In a macOS or Linux terminal use `cp ai_proxy/.env.example ai_proxy/.env`.
+2. Select one provider from the table. Set its `AI_PROVIDER`, fill in the matching key if needed, and set `AI_MODEL` to a model available to your account. Leave the model blank to use the provider default.
+3. In the same folder run `py -3 ai_proxy/server.py` on Windows or `python3 ai_proxy/server.py` on macOS and Linux. Leave this terminal open.
+4. Open the game and start a level. Click **Coach**, ask about a support or target and press Enter. The first answer confirms that the model is reachable. The local health endpoint at `http://127.0.0.1:8787/health` reports configuration only.
 
-## Alternative Providers (`AI_PROVIDER`)
+| AI_PROVIDER | Setup |
+|---|---|
+| gemini | Set `GEMINI_API_KEY`. Also supports optional microphone transcription. |
+| groq | Set `GROQ_API_KEY`. |
+| openai | Set `OPENAI_API_KEY`. |
+| ollama | Start Ollama and run `ollama pull qwen2.5:1.5b` once. Set `AI_MODEL=qwen2.5:1.5b`. No cloud key is needed. |
 
-- **Groq (`AI_PROVIDER=groq`)**: Set `GROQ_API_KEY=...` (default `AI_MODEL=openai/gpt-oss-20b`) for ultra-low latency LPU responses.
-- **OpenAI (`AI_PROVIDER=openai`)**: Set `OPENAI_API_KEY=...` (default `AI_MODEL=gpt-4o-mini`).
-- **Ollama (`AI_PROVIDER=ollama`)**: Set `OLLAMA_URL=http://127.0.0.1:11434` and `AI_MODEL=qwen2.5:3b` (zero external key).
+## Data and limits
 
-## Second LAN Computer & Public HTTPS Setup
+The proxy sends the question, recent conversation, selected persona, event details and a compact board snapshot to the configured model. Automatic greetings and shot reactions also use the model. The Gemini microphone feature sends recorded audio for transcription. Mute disables new coach requests. The local Ollama option keeps model inference on your machine after download.
 
-- **LAN Host**: On the machine running the proxy, set `AI_PROXY_HOST=0.0.0.0` and optionally `AI_PROXY_TOKEN=<shared-secret>` in `ai_proxy/.env`, and allow TCP port `8787` through the local firewall.
-- **Second LAN Client**: Either set environment variables before launching Godot:
-  ```bash
-  AB_AI_PROXY_URL=http://<HOST_LAN_IP>:8787 AB_AI_PROXY_TOKEN=<shared-secret> /path/to/Godot4.3 --path .
-  ```
-  Or create `user://ai_config.cfg` on the client:
-  ```ini
-  [ai]
-  proxy_url="http://<HOST_LAN_IP>:8787"
-  auth_token="<shared-secret>"
-  ```
-- **Public / Internet Deployment**: Place `ai_proxy/server.py` behind an HTTPS reverse proxy (Caddy/Nginx/Cloudflare Tunnel), keep `AI_PROXY_HOST=127.0.0.1`, require `AI_PROXY_TOKEN`, and point clients to `https://your-domain.example`.
+Keep provider keys in the proxy environment or its private `.env` file. Do not include that file in a submission. The game receives only model replies and an optional proxy token. Defaults allow 15 requests per minute per client IP and cache responses for five minutes. An unavailable model leaves physics, scoring and networking running.
 
-If the proxy is not running or unreachable, the companion surfaces a brief connection notice without blocking or pausing gameplay.
+## Two computers
+
+The simplest setup uses one local proxy on each machine. To share a proxy on a trusted LAN, set `AI_PROXY_HOST=0.0.0.0` and a fresh random `AI_PROXY_TOKEN` on the server. Allow TCP port 8787. Both clients need the same token in `AB_AI_PROXY_TOKEN`. Set `AB_AI_PROXY_URL` on the guest to the host address, for example `http://192.168.1.20:8787`. Alternatively set `proxy_url` and `auth_token` in the `[ai]` section of `user://ai_config.cfg`. Keep the service private. Use HTTPS for any untrusted network.

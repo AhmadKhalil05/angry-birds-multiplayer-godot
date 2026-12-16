@@ -19,7 +19,7 @@ Start with [`catalog.json`](catalog.json). It maps semantic names to Godot resou
 | Fonts | `assets/fonts/` | 12 Kenney fonts |
 | Source notices | `assets/licenses/` | Original license and credit files |
 
-The bird, pig and slingshot references reuse the static soundboard images already supplied by the team. These have white outlines and are suitable for lobby avatars and initial placeholders. They are **not** animation sheets. The files are referenced through `AtlasTexture` resources, so replacing a preview does not require moving or duplicating the source PNG. Physics bodies, collision shapes, animation states and three playable levels remain the gameplay team's deliverables.
+The bird, pig and slingshot references reuse the static soundboard images already supplied by the team. These have white outlines and are suitable for lobby avatars and initial placeholders. They are **not** animation sheets. The files are referenced through `AtlasTexture` resources, so replacing a preview does not require moving or duplicating the source PNG. Five playable levels use separate physics bodies and collision shapes.
 
 ## Sources and attribution
 

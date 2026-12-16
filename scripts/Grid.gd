@@ -1,24 +1,19 @@
-## Grid.gd
-## ============================================================
-## Level-grid utility stub
-##
-## Provides helpers for snapping world positions to a tile grid,
-## useful for placing structures and calculating launch trajectories.
-##
-## Owner: GDScript Developer & Integration Lead
-## ============================================================
 extends RefCounted
 class_name Grid
 
-# ------------------------------------------------------------------
-# Configuration
-# ------------------------------------------------------------------
-## Width and height of one grid cell in world pixels.
+## Cell size in world pixels. Art is scaled separately from the physics world.
 const CELL_SIZE: Vector2 = Vector2(64, 64)
 
-# ------------------------------------------------------------------
-# Public helpers
-# ------------------------------------------------------------------
+
+## Ground cells are relative to the collision surface. Include one bleed column
+## on each side for the mirrored camera. Source IDs come from EnvironmentTileSet.
+static func ground_cells(width: float) -> Dictionary:
+	var cells := {}
+	for column in range(-1, ceili(width / CELL_SIZE.x) + 1):
+		cells[Vector2i(column, 0)] = 0
+		cells[Vector2i(column, 1)] = 2
+	return cells
+
 
 ## Convert a world-space position to the nearest grid cell coordinate.
 static func world_to_cell(world_pos: Vector2) -> Vector2i:
