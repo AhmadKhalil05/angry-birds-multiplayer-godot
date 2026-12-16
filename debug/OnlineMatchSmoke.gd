@@ -197,7 +197,16 @@ func _timeout_case() -> void:
 	var guest_id: int = MatchSession.config.player_ids[1]
 	_check(snapshot.current_player_id == guest_id and snapshot.players[1].birds_left == 2 and snapshot.players[guest_id].birds_left == 3, "timeout spends only the idle player's bird")
 	_check(int(snapshot.time_left_ms) > 58000 and GameState.players[1].score == 0, "the opponent gets a fresh deadline and timeout awards no points")
-	if role == "client": MatchSession.return_to_lobby()
+	if role == "client":
+		if not await _until(func(): return game.sling.enabled, "guest can aim after timeout"):
+			return
+		var board: Dictionary = game.get_ai_snapshot()
+		_check(board.player_id == guest_id and board.side == "right" and board.birds_left == 3, "Coach uses the guest arena and replicated inventory")
+		_check(game._coach_birds_left(guest_id) == 3, "Idle hints use the guest inventory")
+		game._idle_timer_node.start(0.8)
+		await tree.create_timer(0.2).timeout
+		_check(game._idle_timer_node.time_left < 0.75 and game._idle_timer_node.time_left > 0.0, "Guest updates do not postpone the idle hint")
+		MatchSession.return_to_lobby()
 	if not await _until(func(): return _scene_is(MatchSession.LOBBY), "a timed round can still return to its preserved room"):
 		return
 	await tree.create_timer(0.3).timeout

@@ -13,7 +13,7 @@ static func capture(game: Node) -> Dictionary:
 	if GameState.is_online and game.has_method("get_player_arena"):
 		level_node = game.get_player_arena(local_id)
 	var turns_node: Node = game.get("turns")
-	var sling_node: Node = game.get("sling")
+	var sling_node: Node = game.call("_get_local_sling") if game.has_method("_get_local_sling") else game.get("sling")
 
 	var pigs: Array = []
 	var blocks: Array = []
@@ -85,6 +85,8 @@ static func capture(game: Node) -> Dictionary:
 
 	return {
 		"player_id": local_id,
+		"side": "right" if GameState.is_online and not GameState.is_host else "left",
+		"cup_round": int(MatchSession.series.get("round_index", 0)) if GameState.is_online else 0,
 		"match_id": GameState.match_id,
 		"level_title": title,
 		"level_path": GameState.current_level_path,

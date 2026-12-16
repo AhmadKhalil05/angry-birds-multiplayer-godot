@@ -84,6 +84,8 @@ func _on_chat_toggled(opened: bool) -> void:
 	else:
 		%Card.visible = false
 		_stop_mic_if_active(false)
+		AIManager.cancel_transcription()
+		%MicBtn.disabled = false
 		_voice.stop_speaking()
 
 
@@ -108,6 +110,11 @@ func _on_session_exited(_reason: String) -> void:
 
 
 func _reset_conversation() -> void:
+	_stop_mic_if_active(false)
+	_voice.stop_speaking()
+	AIManager.cancel_transcription()
+	%InputEdit.clear()
+	%MicBtn.disabled = false
 	for child in %Messages.get_children():
 		child.queue_free()
 	%ToastCard.visible = false
@@ -121,21 +128,22 @@ func _on_send_pressed() -> void:
 	var text := str(%InputEdit.text).strip_edges()
 	if text.is_empty():
 		return
-	%InputEdit.text = ""
-	_submit_question(text)
+	if _submit_question(text):
+		%InputEdit.clear()
 
 
-func _submit_question(question: String) -> void:
-	var clean := question.strip_edges()
-	if clean.is_empty():
-		return
+func _submit_question(question: String) -> bool:
+	var clean := question.strip_edges().left(300)
+	var snapshot := _capture_snapshot()
+	var local_id: int = GameState.local_peer_id if GameState.is_online else 1
+	if clean.is_empty() or not AIManager.can_submit_chat(clean, snapshot, local_id):
+		return false
 	var parent := get_parent()
 	if is_instance_valid(parent) and parent.has_method("_reset_idle_timer"):
 		parent.call("_reset_idle_timer", false)
 	_append_player_message(clean)
-	var snapshot := _capture_snapshot()
-	var local_id: int = GameState.local_peer_id if GameState.is_online else 1
 	AIManager.ask(clean, snapshot, local_id)
+	return true
 
 
 func _capture_snapshot() -> Dictionary:
@@ -147,7 +155,9 @@ func _capture_snapshot() -> Dictionary:
 
 func _on_ai_status_changed(is_loading: bool, status_text: String) -> void:
 	%StatusLabel.text = status_text
-	%SendBtn.disabled = is_loading
+	var waiting := is_loading and AIManager.chat_is_busy()
+	for button in [%SendBtn, %QuickBestBtn, %QuickWeakBtn, %QuickStatusBtn]:
+		button.disabled = waiting
 
 
 func _on_ai_response(player_id: int, data: Dictionary) -> void:
@@ -161,6 +171,8 @@ func _on_ai_response(player_id: int, data: Dictionary) -> void:
 	if reply.is_empty():
 		return
 	_append_coach_message(reply, data)
+	if source == "error":
+		return
 	var mode := str(data.get("mode", "chat"))
 	var persona := str(data.get("persona", Preferences.assistant_bird))
 	if not is_open and (mode == "greeting" or mode == "event") and not Preferences.assistant_muted and source != "muted":
@@ -172,6 +184,8 @@ func _on_ai_response(player_id: int, data: Dictionary) -> void:
 func _on_mute_toggled(muted: bool) -> void:
 	Preferences.set_assistant_muted(muted)
 	if muted:
+		_stop_mic_if_active(false)
+		%MicBtn.disabled = false
 		_voice.stop_speaking()
 		%ToastCard.visible = false
 		if is_instance_valid(_toast_timer):

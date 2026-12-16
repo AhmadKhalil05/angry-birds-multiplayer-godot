@@ -150,6 +150,19 @@ func _run() -> void:
 	_check("front wooden pillar" in _last_hint, "EventBus.ai_hint_ready emits reply text")
 	_check(chat.get_node("%Messages").get_child_count() == before_msgs + 2, "Chat UI appends user + Red bubbles")
 
+	chat.get_node("%InputEdit").text = "Can I try a higher angle?"
+	var count_after_reply: int = chat.get_node("%Messages").get_child_count()
+	chat.get_node("%SendBtn").pressed.emit()
+	_check(chat.get_node("%InputEdit").text == "Can I try a higher angle?" and chat.get_node("%Messages").get_child_count() == count_after_reply, "Cooldown preserves an unsent draft")
+	AIManager.reset_round_budget()
+	AIManager.request_greeting(snap, 1)
+	chat.get_node("%SendBtn").pressed.emit()
+	await _frames(4)
+	_check(_last_response.get("mode") == "chat" and chat.get_node("%InputEdit").text == "", "A typed question preempts an automatic greeting")
+	var score_snap := snap.duplicate(true)
+	score_snap["score"] = int(score_snap.get("score", 0)) + 100
+	_check(AIManager._make_cache_key(snap, "Score?", 1, "red", "chat") != AIManager._make_cache_key(score_snap, "Score?", 1, "red", "chat"), "Score changes invalidate cached replies")
+
 	# Repeat identical prompt -> cache hit
 	AIManager.reset_round_budget()
 	chat.get_node("%QuickBestBtn").pressed.emit()
@@ -221,6 +234,10 @@ func _run() -> void:
 	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
 		return {"result": HTTPRequest.RESULT_CANT_CONNECT, "code": 0, "body": ""}
 	)
+	var before_offline := _response_count
+	AIManager.request_greeting(snap, 1)
+	await _frames(4)
+	_check(_response_count == before_offline and not chat.get_node("%ToastCard").visible, "An unavailable provider never interrupts play")
 	AIManager.ask("Unavailable proxy test", snap, 1)
 	await _frames(4)
 	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Unavailable proxy emits non-blocking error notice")

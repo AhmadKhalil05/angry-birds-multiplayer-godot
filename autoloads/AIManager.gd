@@ -5,7 +5,7 @@ extends Node
 
 const DEFAULT_PROXY_URL := "http://127.0.0.1:8787"
 const DEFAULT_CONFIG_PATH := "user://ai_config.cfg"
-const REQUEST_TIMEOUT := 10.0
+const REQUEST_TIMEOUT := 25.0
 const MIN_COOLDOWN_SEC := 2.0
 const MIN_EVENT_COOLDOWN_SEC := 4.0
 const MAX_REQUESTS_PER_ROUND := 16
@@ -85,6 +85,7 @@ func set_transport_override(handler: Callable) -> void:
 
 func clear_history() -> void:
 	_history.clear()
+	clear_cache()
 
 
 func reset_round_budget() -> void:
@@ -108,6 +109,10 @@ func cancel_pending() -> void:
 		_http.cancel_request()
 		_pending = false
 		EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
+	cancel_transcription()
+
+
+func cancel_transcription() -> void:
 	if is_instance_valid(_stt_http):
 		_stt_http.cancel_request()
 	_stt_callback = Callable()
@@ -132,7 +137,7 @@ func request_greeting(snapshot: Dictionary, player_id: int = 1) -> void:
 func trigger_event(event_name: String, details: Dictionary, snapshot: Dictionary, player_id: int = 1) -> void:
 	if Preferences.assistant_muted:
 		return
-	var is_end_event := event_name == "round_won" or event_name == "round_lost"
+	var is_end_event := event_name in ["round_won", "round_lost", "round_draw"]
 	if is_end_event and _pending:
 		cancel_pending()
 	if _pending:
@@ -144,6 +149,23 @@ func trigger_event(event_name: String, details: Dictionary, snapshot: Dictionary
 	_last_event_msec_by_player[player_id] = now_msec
 	var prompt := "React briefly to game event: %s." % event_name
 	_dispatch_llm(prompt, snapshot, player_id, "event", details)
+
+
+func chat_is_busy() -> bool:
+	return _pending and _pending_mode == "chat"
+
+
+func can_submit_chat(question: String, snapshot: Dictionary, player_id: int) -> bool:
+	if chat_is_busy():
+		EventBus.ai_status_changed.emit(true, "Thinking...")
+		return false
+	var last := int(_last_request_msec_by_player.get(player_id, -10000))
+	if Time.get_ticks_msec() - last < int(MIN_COOLDOWN_SEC * 1000.0):
+		var key := _make_cache_key(snapshot, question, player_id, Preferences.assistant_bird, "chat")
+		if not _cache.has(key):
+			EventBus.ai_status_changed.emit(false, "Try again in a moment")
+			return false
+	return true
 
 
 func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
@@ -159,6 +181,9 @@ func ask(question: String, snapshot: Dictionary, player_id: int = 1) -> void:
 			"mode": "chat",
 		})
 		return
+	# A direct question takes priority over a pending automatic reaction.
+	if _pending and _pending_mode != "chat":
+		cancel_pending()
 	_dispatch_llm(question, snapshot, player_id, "chat", {})
 
 
@@ -215,7 +240,8 @@ func _dispatch_llm(question: String, snapshot: Dictionary, player_id: int, mode:
 	_pending_persona = persona
 	_pending_snapshot = snapshot.duplicate(true)
 	_pending_cache_key = cache_key
-	_last_request_msec_by_player[player_id] = now_msec
+	if mode == "chat":
+		_last_request_msec_by_player[player_id] = now_msec
 	_round_requests_by_player[player_id] = used + 1
 	EventBus.ai_status_changed.emit(true, "Thinking...")
 
@@ -291,12 +317,19 @@ func _complete_http(gen: int, result: int, response_code: int, _headers: PackedS
 	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
 		var raw_text := body.get_string_from_utf8()
 		var json_parser := JSON.new()
-		if json_parser.parse(raw_text) == OK and json_parser.data is Dictionary and not str(json_parser.data.get("reply", "")).strip_edges().is_empty():
+		if json_parser.parse(raw_text) == OK and json_parser.data is Dictionary and json_parser.data.get("reply") is String and not str(json_parser.data.reply).strip_edges().is_empty():
 			parsed = _normalize_payload(json_parser.data, _pending_mode, _pending_persona)
 
 	if parsed.is_empty():
-		var msg := "Can't reach the AI coach proxy right now—start the backend service and try again."
-		if result == HTTPRequest.RESULT_TIMEOUT:
+		var msg := "Coach offline. %d birds left, %d targets remaining. Pull back and release to launch." % [
+			int(_pending_snapshot.get("birds_left", 0)), int(_pending_snapshot.get("targets_left", 0))]
+		if response_code == 503:
+			msg = "Coach not configured. Set up a model on the proxy to get live advice."
+		elif response_code == 401:
+			msg = "The coach could not connect. Check the proxy token."
+		elif response_code >= 500:
+			msg = "The model is unavailable. Try again in a moment."
+		elif result == HTTPRequest.RESULT_TIMEOUT:
 			msg = "The AI coach took too long to answer. Try asking again in a moment."
 		elif response_code == 429:
 			msg = "Too many questions right now—give the AI coach a few seconds."
@@ -315,7 +348,7 @@ func _on_stt_completed(result: int, response_code: int, _headers: PackedStringAr
 	var cb := _stt_callback
 	_stt_callback = Callable()
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		cb.call(false, "Voice input is unavailable right now—type your question instead.")
+		cb.call(false, "Mic input needs a Gemini proxy. You can still type." if response_code == 501 else "Voice input is unavailable. Type your question instead.")
 		return
 	var json_parser := JSON.new()
 	if json_parser.parse(body.get_string_from_utf8()) == OK and json_parser.data is Dictionary and not str(json_parser.data.get("text", "")).strip_edges().is_empty():
@@ -326,11 +359,11 @@ func _on_stt_completed(result: int, response_code: int, _headers: PackedStringAr
 
 func _emit_error(player_id: int, mode: String, message: String) -> void:
 	last_source = "error"
-	if mode == "event":
+	if mode != "chat":
 		# Keep background event failures quiet so gameplay never gets spammed when offline.
 		EventBus.ai_status_changed.emit(false, "Offline")
 		return
-	EventBus.ai_status_changed.emit(false, "Proxy offline")
+	EventBus.ai_status_changed.emit(false, "Coach unavailable")
 	EventBus.ai_response_received.emit(player_id, {
 		"reply": message,
 		"suggested_angle_deg": null,
@@ -402,7 +435,7 @@ func _make_cache_key(snapshot: Dictionary, question: String, player_id: int, per
 		",".join(block_sig),
 		norm_q,
 	]
-	return raw.sha256_text()
+	return JSON.stringify([raw, snapshot.get("match_id", ""), snapshot.get("score", 0), snapshot.get("side", ""), snapshot.get("cup_round", 0)]).sha256_text()
 
 
 static func _normalize_payload(raw: Dictionary, mode: String, persona: String) -> Dictionary:

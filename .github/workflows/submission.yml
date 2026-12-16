@@ -1,0 +1,83 @@
+name: Submission
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [integration/final-ai, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [Windows, LiveCoach]
+    env:
+      GODOT_BIN: ${{ github.workspace }}/../Godot_v4.3-stable_linux.x86_64
+      AI_PROVIDER: ollama
+      AI_MODEL: qwen2.5:1.5b
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Import with Godot 4.3
+        run: |
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d ..
+          chmod +x "$GODOT_BIN"
+          python3 tools/run_lobby.py --prepare-only
+      - name: Get Windows template
+        if: matrix.check == 'Windows'
+        run: |
+          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz' -o "$RUNNER_TEMP/templates.zip"
+          unzip -j "$RUNNER_TEMP/templates.zip" templates/windows_release_x86_64.exe -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+      - name: Export Windows game and launch the resulting resource pack
+        if: matrix.check == 'Windows'
+        shell: bash
+        run: |
+          dest="$RUNNER_TEMP/Windows"
+          mkdir -p "$dest/ai_proxy"
+          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "$dest/FortressCup.exe"
+          test -s "$dest/FortressCup.exe"
+          test -s "$dest/FortressCup.pck"
+          cp ai_proxy/server.py ai_proxy/.env.example ai_proxy/README.md "$dest/ai_proxy/"
+          cp README.md "$dest/"
+          cd "$dest"
+          "$GODOT_BIN" --headless --main-pack FortressCup.pck --quit-after 15 2>&1 | tee "$RUNNER_TEMP/pack.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|ERROR:' "$RUNNER_TEMP/pack.log"; then
+            echo "::error::Exported pack failed to boot"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: matrix.check == 'Windows'
+        with:
+          name: FortressCup-Windows-x64
+          path: ${{ runner.temp }}/Windows/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Load the test model on this runner
+        if: matrix.check == 'LiveCoach'
+        run: |
+          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.11.10
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:11434/api/version
+          docker exec ollama ollama pull "$AI_MODEL"
+          curl -fsS http://127.0.0.1:11434/api/generate -d "{\"model\":\"$AI_MODEL\",\"keep_alive\":\"5m\"}"
+      - name: Test the live coach from the in-game chat drawer
+        if: matrix.check == 'LiveCoach'
+        shell: bash
+        run: |
+          python3 -u ai_proxy/server.py &
+          proxy_pid=$!
+          trap 'kill "$proxy_pid"' EXIT
+          curl -fsS --retry 6 --retry-connrefused --retry-delay 1 http://127.0.0.1:8787/health
+          timeout 90 "$GODOT_BIN" --headless --path . --max-fps 60 res://debug/LiveCoachSmoke.tscn 2>&1 | tee "$RUNNER_TEMP/coach.log"
+          grep -q LIVE_COACH_OK "$RUNNER_TEMP/coach.log"
+          if grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/coach.log"; then
+            exit 1
+          fi

@@ -190,7 +190,7 @@ func begin_online_match(config: Dictionary) -> Error:
 
 	EventBus.online_stats_updated.emit(GameState.players.duplicate(true))
 	_round_finished = false
-	_reset_idle_timer()
+	_reset_idle_timer(false)
 	_greeting_sent = false
 	_request_round_greeting.call_deferred()
 	return OK
@@ -324,6 +324,8 @@ func apply_online_snapshot(snapshot: Dictionary) -> Error:
 		return ERR_SKIP
 	_snapshot_revision = incoming_rev
 	var previous_turn := _remote_turn_id
+	var was_my_shot := _remote_phase == "RESOLVING" and _remote_player_id == GameState.local_peer_id
+	var before_targets := _get_local_remaining_targets()
 	_remote_turn_id = int(snapshot.turn_id)
 	_remote_phase = str(snapshot.phase)
 	_remote_player_id = int(snapshot.current_player_id)
@@ -411,6 +413,10 @@ func apply_online_snapshot(snapshot: Dictionary) -> Error:
 
 	refresh_online_controls()
 	scenery.set_queue(0)
+	if _remote_phase == "RESOLVING" and _remote_player_id == GameState.local_peer_id and not was_my_shot:
+		_prev_targets_for_shot = before_targets
+	if was_my_shot and phase_str == "AIMING" and _get_local_remaining_targets() > 0:
+		_trigger_shot_settled(GameState.local_peer_id)
 
 	if phase_str == "FINISHED" and GameState.current_phase != GameState.Phase.GAME_OVER:
 		_finalize_online_results()
@@ -844,7 +850,8 @@ func _finalize_online_results() -> void:
 	EventBus.game_over_triggered.emit(winner_id, scores_map)
 	var local_pid := _get_ai_player_id()
 	var local_won := (not is_draw) and winner_id == local_pid
-	_trigger_companion_event("round_won" if local_won else "round_lost", {
+	var outcome := "round_won" if local_won else "round_lost"
+	_trigger_companion_event("round_draw" if is_draw else outcome, {
 		"won": local_won,
 		"draw": is_draw,
 		"winner_id": winner_id,
@@ -952,13 +959,19 @@ func _request_round_greeting() -> void:
 	AIManager.request_greeting(get_ai_snapshot(), _get_ai_player_id())
 
 
+func _coach_birds_left(pid: int) -> int:
+	if GameState.is_online:
+		return int(GameState.players.get(pid, {}).get("birds_left", 0))
+	return turns.get_birds_left(pid)
+
+
 func _trigger_shot_settled(shooter_id: int) -> void:
 	var remaining_now := _get_local_remaining_targets()
 	var knocked := maxi(0, _prev_targets_for_shot - remaining_now)
 	_trigger_companion_event("shot_settled", {
 		"pigs_knocked_this_shot": knocked,
 		"targets_remaining": remaining_now,
-		"birds_left": turns.get_birds_left(shooter_id),
+		"birds_left": _coach_birds_left(shooter_id),
 	}, shooter_id)
 
 
@@ -981,7 +994,7 @@ func _on_idle_timeout() -> void:
 	var pid := _get_ai_player_id()
 	_trigger_companion_event("player_idle", {
 		"idle_seconds": int(IDLE_HINT_SECONDS),
-		"birds_left": turns.get_birds_left(pid),
+		"birds_left": _coach_birds_left(pid),
 		"targets_remaining": _get_local_remaining_targets(),
 	}, pid)
 
@@ -1063,11 +1076,16 @@ func _can_local_aim() -> bool:
 
 func refresh_online_controls() -> void:
 	var enabled := _can_local_aim() and is_instance_valid(active_bird)
-	if enabled and sling.current_bird != active_bird:
+	# Guest snapshots arrive continuously. Only a new turn or control change resets idle time.
+	var bird_changed: bool = enabled and sling.current_bird != active_bird
+	var controls_changed: bool = sling.enabled != enabled
+	if bird_changed:
 		sling.set_bird(active_bird)
-	sling.set_enabled(enabled)
+	if controls_changed:
+		sling.set_enabled(enabled)
 	_feedback.set_aiming(enabled)
-	_reset_idle_timer(enabled)
+	if controls_changed or bird_changed:
+		_reset_idle_timer(enabled)
 
 
 func stop_online_match() -> void:

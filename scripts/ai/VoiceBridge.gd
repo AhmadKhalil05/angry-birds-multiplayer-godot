@@ -26,10 +26,7 @@ func _ready() -> void:
 func has_tts_voice() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
-	var voices := DisplayServer.tts_get_voices_for_language("en")
-	if voices.is_empty():
-		voices = DisplayServer.tts_get_voices()
-	return not voices.is_empty()
+	return not DisplayServer.tts_get_voices().is_empty()
 
 
 static func get_available_voice_options() -> Array:
@@ -147,12 +144,17 @@ func get_voice_profile(bird_id: String = "", voice_preset: String = "") -> Dicti
 func _resolve_tts_voice_id(profile: Dictionary) -> String:
 	var explicit := str(profile.get("voice_id", "")).strip_edges()
 	var voices := DisplayServer.tts_get_voices_for_language("en")
-	if voices.is_empty():
-		voices = DisplayServer.tts_get_voices()
+	var use_all := voices.is_empty()
+	for entry in DisplayServer.tts_get_voices():
+		var id := str(entry.get("id", ""))
+		if id.is_empty():
+			continue
+		if id == explicit:
+			return id
+		if use_all:
+			voices.append(id)
 	if voices.is_empty():
 		return ""
-	if not explicit.is_empty() and voices.has(explicit):
-		return explicit
 	var prefer: Array = profile.get("prefer", [])
 	if not prefer.is_empty():
 		for entry in DisplayServer.tts_get_voices():

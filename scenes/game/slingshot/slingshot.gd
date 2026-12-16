@@ -103,11 +103,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and event.index == _touch_index:
 		aim_at(get_global_transform_with_canvas().affine_inverse() * event.position - anchor.position)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("p1_launch") and not event.is_echo():
+	elif not event.is_echo() and (event.is_action_pressed("p1_launch") or (_guest_controls() and event.is_action_pressed("p2_launch"))):
 		if _pull.is_zero_approx():
 			_aim_keyboard()
 		release()
 		get_viewport().set_input_as_handled()
+
+
+func _guest_controls() -> bool:
+	return GameState.is_online and not GameState.is_host
 
 
 func _physics_process(delta: float) -> void:
@@ -115,6 +119,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var horizontal := Input.get_axis("p1_aim_left", "p1_aim_right")
 	var vertical := Input.get_axis("p1_aim_down", "p1_aim_up")
+	if _guest_controls():
+		if horizontal == 0.0:
+			horizontal = Input.get_axis("p2_aim_left", "p2_aim_right")
+		if vertical == 0.0:
+			vertical = Input.get_axis("p2_aim_down", "p2_aim_up")
 	if horizontal != 0.0 or vertical != 0.0:
 		_angle = clampf(_angle - horizontal * delta * 35.0, 5.0, 75.0)
 		_power = clampf(_power + vertical * delta * 0.45, 0.25, 1.0)

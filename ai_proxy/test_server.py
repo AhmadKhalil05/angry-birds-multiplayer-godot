@@ -51,7 +51,8 @@ class TestProxyServer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"
             env_file.write_text('AI_PROVIDER=groq\nAI_MODEL="openai/gpt-oss-20b"\n', encoding="utf-8")
-            loaded = server.load_env(env_file)
+            with patch.dict(server.os.environ, {}, clear=True):
+                loaded = server.load_env(env_file)
             self.assertEqual(loaded["AI_PROVIDER"], "groq")
             self.assertEqual(loaded["AI_MODEL"], "openai/gpt-oss-20b")
 
@@ -97,6 +98,35 @@ class TestProxyServer(unittest.TestCase):
             self.assertEqual(code, 200)
             self.assertEqual(resp["source"], "llm")
             self.assertIn("api.groq.com", mock_compat.call_args.args[0])
+
+    def test_empty_or_malformed_replies_do_not_count_as_ai(self):
+        for value in ["", "{}", None, {"reply": None}, '{"reply":"truncated']:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                server.clamp_chat_payload(value)
+
+    def test_placeholder_and_unknown_provider_are_not_configured(self):
+        for env in ({"GEMINI_API_KEY": "your_gemini_api_key_here"},
+                    {"AI_PROVIDER": "unknown", "GEMINI_API_KEY": "test"}):
+            app = server.ProxyApp(env)
+            self.assertFalse(app.is_configured())
+            self.assertEqual(app.handle_chat({"question": "Hello?"})[0], 503)
+
+    def test_cache_separates_players_rounds_scores_history_and_events(self):
+        app = server.ProxyApp({"GEMINI_API_KEY": "test"})
+        base = {"question": "How did I do?", "snapshot": {"match_id": "m1", "score": 20}}
+        with patch.object(server, "call_gemini_chat", return_value={"reply": "Good try."}) as provider:
+            for variant in [base, {**base, "snapshot": {"match_id": "m2", "score": 20}},
+                            {**base, "snapshot": {"match_id": "m1", "score": 30}},
+                            {**base, "history": [{"role": "user", "text": "First shot?"}]},
+                            {**base, "event_details": {"targets_remaining": 1}}]:
+                self.assertEqual(app.handle_chat(variant)[1]["source"], "llm")
+            self.assertEqual(app.handle_chat(base, "another")[1]["source"], "llm")
+            self.assertEqual(app.handle_chat(base)[1]["source"], "cache")
+            self.assertEqual(provider.call_count, 6)
+
+    def test_malformed_board_is_rejected_without_a_provider_call(self):
+        app = server.ProxyApp({"GEMINI_API_KEY": "test"})
+        self.assertEqual(app.handle_chat({"snapshot": {"pigs": [{"x": "?"}]}})[0], 400)
 
     def test_bearer_token_and_per_client_rate_limit(self) -> None:
         app = server.ProxyApp({
