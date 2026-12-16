@@ -1,5 +1,7 @@
 extends Node2D
 
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
+
 signal launch_requested(velocity: Vector2)
 signal aim_changed(pull: Vector2)
 
@@ -151,6 +153,16 @@ func _draw() -> void:
 		for index in range(1, 27):
 			var time := index * 0.065
 			var point := _pull + get_launch_velocity() * time + Vector2(0, 0.5 * gravity * time * time)
+			var after := time - Draft.TRIGGER_TIME
+			if after > 0 and current_bird.get("power_id") == Draft.COMET:
+				point.x += after * get_launch_velocity().x * (Draft.BOOST - 1.0)
+			if after > 0 and current_bird.get("power_id") == Draft.TRIO:
+				var velocity := get_launch_velocity() + Vector2.DOWN * gravity * Draft.TRIGGER_TIME
+				for side in [-1,1]:
+					var branch: Vector2 = point - velocity.normalized().orthogonal() * side * 24.0
+					branch += (velocity.rotated(side * Draft.SPREAD) - velocity) * after
+					if global_position.y + branch.y < 610:
+						draw_circle(branch, 2.8, Color("4caac9", 1.0 - index / 30.0))
 			if global_position.y + point.y > 610.0:
 				break
 			draw_circle(point + Vector2(0, 2), 3.5, Color(0.2, 0.24, 0.1, 0.25))

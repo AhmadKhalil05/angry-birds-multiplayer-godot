@@ -1,5 +1,11 @@
 extends RigidBody2D
 
+const Art = preload("res://scenes/game/slingshot/FlockArt.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
+var power_id := -1
+var portrait_radius := 21.0
+var _face_time := 0.0
+var aiming := false
 signal stopped
 signal structure_hit(player_id: int)
 
@@ -24,12 +30,32 @@ func _ready() -> void:
 func apply_bird_appearance() -> void:
 	if not is_instance_valid($Sprite2D):
 		return
-	var tex_path := "res://assets/characters/birds/red.tres"
-	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
-		tex_path = Preferences.get_bird_texture_path()
-	var custom_tex := load(tex_path) as Texture2D
-	if custom_tex != null:
-		$Sprite2D.texture = custom_tex
+	if GameState.is_online: return
+	$Sprite2D.visible = Preferences.apply_bird_to_slingshot
+	if $Sprite2D.visible:
+		$Sprite2D.texture = load(Preferences.get_bird_texture_path()) as Texture2D
+	queue_redraw()
+
+
+func equip(kind: int, radius := 21.0) -> void:
+	if power_id == kind and portrait_radius == radius: return
+	power_id = kind
+	portrait_radius = radius
+	$Sprite2D.visible = kind < 0
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if $Sprite2D.visible: return
+	_face_time += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	if $Sprite2D.visible: return
+	var flying := launched or network_moving
+	var blink := not flying and fmod(_face_time, 3.2) > 3.07
+	Art.paint(self, Vector2.ZERO, portrait_radius, power_id if power_id >= 0 else Draft.NOVA, flying or aiming, blink, sin(_face_time * (22 if flying else 4)) * 3.0)
 
 
 func launch(velocity: Vector2) -> void:
@@ -50,6 +76,7 @@ func start_trail() -> void:
 	_trail = Node2D.new()
 	_trail.set_script(preload("res://scenes/game/slingshot/FlightTrail.gd"))
 	_trail.bird = self
+	if power_id >= 0: _trail.tint = Draft.COLORS[power_id].lightened(0.2)
 	_trail.z_index = -1
 	get_parent().add_child(_trail)
 

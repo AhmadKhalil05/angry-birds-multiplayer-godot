@@ -42,6 +42,7 @@ func _run() -> void:
 	_check(game._arenas.size() == 2 and game.remaining_targets() == 2, "a duel creates two complete forts")
 	_check(game._arenas[1].world.get_world_2d() != game._arenas[77].world.get_world_2d(), "the two forts use isolated physics spaces")
 	_check(game._arenas[77].viewport.canvas_transform.x.x < 0, "blue's camera mirrors the actual second arena")
+	_check_render_resolution()
 	var token: int = game.turns.turn_id
 	var hud: Node = game.get_node("MultiplayerHUD")
 	MatchSession.state = MatchSession.State.LOADING
@@ -113,7 +114,7 @@ func _run() -> void:
 	await _frames(3)
 	_check(game.sling.enabled, "guest aiming opens after the new focus layout settles")
 	_check(game.active_bird.get_world_2d() == game._arenas[77].world.get_world_2d(), "guest's bird belongs to the second physics world")
-	_check(game.active_bird.get_node("Sprite2D").texture == preload("res://assets/characters/birds/blue.tres"), "guest uses the blue bird")
+	_check(game.active_bird.power_id == game._hand[0], "guest equips the same opening card as the host")
 	_check(game.get_node("MultiplayerHUD")._names[0].text.begins_with("P1 Host"), "both clients keep red left and blue right")
 	await _frames(2)
 	_check(game._arenas[77].container.size.x > game._arenas[1].container.size.x, "the active arena is larger for readable aiming")
@@ -123,10 +124,15 @@ func _run() -> void:
 	game.get_node("MultiplayerHUD")._view_button.pressed.emit()
 	await _drag_in_blue_view()
 	_check(game.active_bird.freeze and game.active_bird.collision_layer == 0, "client bird has no independent physics contacts")
+	var host_portrait: int = hud._portraits[0].kind
+	game.choose_bird(2)
+	_check(game._slot == 2 and game.active_bird.power_id == game._hand[2], "guest can pick an available special")
 	game.sling.aim_at(Vector2(-90, 34))
 	var held: Vector2 = game.active_bird.global_position
 	next.revision += 1
 	game.apply_online_snapshot(next)
+	_check(game._slot == 2, "guest selection survives the next aiming snapshot")
+	_check(hud._portraits[1].kind == game._hand[2] and hud._portraits[0].kind == host_portrait, "guest header keeps the selected bird independently of the host")
 	_check(game.active_bird.global_position.is_equal_approx(held), "repeated snapshots do not reset a locally held aim")
 	EventBus.ai_chat_toggled.emit(true)
 	_check(not tree.paused and not game.sling.enabled, "online Coach blocks only local aiming")
@@ -156,7 +162,7 @@ func _run() -> void:
 	GameState.local_peer_id = 1
 	_check(game.begin_online_match(config) == OK, "duel can rebuild both physics worlds for another round")
 	await _frames(100)
-	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Vector2(-90, 34)}
+	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Vector2(-90, 34), "slot": game._hand.find(game.Draft.NOVA)}
 	_check(game.accept_online_shot(1, request) == OK, "host fires a physical shot in the red arena")
 	await _frames(1000)
 	_check(game.get_player_arena(1).get_remaining_targets() == 0, "the red bird collapses its real fort")
@@ -180,8 +186,8 @@ func _run() -> void:
 	var results: Node = game.get_node("MultiplayerResults")
 	results._on_match_finished(77, false, {1: 10, 77: 20})
 	await _frames(40)
-	_check(results._rematch_button.text == "Next round" and results._history.get_child_count() == 5, "cup results show the five-round route and next-round vote")
-	for index in range(2, 6):
+	_check(results._rematch_button.text == "Next round" and results._history.get_child_count() == Series.ROUNDS, "cup results show the full route and next-round vote")
+	for index in range(2, Series.ROUNDS + 1):
 		cup.round_index = index
 		cup = Series.record(cup, "ui-%d" % index, {1: 10, 77: 20}, 35)
 	MatchSession.series = cup
@@ -199,8 +205,8 @@ func _run() -> void:
 func _test_series() -> void:
 	var cup := Series.create("cup-test", [1, 77])
 	_check(Series.valid(cup, [1, 77], Campaign.LEVELS[0], false), "cup begins with the easiest fort and an empty history")
-	_check(not Series.valid(cup, [1, 77], Campaign.LEVELS[4], false), "a cup cannot skip to the hardest fort")
-	for change in [{"round_index": 0}, {"round_index": 6}, {"round_index": "2"}, {"player_ids": [1, 88]}, {"id": ""}, {"history": [{}]}]:
+	_check(not Series.valid(cup, [1, 77], Series.LEVELS[-1], false), "a cup cannot skip to the hardest fort")
+	for change in [{"round_index": 0}, {"round_index": Series.ROUNDS + 1}, {"round_index": "2"}, {"player_ids": [1, 88]}, {"id": ""}, {"history": [{}]}]:
 		var bad := cup.duplicate(true)
 		bad.merge(change, true)
 		_check(not Series.valid(bad, [1, 77], Campaign.LEVELS[0], false), "malformed cup state is rejected: " + str(change))
@@ -215,13 +221,13 @@ func _test_series() -> void:
 	bad = cup.duplicate(true)
 	bad.history[0].scores[77] = "50"
 	_check(not Series.valid(bad, [1, 77], Campaign.LEVELS[0], true), "string points cannot corrupt cup totals")
-	for pair in [[200, 100], [0, 1000], [0, 1000], [50, 50]]:
+	for pair in [[200, 100], [0, 1000], [0, 1000], [50, 50], [25, 25], [100, 100], [40, 40]]:
 		cup.round_index += 1
 		cup = Series.record(cup, "round-%d" % cup.round_index, {1: pair[0], 77: pair[1]}, 10)
-	_check(Series.valid(cup, [1, 77], Campaign.LEVELS[4], true), "the fifth harder fort completes the ledger")
+	_check(Series.valid(cup, [1, 77], Series.LEVELS[-1], true), "the final fort completes the ledger")
 	standings = Series.standings(cup)
 	_check(standings.wins[1] == 2 and standings.wins[77] == 2 and standings.winner == 77, "total points break an equal number of round wins")
-	for index in range(5): cup.history[index].scores = {1: 1 if index < 3 else 0, 77: 0 if index < 3 else 9000}
+	for index in range(Series.ROUNDS): cup.history[index].scores = {1: 1 if index < 5 else 0, 77: 0 if index < 5 else 9000}
 	_check(Series.standings(cup).winner == 1, "more round wins outrank a larger destruction total")
 	for entry in cup.history: entry.scores = {1: 0, 77: 0}
 	_check(Series.standings(cup).winner == -1, "equal wins and totals end in a fair cup draw")
@@ -241,13 +247,27 @@ func _test_clock() -> void:
 	_check(clock.milliseconds(2) == 60000, "rematching clears the clock")
 
 
+func _check_render_resolution() -> void:
+	var stage: Node = game._duel_stage
+	var window_size := Vector2(tree.root.size)
+	var scale_factor := maxf(1.0, minf(window_size.x / 1280.0, window_size.y / 720.0))
+	var render_width := 0
+	for arena in game._arenas.values():
+		var pixels := Vector2(arena.viewport.size)
+		render_width += int(pixels.x)
+		_check(absf(pixels.y - 500.0 * scale_factor) <= 1.0, "arena height tracks the window pixel density")
+		var rect: Rect2 = arena.container.get_global_rect()
+		_check(absf(rect.position.y - 128.0) < 1.0 and absf(rect.end.y - 628.0) < 1.0, "arena stays between the header and the hand")
+	_check(absf(render_width - (1280.0 - stage.GUTTER) * scale_factor) < 2.0, "both arenas use the available horizontal resolution")
+
+
 func _drag_in_blue_view() -> void:
 	await _frames(2) # Focus layout must settle before reading screen coordinates.
 	var arena: Dictionary = game._arenas[77]
-	var canvas: Transform2D = game.sling.get_global_transform_with_canvas()
-	var origin: Vector2 = arena.container.global_position + canvas * Vector2.ZERO
+	var canvas: Transform2D = arena.container.get_global_transform_with_canvas() * game.sling.get_global_transform_with_canvas()
+	var origin := canvas * Vector2.ZERO
 	var pull := Vector2(-80, 30)
-	var point: Vector2 = arena.container.global_position + canvas * pull
+	var point := canvas * pull
 	var button := InputEventMouseButton.new()
 	button.button_index = MOUSE_BUTTON_LEFT
 	button.position = tree.root.get_final_transform() * origin

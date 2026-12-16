@@ -4,7 +4,7 @@ The production transport is `autoloads/MatchSession.gd`. Its persistent `/root/M
 
 ## Configuration and loading
 
-The host chooses one of the five campaign scenes and creates a config with `match_id`, `level_path`, `player_ids`, `starting_player_id`, `birds_per_player`, `seed`, and `player_names`. The IDs must be the registered host and guest; resource paths are restricted to the campaign allowlist. The chosen scene supplies the same bird budget to both players.
+The host chooses one of the eight allowed duel scenes and creates a config with `match_id`, `level_path`, `player_ids`, `starting_player_id`, `birds_per_player`, `seed`, and `player_names`. The IDs must be the registered host and guest. The level must be in the RoundSeries list. The host adds zero or one bird to the level budget. Both peers independently derive the same ordered hand using a dedicated random generator and the round seed.
 
 Both peers load Game and call `begin_online_match(config) -> Error`. The guest freezes its level bodies and reports ready. The host opens input only after both worlds are ready. A loading timeout closes the round with recoverable feedback.
 
@@ -19,16 +19,19 @@ Both peers load Game and call `begin_online_match(config) -> Error`. The guest f
 | `refresh_online_controls()` | Reconcile local aiming with loading, turn, chat, menu and pending-request state |
 | `stop_online_match()` | Freeze gameplay while networking and recovery UI keep running |
 
-A shot contains only `match_id`, `turn_id`, and `pull: Vector2`. The sender comes from the RPC transport, never a claimed player field. Both host and guest use the same validation path. Wrong actors/tokens, duplicates, missing fields, nonfinite vectors, and pulls outside the 8–105 pixel range leave ammunition and gameplay state unchanged.
+The guest can preview an available card while aiming. The host checks the caller, match, turn and slot and includes the equipped slot in its next snapshots. A preview changes no ammunition.
+
+A shot contains `match_id`, `turn_id`, `pull: Vector2` and a zero-based `slot`. The host resolves the type from its deal and rejects spent or out-of-range slots. Legacy requests without a slot use the first available card. A bit per slot preserves both identities when the seventh card repeats a type. The sender comes from the RPC transport, never a claimed player field. Both host and guest use the same validation path. Wrong actors/tokens, duplicates, missing fields, nonfinite vectors, and pulls outside the 8–105 pixel range leave ammunition and gameplay state unchanged.
 
 ## Snapshot
 
-Each complete snapshot has:
+The host sends the following state in each complete snapshot.
 
 - `match_id`, strictly increasing `revision`, and the agreed `level_path`.
 - `phase`: `AIMING`, `RESOLVING`, or `FINISHED`.
 - `current_player_id` and `turn_id`.
-- `players`: actual peer ID to `{name, score, birds_left}`.
+- `players`: actual peer ID to `{name, score, birds_left, spent, fortress, pigs_left, cleared, bird_bonus}`. The number of unused slots must equal the remaining bird count.
+- `effect` carries the current activation token, power, owner, position, chain points and two optional shard positions. A replay of the same activation updates positions without replaying the effect. Only the host creates physical shards.
 - `bodies`: stable ID, kind, world position, rotation, linear/angular motion, health, alive state, and ownership.
 
 A dead body's tombstone needs only ID, alive=false and zero health. The active bird uses `active_bird`; the turn token distinguishes consecutive birds. Client puppets show destruction effects without emitting authoritative scoring events.
@@ -37,7 +40,7 @@ The host sends complete motion snapshots at 20 Hz using unreliable ordered RPCs.
 
 ## Rules and lifecycle
 
-Only the host runs TurnManager and physical damage. Each player gets the same bird budget. Turns advance after bird/world settlement. The highest destruction score wins once pigs are cleared or both players exhaust their birds; equal scores draw. Single-player's unused-bird bonus does not apply online.
+Only the host runs TurnManager and physical damage. Each player gets the same bird budget. Turns advance after bird/world settlement. The highest destruction score wins once pigs are cleared or both players exhaust their birds; equal scores draw. A clear awards 500 points for each unspent card exactly once.
 
 Destruction ownership follows the last bird that actually hit the structure. Changing the active turn or launching a miss does not transfer an existing collapse to the other player.
 
@@ -55,6 +58,6 @@ The host advances TurnClock only after the loading barrier and only in AIMING. `
 
 ## Optional cup ledger
 
-Cup configs carry `series: {id, player_ids, round_index, history}`. The fixed five-level route determines `level_path`; round indices are 1..5. Config history contains exactly `round_index - 1` entries. Live snapshots retain that immutable prefix; terminal snapshots add exactly one entry `{match_id, scores, seconds}` matching the current match and both final player scores. Duplicate match IDs, mismatched participants, invalid scores/times, skipped forts and altered historical prefixes are rejected. Single-round configs omit `series` and reject injected cup snapshots. `seconds` is host-measured play time, not a scoring multiplier.
+Cup configs carry `series: {id, player_ids, round_index, history}`. The fixed eight-level route determines `level_path`; round indices are 1..8. Config history contains exactly `round_index - 1` entries. Live snapshots retain that immutable prefix; terminal snapshots add exactly one entry `{match_id, scores, seconds}` matching the current match and both final player scores. Duplicate match IDs, mismatched participants, invalid scores/times, skipped forts and altered historical prefixes are rejected. Single-round configs omit `series` and reject injected cup snapshots. `seconds` is host-measured play time, not a scoring multiplier.
 
-Rematch votes are scoped to the current match ID. In cup mode two votes advance the round/fort and alternate the starter; after round five they reset the ledger under a new cup ID. Single-round behavior remains a rematch on the same fort.
+Rematch votes are scoped to the current match ID. In cup mode two votes advance the round/fort and alternate the starter; after round eight they reset the ledger under a new cup ID. Single-round behavior remains a rematch on the same fort.

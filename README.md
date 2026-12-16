@@ -1,6 +1,6 @@
 # Angry Birds Multiplayer
 
-A Godot 4.3 physics game with five solo forts and two-player LAN matches. In Fortress Cup you take turns on mirrored arenas. Win the most rounds to take the cup. Total points break a tie.
+A Godot 4.3 physics game with five solo forts and eight two-player LAN arenas. In Fortress Cup you take turns on mirrored arenas. Win the most rounds to take the cup. Total points break a tie.
 
 ## Play
 
@@ -32,6 +32,7 @@ For Gemini, enter a valid key at the hidden terminal prompt. The launcher keeps 
 
 | Action | Control |
 |---|---|
+| Pick a duel bird | Click a card or press 1–7 on your turn. Powers trigger automatically. |
 | Aim and launch | Drag away from the tower, then release |
 | Change angle, power and launch | A/D, W/S, Space |
 | Alternative Guest controls | Left/Right, Up/Down, Enter |
@@ -40,6 +41,23 @@ For Gemini, enter a valid key at the hidden terminal prompt. The launcher keeps 
 | Mute | Suppresses automatic coaching and speech |
 
 Chat uses the selected model and the local player's live board. A missing service leaves the game playable and shows an offline status when you ask. Provider keys belong on the proxy. See the [proxy guide](ai_proxy/README.md) for provider selection, data flow and LAN access.
+
+## Fortress Cup
+
+The player portraits follow the selected cards through each shot. Between turns they show the next available bird. Both forts use the same wall finish. Watch for cracks to find weakened supports. Solo levels keep their material textures.
+
+Each player gets the same shuffled hand of 3–7 birds. Pick a card to see its ability, then aim. The host checks the slot and runs the physics for both arenas. Every hand includes Nova and Trio. Larger hands add distinct powers before a seventh wildcard.
+
+| Bird | Ability | Good for |
+|---|---|---|
+| Nova | Blasts on first contact | A cluster of supports |
+| Trio | Splits into three moving birds | Exposed targets at different heights |
+| Comet | Accelerates horizontally in flight | A far tower or a narrow gap |
+| Titan | Hits with extra mass and breaks nearby stone | A stone gate |
+| Arc | Chains lightning across up to four targets | Connected glass and wood supports |
+| Gale | Lifts nearby blocks | A top-heavy stack |
+
+To jump straight to a new fort, select **Single round** and choose **Sun steps**, **Frost ravine** or **Sky keep**. Each arena has its own sky and weather. The same launch physics apply in all eight rounds.
 
 ## Features
 
@@ -51,7 +69,7 @@ Chat uses the selected model and the local player's live board. A missing servic
 | UI | Main Menu, level selection, HUD, Pause, results and Settings with symmetric responsive borders and shared `GameUI.gd` theme |
 | Audio | Persistent music, hover/click/launch/impact/result sounds, companion chimes, independent master/music/effects volume |
 | Settings | Saved audio, fullscreen, 5-bird companion selector, optional slingshot sprite swap, 6+ AI voice/sound sets with live preview |
-| Multiplayer | Host/join, five-round Fortress Cup, single-round mode, mirrored Red/Blue arenas, synchronized turns and physics, 60-second shot clock, rematch voting and disconnect recovery |
+| Multiplayer | Host/join, eight-round Fortress Cup, single-round mode, mirrored Red/Blue arenas, synchronized turns and physics, 60-second shot clock, rematch voting and disconnect recovery |
 | TurnManager | Independent rules, shared by both single-player and online matches |
 | AI Companion | LLM proxy client (`AIManager` + `AIChat` + `ai_proxy/`), game-only guardrails, round greeting, discrete events, 12s idle hint, mute without pause, board-state caching, equal per-player budgets, and OS TTS + STT voice bonus |
 

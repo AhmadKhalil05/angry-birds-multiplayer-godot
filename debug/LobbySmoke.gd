@@ -52,15 +52,19 @@ func _run() -> void:
 		_pass()
 	elif scenario == "assets":
 		var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/manifest.json"))
-		var loaded := 0
+		var media := {}
 		for record in manifest["imported_assets"]:
 			var path: String = record["path"]
 			if path.get_extension() in ["png", "ogg", "ttf", "wav", "tres"]:
 				if load(path) == null:
 					_check(false, "load asset " + path)
 					return
-				loaded += 1
-		_check(loaded == 475, "all 475 added media resources load in Godot")
+				media[path] = true
+		var powers: Array = preload("res://scenes/game/network/DuelDraft.gd").NAMES
+		for bird in powers:
+			var cue: String = bird.to_lower()
+			_check(media.has(AudioManager.SOUNDS.get(cue, "")), "power sound is registered and loads for " + bird)
+		_check(media.size() == 475 + powers.size(), "all %d unique media resources load in Godot" % media.size())
 		_pass()
 	elif scenario == "state":
 		await _state_checks()

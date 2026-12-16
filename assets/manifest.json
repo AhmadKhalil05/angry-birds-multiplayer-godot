@@ -2833,10 +2833,28 @@
       "sha256": "2ac7585acbdd57f8e4104f560d501096a46a9ebb28b5188731c1d3d61718abde"
     },
     {
+      "path": "res://assets/audio/gameplay/arc.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "206ae0e9fa9505273581656a779f6eab4e112e646a0dfea28ee7f3886aed0bed"
+    },
+    {
+      "path": "res://assets/audio/gameplay/comet.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "0e88b961b3141299558e9ff816f0946e6bfbf3bec5c94b2042354346aa69c0ed"
+    },
+    {
       "path": "res://assets/audio/gameplay/defeat.wav",
       "source": "tools/build_game_sfx.py (original procedural audio)",
       "license": "Original project asset; no third-party samples",
       "sha256": "89230f4310d0638b97835de0f25697b71f791044dca07b3948b9525588028026"
+    },
+    {
+      "path": "res://assets/audio/gameplay/gale.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "39367df46a1b9bfc58ca3abf53a9ad86ed04cd32c98d8bfd844c020255a33df1"
     },
     {
       "path": "res://assets/audio/gameplay/glass_break.wav",
@@ -2849,6 +2867,12 @@
       "source": "tools/build_game_sfx.py (original procedural audio)",
       "license": "Original project asset; no third-party samples",
       "sha256": "c3a3b818344418547c67260600fc4cb8fddbae0d2863e27817c3ae2f1d83db63"
+    },
+    {
+      "path": "res://assets/audio/gameplay/nova.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "7e52186b102d42703cf4c906407d9d82f01c28eebf5f79e6343b660bab2bb2ba"
     },
     {
       "path": "res://assets/audio/gameplay/pig_pop.wav",
@@ -2867,6 +2891,18 @@
       "source": "tools/build_game_sfx.py (original procedural audio)",
       "license": "Original project asset; no third-party samples",
       "sha256": "a24f58ae6efa643855f1e6852a6f82de210d467b133d5c7d6b4949ae32c33659"
+    },
+    {
+      "path": "res://assets/audio/gameplay/titan.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "ab1ec6d4e32683c39f884b0879a9c08347d63d362bd0b092ada746624fc6ce39"
+    },
+    {
+      "path": "res://assets/audio/gameplay/trio.wav",
+      "source": "tools/build_game_sfx.py (original procedural audio)",
+      "license": "Original project asset; no third-party samples",
+      "sha256": "cf79442f0e4558fb2cbf039fc8b37e5d6606ca1bf3b95b21598b1bc3920af7ec"
     },
     {
       "path": "res://assets/audio/gameplay/victory.wav",

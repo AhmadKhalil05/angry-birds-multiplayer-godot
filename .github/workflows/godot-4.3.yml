@@ -97,7 +97,7 @@ jobs:
           from pathlib import Path
           for case, level in [('draw_rematch', 1), ('match', 3), ('host_loss', 1), ('guest_loss', 1), ('menu', 1), ('cup', 1)]:
               command = ['xvfb-run', '-a', '-s', '-screen 0 2560x1440x24', 'python3', 'tools/test_online_match.py', '--capture', '--case', case, '--level', str(level), '--output-dir', '.godot/test-results/visual']
-              result = subprocess.run(command, env=dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1'), capture_output=True, text=True, timeout=360 if case == 'cup' else 210)
+              result = subprocess.run(command, env=dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1'), capture_output=True, text=True, timeout=540 if case == 'cup' else 210)
               print(result.stdout + result.stderr)
               if result.returncode:
                   print(f"::error title=Network rendering::Check failed in {case}, level {level}")
@@ -107,7 +107,7 @@ jobs:
                       'draw_rematch-1-host-round2-defeat.png', 'draw_rematch-1-client-round2-victory.png',
                       'host_loss-1-client-round1-disconnected.png', 'guest_loss-1-host-round1-disconnected.png',
                       'menu-1-client-round1-coach.png', 'menu-1-client-round1-menu.png']
-          required += ['cup-5-client-round5-cup-standings.png', 'cup-5-host-round5-cup-standings.png']
+          required += ['cup-8-client-round8-cup-standings.png', 'cup-8-host-round8-cup-standings.png']
           required += ['match-3-host-round1-game.png', 'match-3-client-round1-aim.png']
           assert all((Path('.godot/previews-online') / name).is_file() for name in required)
           PY

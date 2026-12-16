@@ -48,9 +48,9 @@ def prepare(engine, env=None):
 
 def open_lobby(engine, port, log_dir, env=None):
     children = []
-    for role, x in [("host", 20), ("client", 180)]:
-        command = [engine, "--path", str(ROOT), "--resolution", "960x540",
-                   "--position", f"{x},80", "--log-file", str(log_dir / f"{role}.log"),
+    for role, position in [("host", "20,52"), ("client", "112,90")]:
+        command = [engine, "--path", str(ROOT),
+                   "--position", position, "--log-file", str(log_dir / f"{role}.log"),
                    "res://debug/LobbyDemo.tscn", "--", f"--lobby-role={role}",
                    f"--lobby-port={port}"]
         with (log_dir / f"{role}-console.log").open("w") as stream:

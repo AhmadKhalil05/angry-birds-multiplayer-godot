@@ -20,9 +20,18 @@ func _run() -> void:
 	_tree.change_scene_to_file("res://scenes/ui/MainMenu.tscn")
 	if not await _scene("res://scenes/ui/MainMenu.tscn"):
 		return
+	var flock: Control = current_scene.get_node("Flock")
+	_check(flock.ORDER.size() == flock.Draft.NAMES.size() and flock.get_global_rect().end.x < current_scene.get_node("VBox").get_global_rect().position.x, "the complete flock fits beside the menu controls")
 	current_scene.get_node("VBox/HelpBtn").pressed.emit()
 	await _tree.process_frame
 	_check(is_instance_valid(current_scene.help_panel), "main menu opens the in-game rules")
+	await _tree.create_timer(0.25).timeout # check the final size after the entrance animation
+	var rules: Control = current_scene.help_panel.find_child("Rules", true, false)
+	var close: Button = current_scene.help_panel.find_child("CloseHelp", true, false)
+	var viewport := _tree.root.get_visible_rect()
+	for part in [rules, close]:
+		var bounds: Rect2 = part.get_global_rect()
+		_check(viewport.encloses(bounds), "%s fits viewport %s at %s" % [part.name, viewport, bounds])
 	current_scene.help_panel.close_help()
 	await _tree.process_frame
 	_check(not is_instance_valid(current_scene.help_panel), "rules close without navigating away from the menu")
@@ -30,6 +39,8 @@ func _run() -> void:
 	if not await _scene("res://scenes/ui/Lobby.tscn"):
 		return
 	_check(current_scene.get_node("%PlayerName").editable, "fresh lobby accepts a player name")
+	var series = preload("res://scenes/game/network/RoundSeries.gd")
+	_check(current_scene.get_node("%LevelSelect").tooltip_text.ends_with(series.TITLES[-1]), "lobby previews the complete cup route")
 	current_scene.get_node("%BackBtn").pressed.emit()
 	if not await _scene("res://scenes/ui/MainMenu.tscn"):
 		return

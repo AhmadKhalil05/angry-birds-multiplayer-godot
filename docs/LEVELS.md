@@ -18,6 +18,16 @@ Level cards render scaled previews from the authored scenes, without running the
 
 All layouts are normal editable `.tscn` scenes. Block dimensions and material, pig armor and positions, and the level title/bird budget can be adjusted in the inspector. They use the existing project art and gameplay sounds. Each level is mounted inside Game, which supplies the floor at y=624.
 
+## Duel arenas
+
+The first five rounds use the campaign layouts with their own weather. The final three use solid rock shelves and independent foundations that remain after a tower collapses. The lobby also offers all eight as single rounds.
+
+| Round | Terrain | Pigs | Breakable blocks | Cards per side |
+|---|---|---:|---:|---:|
+| 6 · Sun steps | Rising sandstone terraces in a dust storm | 7 | 24 | 5–6 |
+| 7 · Frost ravine | Glacial cliffs, a glass bridge and a lower hideout | 8 | 22 | 6–7 |
+| 8 · Sky keep | Three towers and a raised central keep under the aurora | 9 | 40 | 6–7 |
+
 ## Damage
 
 `DestructibleBody.gd` reads actual Godot 2D contact impulses and the recent incoming speed. Wood has intermediate durability, glass is fragile, and stone is heavier and more resistant. Damage becomes active on the first launched bird; normal resting loads do not erode a tower. A brief initial settling period prevents spawn adjustments from counting as impacts.

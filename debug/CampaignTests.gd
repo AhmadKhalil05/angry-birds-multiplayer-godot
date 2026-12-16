@@ -110,6 +110,7 @@ func _material_checks() -> void:
 		block.material_type = material
 		block.freeze = true
 		arena.add_child(block)
+		_check(not block.concealed and block._texture != null, "solo players can see each material")
 		block.damage_enabled = true
 		block.destroyed.connect(func(_kind, _points, _player, _at, _color): _destroyed_count += 1)
 		bodies.append(block)

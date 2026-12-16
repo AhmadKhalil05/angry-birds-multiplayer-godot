@@ -8,6 +8,7 @@ var _aiming := false
 var _online := false
 var _pull := Vector2.ZERO
 var _cleared: Dictionary = {}
+var _card_hint := ""
 
 
 func _ready() -> void:
@@ -78,6 +79,13 @@ func set_pull(pull: Vector2) -> void:
 	_refresh()
 
 
+func set_card(title: String, hint: String) -> void:
+	var label := (title + "   /   " + hint).to_upper()
+	if _card_hint == label: return
+	_card_hint = label
+	_refresh()
+
+
 func _refresh() -> void:
 	_hint.visible = _aiming and (_online or _pull.length() >= 8.0)
 	if _pull.length() >= 8.0:
@@ -85,7 +93,7 @@ func _refresh() -> void:
 		var angle := roundi(rad_to_deg(atan2(_pull.y, -_pull.x)))
 		_hint.text = "POWER %d%%   /   ANGLE %d°" % [power, angle]
 	else:
-		_hint.text = "PULL BACK. RELEASE TO FIRE."
+		_hint.text = _card_hint if _online and not _card_hint.is_empty() else "PULL BACK. RELEASE TO FIRE."
 
 
 func announce(message: String) -> void:

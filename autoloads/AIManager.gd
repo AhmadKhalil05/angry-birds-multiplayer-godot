@@ -439,7 +439,7 @@ func _make_cache_key(snapshot: Dictionary, question: String, player_id: int, per
 		",".join(block_sig),
 		norm_q,
 	]
-	return JSON.stringify([raw, snapshot.get("match_id", ""), snapshot.get("score", 0), snapshot.get("side", ""), snapshot.get("cup_round", 0)]).sha256_text()
+	return JSON.stringify([raw, snapshot.get("match_id", ""), snapshot.get("score", 0), snapshot.get("side", ""), snapshot.get("cup_round", 0), snapshot.get("cards", [])]).sha256_text()
 
 
 static func _normalize_payload(raw: Dictionary, mode: String, persona: String) -> Dictionary:

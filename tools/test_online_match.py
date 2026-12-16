@@ -17,7 +17,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
     parser.add_argument("--case", choices=["all", "match", "draw_rematch", "host_loss", "guest_loss", "menu", "reconnect", "timeout", "cup"], default="all")
-    parser.add_argument("--level", type=int, choices=range(1, 6), default=1)
+    parser.add_argument("--level", type=int, choices=range(1, 9), default=1)
     parser.add_argument("--output-dir", type=Path, help="Retain peer logs in this directory")
     parser.add_argument("--capture", action="store_true", help="Render real peer windows and save screenshots (requires a display)")
     args = parser.parse_args()
@@ -26,7 +26,7 @@ def main():
     except RuntimeError as error:
         parser.error(str(error))
     cases = [(args.case, args.level)] if args.case != "all" else (
-        [("draw_rematch", 1)] + [("match", level) for level in range(1, 6)]
+        [("draw_rematch", 1)] + [("match", level) for level in range(1, 9)]
         + [("menu", 1), ("host_loss", 1), ("guest_loss", 1), ("reconnect", 1), ("timeout", 1), ("cup", 1)]
     )
     checks = 0
@@ -34,7 +34,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="godot-online-") as temporary:
         directory = args.output_dir or Path(temporary)
         directory.mkdir(parents=True, exist_ok=True)
-        for resolution in ([] if args.capture else ["1280x720", "960x540"]):
+        for resolution in ([] if args.capture else ["1280x720", "960x540", "1920x1080", "2560x1440"]):
             result = subprocess.run([
                 engine, "--headless", "--path", str(ROOT), "--resolution", resolution,
                 "--fixed-fps", "120", "--log-file", str(directory / f"protocol-{resolution}.log"),
@@ -50,6 +50,19 @@ def main():
                 raise RuntimeError(output)
             checks += summary["checks"]
             print(f"Match protocol: {summary['checks']} checks passed at {resolution}.", flush=True)
+        if not args.capture:
+            result = subprocess.run([
+                engine, "--headless", "--path", str(ROOT), "--fixed-fps", "60",
+                "--log-file", str(directory / "duel-cup.log"), "res://debug/DuelCupTests.tscn",
+            ], capture_output=True, text=True, timeout=90)
+            output = result.stdout + result.stderr
+            summaries = [line.split(":", 1)[1] for line in output.splitlines() if line.startswith("DUEL_CUP_RESULT:")]
+            if result.returncode or not summaries or "SCRIPT ERROR" in output or "FAIL [" in output:
+                report_ci_error(output)
+                raise RuntimeError(output)
+            summary = json.loads(summaries[-1])
+            checks += summary["checks"]
+            print(f"Hands, powers and fort stability: {summary['checks']} checks passed.", flush=True)
         for case, level in cases:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
                 sock.bind(("127.0.0.1", 0))
@@ -84,7 +97,7 @@ def main():
 
             def finish(role):
                 nonlocal checks
-                code = children[role].wait(timeout=240 if case == "cup" else 140)
+                code = children[role].wait(timeout=480 if case == "cup" else 140)
                 output = outputs[role].read_text()
                 summaries = [line.split(":", 1)[1] for line in output.splitlines() if line.startswith("ONLINE_TEST_RESULT:")]
                 if code or not summaries or "SCRIPT ERROR" in output or "FAIL [" in output:

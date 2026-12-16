@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Campaign = preload("res://scenes/game/levels/Campaign.gd")
+const Draft = preload("res://scenes/game/network/DuelDraft.gd")
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const MAX_BODIES := 128
 
@@ -10,7 +10,7 @@ static func valid_config(config: Dictionary, roster: Array = []) -> bool:
 		return false
 	if not config.match_id is String or config.match_id.is_empty() or config.match_id.length() > 80:
 		return false
-	if not config.level_path is String or not Campaign.LEVELS.has(config.level_path):
+	if not config.level_path is String or not Series.LEVELS.has(config.level_path):
 		return false
 	if not config.player_ids is Array or config.player_ids.size() != 2:
 		return false
@@ -19,7 +19,7 @@ static func valid_config(config: Dictionary, roster: Array = []) -> bool:
 		return false
 	if not config.starting_player_id is int or not ids.has(config.starting_player_id):
 		return false
-	if not config.birds_per_player is int or config.birds_per_player < 1 or config.birds_per_player > 5:
+	if not config.birds_per_player is int or config.birds_per_player < 1 or config.birds_per_player > Draft.MAX_HAND:
 		return false
 	if not config.get("seed", 2043) is int:
 		return false
@@ -33,6 +33,8 @@ static func valid_shot(request: Dictionary) -> bool:
 	if not request.has_all(["match_id", "turn_id", "pull"]):
 		return false
 	if not request.match_id is String or not request.turn_id is int or request.turn_id <= 0 or not request.pull is Vector2:
+		return false
+	if request.has("slot") and (not request.slot is int or request.slot < 0 or request.slot >= Draft.MAX_HAND):
 		return false
 	var pull: Vector2 = request.pull
 	return pull.is_finite() and pull.length() >= 8.0 and pull.length() <= 105.01
@@ -66,12 +68,14 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 			return false
 		if not player.birds_left is int or player.birds_left < 0 or player.birds_left > int(config.birds_per_player):
 			return false
+		if player.has("spent") and (not player.spent is int or not Draft.valid_mask(config.birds_per_player, player.spent, player.birds_left)):
+			return false
 		for stat in ["fortress", "pigs_left"]:
 			if player.has(stat) and (not player[stat] is int or player[stat] < 0 or player[stat] > 100):
 				return false
 		if player.has("cleared") and not player.cleared is bool:
 			return false
-		if player.has("bird_bonus") and (not player.bird_bonus is int or player.bird_bonus < 0 or player.bird_bonus > 2500):
+		if player.has("bird_bonus") and (not player.bird_bonus is int or player.bird_bonus < 0 or player.bird_bonus > 500 * int(config.birds_per_player)):
 			return false
 	if config.has("series"):
 		if not Series.valid(snapshot.get("series"), ids, config.level_path, snapshot.phase == "FINISHED"): return false
@@ -83,6 +87,16 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 				if entry.scores[id] != snapshot.players[id].score: return false
 		if snapshot.series.history.slice(0, config.series.history.size()) != config.series.history: return false
 	elif snapshot.has("series"): return false
+	var effect = snapshot.get("effect", {})
+	if not effect is Dictionary: return false
+	if not effect.is_empty():
+		if not effect.has_all(["turn", "owner", "kind", "at", "targets", "shards"]): return false
+		if effect.turn != snapshot.turn_id or not ids.has(effect.owner): return false
+		if not effect.kind is int or effect.kind < 0 or effect.kind >= Draft.NAMES.size(): return false
+		if not effect.at is Vector2 or not effect.at.is_finite(): return false
+		if not effect.targets is Array or effect.targets.size() > 4 or not effect.shards is Array or effect.shards.size() > 2: return false
+		for point in effect.targets + effect.shards:
+			if not point is Vector2 or not point.is_finite(): return false
 	if not snapshot.bodies is Array or snapshot.bodies.size() > MAX_BODIES:
 		return false
 	var seen := {}
@@ -99,6 +113,8 @@ static func valid_snapshot(snapshot: Dictionary, config: Dictionary) -> bool:
 		if not entry.has_all(["kind", "position", "rotation", "motion", "ownership"]):
 			return false
 		if entry.kind not in ["block", "pig", "bird"] or not entry.position is Vector2 or not entry.position.is_finite():
+			return false
+		if entry.kind == "bird" and entry.has("slot") and (not entry.slot is int or entry.slot < 0 or entry.slot >= config.birds_per_player):
 			return false
 		if not _finite_number(entry.rotation) or not entry.ownership is int or not ids.has(entry.ownership):
 			return false

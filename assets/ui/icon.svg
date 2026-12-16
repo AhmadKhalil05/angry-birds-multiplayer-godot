@@ -1,16 +1,35 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- Placeholder app icon — replace with final art -->
-  <rect width="128" height="128" rx="20" fill="#1a1a2e"/>
-  <circle cx="64" cy="52" r="28" fill="#e94560"/>
-  <ellipse cx="56" cy="44" rx="6" ry="8" fill="white"/>
-  <ellipse cx="72" cy="44" rx="6" ry="8" fill="white"/>
-  <ellipse cx="56" cy="46" rx="3" ry="4" fill="#1a1a2e"/>
-  <ellipse cx="72" cy="46" rx="3" ry="4" fill="#1a1a2e"/>
-  <path d="M50 68 Q64 80 78 68" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <!-- Slingshot fork -->
-  <line x1="30" y1="100" x2="20" y2="75" stroke="#8B4513" stroke-width="6" stroke-linecap="round"/>
-  <line x1="30" y1="100" x2="40" y2="75" stroke="#8B4513" stroke-width="6" stroke-linecap="round"/>
-  <line x1="30" y1="100" x2="30" y2="128" stroke="#8B4513" stroke-width="6" stroke-linecap="round"/>
-  <text x="64" y="118" font-family="sans-serif" font-size="10" fill="white" text-anchor="middle">ANGRY BIRDS MP</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <title>Nova</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#244c72"/>
+      <stop offset="1" stop-color="#151f36"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#sky)"/>
+  <circle cx="65" cy="69" r="49" fill="#58c2cf"/>
+  <circle cx="65" cy="69" r="45" fill="#fffbec"/>
+  <path d="M18 16l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM105 9l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#ffdc75"/>
+  <g transform="translate(67 73) rotate(-8) scale(2)" stroke="#1b2337" stroke-linejoin="round" stroke-width="2">
+    <path d="M-7-13L-11-26 -2-21 4-31 10-14Z" fill="#ffcc53"/>
+    <circle r="20.5" fill="#ab3d32"/>
+    <circle cx="1" cy="-2" r="17.8" fill="#fc6949" stroke="none"/>
+    <circle cx="4" cy="9" r="9.3" fill="#ffd2bb" stroke="none"/>
+    <path d="M-16-4Q-14-12-7-15" stroke="#ffb68f" fill="none" stroke-linecap="round"/>
+    <path d="M-9 1L-26-4 -22 4 -25 6 -13 12 -8 8Z" fill="#ab3d32"/>
+    <path d="M-19 4L-14 6" stroke="#ffb68f"/>
+    <g fill="#fffbec">
+      <circle cy="-3" r="6.9"/>
+      <circle cx="12" cy="-3" r="6.9"/>
+    </g>
+    <g stroke="none">
+      <circle cx="2" cy="-3" r="3.2" fill="#1b2337"/>
+      <circle cx="14" cy="-3" r="3.2" fill="#1b2337"/>
+      <circle cx="2" cy="-4.6" r="1.1" fill="white"/>
+      <circle cx="14" cy="-4.6" r="1.1" fill="white"/>
+    </g>
+    <path d="M-6-13L5-6M18-13L7-6" stroke-width="3.4"/>
+    <path d="M1 5L9 2 20 6 8 11Z" fill="#ffab31"/>
+    <path d="M5 6H16" stroke="#a34e29" stroke-width="1.6"/>
+  </g>
 </svg>

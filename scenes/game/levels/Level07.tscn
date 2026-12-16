@@ -1,0 +1,189 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/levels/Level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Pig.tscn" id="3"]
+[ext_resource type="Script" path="res://scenes/game/levels/RockShelf.gd" id="4"]
+
+[node name="Level07" type="Node2D"]
+script = ExtResource("1")
+title = "Frost ravine"
+birds = 6
+
+[node name="WestGlacier" type="StaticBody2D" parent="."]
+position = Vector2(711, 520)
+script = ExtResource("4")
+span = 174.0
+surface = 1
+
+[node name="EastGlacier" type="StaticBody2D" parent="."]
+position = Vector2(1095, 520)
+script = ExtResource("4")
+span = 174.0
+surface = 1
+
+[node name="LookoutWest1" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(654, 485)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="LookoutEast2" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(768, 485)
+material_type = 0
+dimensions = Vector2(34, 70)
+
+[node name="LookoutBeam3" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(711, 440)
+material_type = 0
+dimensions = Vector2(180, 20)
+
+[node name="LookoutGuard4" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(711, 497)
+
+[node name="IceVaultWest5" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1038, 485)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="IceVaultEast6" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1152, 485)
+material_type = 0
+dimensions = Vector2(34, 70)
+
+[node name="IceVaultBeam7" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1095, 440)
+material_type = 0
+dimensions = Vector2(180, 20)
+
+[node name="IceVaultGuard8" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(1095, 497)
+
+[node name="CrevasseWest9" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(845, 589)
+material_type = 0
+dimensions = Vector2(34, 70)
+
+[node name="CrevasseEast10" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(961, 589)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="CrevasseBeam11" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(903, 544)
+material_type = 1
+dimensions = Vector2(156, 20)
+
+[node name="CrevasseGuard12" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(903, 601)
+
+[node name="IceBridge13" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(903, 422)
+material_type = 1
+dimensions = Vector2(242, 16)
+
+[node name="WestButtressWest17" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(657, 395)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="WestButtressEast18" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(765, 395)
+material_type = 2
+dimensions = Vector2(34, 70)
+
+[node name="WestButtressBeam19" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(711, 350)
+material_type = 0
+dimensions = Vector2(148, 20)
+
+[node name="WestButtressGuard20" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(711, 407)
+armored = true
+
+[node name="WestButtressWest21" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(657, 305)
+material_type = 0
+dimensions = Vector2(34, 70)
+
+[node name="WestButtressEast22" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(765, 305)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="WestButtressBeam23" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(711, 260)
+material_type = 1
+dimensions = Vector2(148, 20)
+
+[node name="WestButtressGuard24" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(711, 317)
+
+[node name="EastButtressWest28" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1041, 395)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="EastButtressEast29" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1149, 395)
+material_type = 2
+dimensions = Vector2(34, 70)
+
+[node name="EastButtressBeam30" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1095, 350)
+material_type = 0
+dimensions = Vector2(148, 20)
+
+[node name="EastButtressGuard31" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(1095, 407)
+armored = true
+
+[node name="EastButtressWest32" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1041, 305)
+material_type = 0
+dimensions = Vector2(34, 70)
+
+[node name="EastButtressEast33" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1149, 305)
+material_type = 1
+dimensions = Vector2(34, 70)
+
+[node name="EastButtressBeam34" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1095, 260)
+material_type = 1
+dimensions = Vector2(148, 20)
+
+[node name="EastButtressGuard35" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(1095, 317)
+
+[node name="BridgeGuard36" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(903, 391)

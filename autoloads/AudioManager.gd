@@ -5,6 +5,12 @@ const SOUNDS := {
 	"hover": "res://assets/audio/ui/tick_001.ogg",
 	"launch": "res://assets/audio/gameplay/launch.wav",
 	"stretch": "res://assets/audio/gameplay/stretch.wav",
+	"nova": "res://assets/audio/gameplay/nova.wav",
+	"trio": "res://assets/audio/gameplay/trio.wav",
+	"comet": "res://assets/audio/gameplay/comet.wav",
+	"titan": "res://assets/audio/gameplay/titan.wav",
+	"arc": "res://assets/audio/gameplay/arc.wav",
+	"gale": "res://assets/audio/gameplay/gale.wav",
 	"hit": "res://assets/audio/gameplay/wood_hit.wav",
 	"wood": "res://assets/audio/gameplay/wood_hit.wav",
 	"glass": "res://assets/audio/gameplay/glass_break.wav",
@@ -61,7 +67,7 @@ func play_music(track: String) -> void:
 func play_sound(sound: String) -> void:
 	if not SOUNDS.has(sound):
 		return
-	if sound in ["wood", "glass", "stone", "pig"]:
+	if sound in ["wood", "glass", "stone", "hit", "pig"]:
 		var now := Time.get_ticks_msec()
 		if now - int(_last_impact.get(sound, -1000)) < 45: return
 		_last_impact[sound] = now
