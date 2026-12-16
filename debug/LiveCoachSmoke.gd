@@ -45,8 +45,11 @@ func _run() -> void:
 
 
 func _wait_for_model(mode: String) -> bool:
-	var deadline := Time.get_ticks_msec() + 30000
+	var deadline := Time.get_ticks_msec() + 50000
 	while responses.is_empty() and Time.get_ticks_msec() < deadline:
+		if not AIManager.is_busy() and AIManager.last_source == "error":
+			_fail("%s failed (HTTP %d, transport %d)" % [mode, AIManager.last_http_status, AIManager.last_transport_result])
+			return false
 		await get_tree().process_frame
 	if responses.is_empty():
 		_fail("No " + mode + " reply. Status: " + AIManager.last_source)

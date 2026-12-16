@@ -5,7 +5,7 @@ extends Node
 
 const DEFAULT_PROXY_URL := "http://127.0.0.1:8787"
 const DEFAULT_CONFIG_PATH := "user://ai_config.cfg"
-const REQUEST_TIMEOUT := 25.0
+const REQUEST_TIMEOUT := 45.0
 const MIN_COOLDOWN_SEC := 2.0
 const MIN_EVENT_COOLDOWN_SEC := 4.0
 const MAX_REQUESTS_PER_ROUND := 16
@@ -15,6 +15,8 @@ const MAX_HISTORY := 4
 var proxy_url := DEFAULT_PROXY_URL
 var auth_token := ""
 var last_source := "ready"
+var last_http_status := 0
+var last_transport_result := -1
 
 var _http: HTTPRequest
 var _stt_http: HTTPRequest
@@ -313,6 +315,8 @@ func _complete_http(gen: int, result: int, response_code: int, _headers: PackedS
 		EventBus.ai_status_changed.emit(false, "Muted")
 		return
 
+	last_http_status = response_code
+	last_transport_result = result
 	var parsed: Dictionary = {}
 	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
 		var raw_text := body.get_string_from_utf8()

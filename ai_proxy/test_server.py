@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Unit tests for ai_proxy/server.py (no external network calls)."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -98,6 +99,18 @@ class TestProxyServer(unittest.TestCase):
             self.assertEqual(code, 200)
             self.assertEqual(resp["source"], "llm")
             self.assertIn("api.groq.com", mock_compat.call_args.args[0])
+
+    def test_local_adapter_uses_a_short_structured_reply(self):
+        app = server.ProxyApp({"AI_PROVIDER": "ollama", "AI_MODEL": "qwen2.5:1.5b"})
+        with patch.object(server.urllib.request, "urlopen") as send:
+            send.return_value.__enter__.return_value.read.return_value = json.dumps({
+                "message": {"content": json.dumps({"reply": "Hit the front post."})},
+            }).encode()
+            code, response = app.handle_chat({"question": "Where?", "snapshot": {"birds_left": 2}})
+            body = json.loads(send.call_args.args[0].data)
+            self.assertEqual(body["format"]["required"], ["reply"])
+            self.assertEqual((code, response["reply"], response["source"]), (200, "Hit the front post.", "llm"))
+            self.assertIsNone(response["suggested_angle_deg"])
 
     def test_empty_or_malformed_replies_do_not_count_as_ai(self):
         for value in ["", "{}", None, {"reply": None}, '{"reply":"truncated']:

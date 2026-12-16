@@ -372,7 +372,11 @@ def call_ollama_chat(
     mode: str = "chat",
     event_details: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    messages: list[dict[str, str]] = [{"role": "system", "content": build_system_prompt(persona, mode)}]
+    # Local CPUs may serve two windows at once. Keep the generated schema small
+    # and normalize optional advice fields in the same way as the cloud adapters.
+    prompt = build_system_prompt(persona, mode).split("Respond strictly as JSON", 1)[0]
+    prompt += 'Return JSON with only a "reply" string. Write a single brief sentence under 160 characters.'
+    messages: list[dict[str, str]] = [{"role": "system", "content": prompt}]
     for turn in history[-4:]:
         role = "assistant" if turn.get("role") == "assistant" else "user"
         text = str(turn.get("text", "")).strip()[:300]
@@ -382,16 +386,10 @@ def call_ollama_chat(
 
     body = {
         "model": model, "messages": messages, "stream": False,
-        "options": {"temperature": 0.2, "num_predict": 180},
+        "options": {"temperature": 0, "num_predict": 128},
         "format": {
             "type": "object", "required": ["reply"], "additionalProperties": False,
-            "properties": {
-                "reply": {"type": "string", "minLength": 1, "maxLength": 240},
-                "suggested_angle_deg": {"type": ["integer", "null"]},
-                "suggested_power_pct": {"type": ["integer", "null"]},
-                "target_hint": {"type": ["string", "null"]},
-                "mood": {"enum": ["confident", "cautious", "amused"]},
-            },
+            "properties": {"reply": {"type": "string", "minLength": 1, "maxLength": 180}},
         },
     }
     req = urllib.request.Request(
@@ -400,7 +398,7 @@ def call_ollama_chat(
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with urllib.request.urlopen(req, timeout=40) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     content = (data.get("message") or {}).get("content", "")
     return clamp_chat_payload(content)
@@ -558,8 +556,13 @@ class ProxyApp:
             else:
                 result = call_gemini_chat(self.gemini_key, self.model, snapshot, question, history, persona, mode, event_details)
         except urllib.error.HTTPError as exc:
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::error title=Model request::HTTP {exc.code} during {mode}", flush=True)
             return 502, {"error": f"Upstream LLM HTTP {exc.code}"}
-        except Exception:  # noqa: BLE001
+        except Exception as exc:
+            # Only report the class. Provider responses can carry private data.
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::error title=Model request::{type(exc).__name__} during {mode}", flush=True)
             return 502, {"error": "Upstream LLM request failed."}
 
         result = dict(result)
@@ -587,6 +590,8 @@ class ProxyApp:
 def create_handler(app: ProxyApp):
     class Handler(BaseHTTPRequestHandler):
         def _send_json(self, code: int, data: dict[str, Any]) -> None:
+            if code >= 400 and os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::error title=Coach proxy::HTTP {code}", flush=True)
             raw = json.dumps(data).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json")

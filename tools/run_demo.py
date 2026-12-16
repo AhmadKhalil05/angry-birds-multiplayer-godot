@@ -86,7 +86,7 @@ def main():
             if args.smoke_test:
                 command = [engine, "--headless", "--path", str(ROOT), "--max-fps", "60",
                            "res://debug/LiveCoachSmoke.tscn"]
-                result = subprocess.run(command, env=env, timeout=90, text=True,
+                result = subprocess.run(command, env=env, timeout=115, text=True,
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                 print(result.stdout)
                 if result.returncode or "LIVE_COACH_OK" not in result.stdout or "SCRIPT ERROR" in result.stdout:
