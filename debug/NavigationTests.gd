@@ -32,9 +32,19 @@ func _run() -> void:
 	for part in [rules, close]:
 		var bounds: Rect2 = part.get_global_rect()
 		_check(viewport.encloses(bounds), "%s fits viewport %s at %s" % [part.name, viewport, bounds])
-	current_scene.help_panel.close_help()
-	await _tree.process_frame
-	_check(not is_instance_valid(current_scene.help_panel), "rules close without navigating away from the menu")
+	var menu := current_scene
+	var panel: CanvasLayer = menu.help_panel
+	close.pressed.emit()
+	# queue_free() can run after the next process_frame when a timer just expired.
+	for _frame in range(30):
+		await _tree.process_frame
+		if current_scene != menu or not is_instance_valid(panel):
+			break
+	var closed := is_instance_valid(menu) and current_scene == menu and not is_instance_valid(panel)
+	_check(closed, "rules close without navigating away from the menu")
+	if not closed:
+		_tree.quit(1)
+		return
 	current_scene.get_node("VBox/LobbyBtn").pressed.emit()
 	if not await _scene("res://scenes/ui/Lobby.tscn"):
 		return
