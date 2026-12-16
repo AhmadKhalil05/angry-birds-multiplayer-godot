@@ -48,7 +48,7 @@ static func flock(index: int, count: int) -> Array:
 	if index < PAGE_SIZE: return []
 	var order: Array = FLIGHTS[(index - PAGE_SIZE) % FLIGHTS.size()].slice(0, count)
 	if index == 7:
-		# Arc can reach the two rear guards sheltered beneath the sky bridge.
+		# A reserve blast can reach the guards sheltered beneath the sky bridge.
 		return [Draft.NOVA, Draft.ARC, Draft.TRIO, Draft.NOVA, Draft.GALE, Draft.NOVA]
 	if index >= 15:
 		# Later forts keep the blast bird in reserve.

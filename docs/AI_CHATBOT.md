@@ -21,5 +21,11 @@ Verified GGUFs from `NobodyWho/Qwen_Qwen3-*-GGUF` (Apache 2.0, embedded Qwen3 ch
 - Real on-device smoke test: `python3 tools/run_demo.py --smoke-test --godot /path/to/Godot4.7`
 - Real hardware benchmark: `python3 tools/benchmark_local_llm.py --godot /path/to/Godot4.7`
 
+## Voice timing and recovery
+
+The chat drawer displays each partial update. It queues completed sentences for OS speech, plays a single chime per reply and speaks the unsent suffix on completion. Closing the drawer or muting cancels outstanding work and clears speech. A 90-second local timeout unlocks the input. The Text-to-speech feature requires a system voice. The microphone control is hidden in this build.
+
+The movie writer captures Godot's music and effects buses. The recording tool renders the exact local chat answer on a separate speech track because OS speech bypasses the movie bus.
+
 ## Legacy Note
 The older `ai_proxy/` HTTP service is no longer used by the game runtime, exports (`export_presets.cfg`), or CI (`submission.yml`).

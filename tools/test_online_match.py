@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
+    parser.add_argument("--godot", help="Godot 4.7.2 executable (or set GODOT_BIN)")
     parser.add_argument("--case", choices=["all", "match", "draw_rematch", "host_loss", "guest_loss", "menu", "reconnect", "timeout", "cup"], default="all")
     parser.add_argument("--level", type=int, choices=range(1, 9), default=1)
     parser.add_argument("--output-dir", type=Path, help="Retain peer logs in this directory")

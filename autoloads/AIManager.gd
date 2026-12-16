@@ -15,6 +15,8 @@ const MAX_CACHE_ENTRIES := 64
 const MAX_HISTORY := 4
 const CONTEXT_SIZE := 2048
 const MAX_STREAM_TOKENS := 160
+const REPLY_TIMEOUT_MS := 90000
+var _reply_deadline := 0
 const TEMPERATURE := 0.4
 
 var last_source := "ready"
@@ -62,6 +64,14 @@ func _ready() -> void:
 	model_name = LocalModelLoader.get_configured_filename()
 	_tools = GameTools.new()
 	Preferences.assistant_settings_changed.connect(_on_preferences_changed)
+
+
+func _process(_delta: float) -> void:
+	if _pending and Time.get_ticks_msec() >= _reply_deadline:
+		var mode := _pending_mode
+		var player := _pending_player_id
+		cancel_pending()
+		_emit_error(player, mode, "The Coach took too long. Try another question or continue playing.")
 
 
 func _exit_tree() -> void:
@@ -233,6 +243,7 @@ func _dispatch_llm(question: String, snapshot: Dictionary, player_id: int, mode:
 			_emit_error(player_id, mode, "That's my limit for this round—you've got this!")
 		return
 
+	_reply_deadline = now_msec + REPLY_TIMEOUT_MS
 	_pending = true
 	_request_generation += 1
 	_pending_generation = _request_generation
@@ -423,6 +434,10 @@ func _ensure_model_ready() -> bool:
 	var t0 := Time.get_ticks_msec()
 	var task = ClassDB.class_call_static(&"NobodyWhoModel", &"create", target_path, {"use_gpu": _use_gpu})
 	var created = await task
+	if not is_instance_valid(created) and _use_gpu:
+		_use_gpu = false
+		var cpu_task = ClassDB.class_call_static(&"NobodyWhoModel", &"create", target_path, {"use_gpu": false})
+		created = await cpu_task
 	last_load_ms = Time.get_ticks_msec() - t0
 	_nw_model = created
 	_model_loading = false

@@ -72,7 +72,10 @@ You can override the active model file at launch via `AB_AI_MODEL_PATH=/path/to/
 - **Context-locked prompt**: Restricts replies to Angry Birds rules, controls, and live board state; refuses off-topic questions. Online duels keep `HIDDEN` wall materials masked.
 - **Greeting & Discrete Events**: Greets automatically at round start via a non-blocking toast (`%ToastCard`), reacts after shots settle (`shot_settled`), on win/loss/draw, and after **12 seconds** of aiming inactivity (`player_idle`)—never per physics frame.
 - **Settings Customization**: Pick any companion bird (`Red`, `The Blues`, `Chuck`, `Bomb`, `Matilda`), toggle solo slingshot bird swap, and choose from 6 built-in voice/sound sets + OS TTS voices with a live **Test** button.
-- **Fortress Cup (8 Rounds)**: Solo campaign (`Level01`–`Level05`) plus 3 duel arenas (`Level06` Sun steps, `Level07` Frost ravine, `Level08` Sky keep) with seeded `Nova`, `Trio`, `Comet`, `Titan`, `Arc`, and `Gale` power cards.
+- **Solo** has five chapters and 25 forts, including the previous duel-only arenas. Each fort stores its best score and up to three stars. Power birds join from fort six. A last-shot Nova has a wider blast in solo play.
+- **Fortress Cup** covers the first eight forts in turn-based duels. Both players receive identical hands drawn from Nova, Trio, Comet, Titan, Arc and Gale.
+- **Main menu** cycles through eight skies. Pick a landscape with the arrows or Page Up and Page Down. Each fort retains its own weather.
+- **Coach audio** queues complete sentences while text streams. Closing Coach or muting clears playback. See the [offline setup and audio notes](docs/AI_CHATBOT.md).
 
 ---
 

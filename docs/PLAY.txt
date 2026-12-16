@@ -7,13 +7,14 @@ Extract the entire ZIP. Open the FortressCup folder.
 Windows 64-bit     Double-click FortressCup.exe. Keep FortressCup.pck beside it.
 macOS              Open FortressCup.app on an Apple Silicon or Intel Mac.
 
-Play and Multiplayer Lobby work without Godot, Python or an AI key.
+Play Solo and Multiplayer Lobby work without Godot, Python or an AI key.
 On macOS this classroom build is ad-hoc signed. It is not notarized by Apple.
 Only open a copy you trust. If macOS asks for approval after you try to open it,
 review System Settings > Privacy & Security > Open Anyway for this app.
 
 SOLO
-Choose Play for 25 forts across five chapters. Start with Outpost. Clear the fort to unlock the next one.
+Choose Play Solo for 25 forts across five chapters. Start with Outpost. Clear the fort to unlock the next one.
+Use the menu arrows to preview eight landscapes. Power birds join from fort 6.
 Pull back on the bird and release. You can also aim with A / D, change power
 with W / S and launch with Space. Press Esc to pause.
 

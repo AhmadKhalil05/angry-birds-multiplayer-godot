@@ -146,6 +146,7 @@ func switch_world(step: int, manual := true) -> void:
 	var previous := _sky
 	_sky = MenuSky.new()
 	_sky.biome = season
+	_sky.menu_landscape = true
 	add_child(_sky)
 	move_child(_sky,0)
 	_place.text = PLACES[season]

@@ -33,6 +33,12 @@ func _run() -> void:
 		"host","guest": await _duel()
 		_: return _fail("Choose a recording role")
 	print("RECORDED ",role)
+	AIManager.cancel_pending()
+	if NetworkManager.has_session(): NetworkManager.leave()
+	tree.paused = false
+	if is_instance_valid(tree.current_scene):
+		tree.current_scene.queue_free()
+	await _frames(2)
 	tree.quit()
 
 
@@ -71,7 +77,7 @@ func _coach() -> void:
 	chat.open_chat()
 	while AIManager.is_busy(): await tree.process_frame
 	await _frames(15)
-	var question := "Where should I aim? One short sentence."
+	var question := "How many birds do I have and how do I win? Keep it short."
 	for i in range(question.length()):
 		chat.get_node("%InputEdit").text = question.left(i+1)
 		await tree.process_frame

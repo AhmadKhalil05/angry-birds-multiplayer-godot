@@ -11,6 +11,7 @@ permissions:
 
 env:
   AB_AI_DISABLED: '1'
+  AB_NO_SYSTEM_VOICE: '1'
 
 jobs:
   compatibility:
@@ -35,7 +36,7 @@ jobs:
         run: python3 tools/test_ai.py
       - name: Real online matches, replication, rematches and disconnect recovery
         run: python3 tools/test_online_match.py --output-dir .godot/test-results
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: online-match-logs
@@ -73,7 +74,7 @@ jobs:
           assert 'SCRIPT ERROR' not in output
           assert len(list(Path('.godot/previews').glob('*.png'))) == 36
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: stage-one-screens
@@ -115,7 +116,7 @@ jobs:
           required += ['match-3-host-round1-game.png', 'match-3-client-round1-aim.png']
           assert all((Path('.godot/previews-online') / name).is_file() for name in required)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: online-match-screens
@@ -123,7 +124,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: online-render-logs

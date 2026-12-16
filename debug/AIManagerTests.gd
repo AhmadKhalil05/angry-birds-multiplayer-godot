@@ -240,6 +240,14 @@ func _run() -> void:
 	await _frames(4)
 	_check(_response_count == count_before_cancel and not AIManager.is_busy(), "Cancellation drops pending reply cleanly")
 
+	AIManager.reset_round_budget()
+	AIManager.ask("Taking too long", snap, 1)
+	AIManager._reply_deadline = Time.get_ticks_msec() - 1
+	AIManager._process(0.0)
+	await _frames(3)
+	_check(not AIManager.is_busy() and _last_response.source == "error", "timeout releases input and rejects the late stream")
+	_check(_response_count == count_before_cancel + 1, "one timeout yields one notice")
+
 	# 6. CoachPrompts, GameTools & LocalModelLoader sidecar-to-user:// + chat_template validation
 	var sys_prompt := CoachPrompts.build_system_prompt("black", "chat", true)
 	_check("STRICT SCOPE RULE" in sys_prompt and "Bomb" in sys_prompt and "HIDDEN" in sys_prompt, "Context-locked system prompt includes persona, guardrail, and HIDDEN rule")

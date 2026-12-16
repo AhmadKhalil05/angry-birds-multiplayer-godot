@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 22
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
+      AB_NO_SYSTEM_VOICE: "1"
       NARRATOR: ${{ github.workspace }}/.godot/en_US-lessac-medium.onnx
     steps:
       - uses: actions/checkout@v7
@@ -31,7 +32,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: builds/FortressCup-Demo.mp4
-          archive: false
+          name: FortressCup-Demo
+          compression-level: 0
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v7

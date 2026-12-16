@@ -18,7 +18,7 @@ LOGS = {}
 
 
 def start(role):
-    env = dict(os.environ, AB_AI_CPU="1", AB_AI_DISABLED="0" if role == "coach" else "1",
+    env = dict(os.environ, AB_NO_SYSTEM_VOICE="1", AB_AI_CPU="1", AB_AI_DISABLED="0" if role == "coach" else "1",
                SHOWCASE_ROLE=role, SHOWCASE_ROOM=str(ROOM), SHOWCASE_REPLY=str(ANSWER))
     cmd = [ENGINE, "--path", str(ROOT)]
     if role == "guest":
@@ -108,7 +108,7 @@ def edit():
     lobby = frame("host","LOBBY")
     match = frame("host","MATCH")
     # Keep the text on screen for the entire spoken line, even for a long answer.
-    late_start = max(0.05,voice-2.15)
+    late_start = max(0.05,voice-2.65)
     pieces = [
         ("intro",0.16,None),
         ("coach",late_start,min(play-0.72,voice+length+0.65)),

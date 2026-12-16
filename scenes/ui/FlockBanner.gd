@@ -2,7 +2,7 @@ extends Control
 ## Layered portraits. Curves are rasterized once at twice the largest display size.
 const Draft = preload("res://scenes/game/network/DuelDraft.gd")
 const ORDER := [Draft.TITAN, Draft.GALE, Draft.ARC, Draft.COMET, Draft.TRIO, Draft.NOVA]
-const CENTERS := [Vector2(291,281),Vector2(126,360),Vector2(482,352),Vector2(166,141),Vector2(337,91),Vector2(509,157)]
+const CENTERS := [Vector2(291,281),Vector2(109,389),Vector2(482,352),Vector2(166,141),Vector2(337,91),Vector2(509,157)]
 const SIZES := [1.22,0.82,0.85,0.70,0.60,0.65]
 const TILTS := [-0.06,-0.18,0.17,-0.16,0.04,0.17]
 const HIGHLIGHT := ["ff9963", "87edff", "fff28a", "bccddd", "e7b4ff", "96ffbc"]

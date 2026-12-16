@@ -15,12 +15,12 @@ Focus: readable aiming, meaningful turns and predictable round completion.
 
 ## Verification
 
-Godot 4.3 remains the target runtime. Acceptance covers mirrored pointer input, focus/overview geometry, physical damage in isolated forts, one-time bird rewards, equal remaining opportunities, strict snapshot validation, host/client deadline transport, rematch, abrupt peer loss, menus/Coach, campaign progression, saved records and help navigation. Rendered captures include real host/guest games and the How to play screen.
+The release builds use Godot 4.7.2. Acceptance covers mirrored pointer input, focus/overview geometry, physical damage in isolated forts, one-time bird rewards, equal remaining opportunities, strict snapshot validation, host/client deadline transport, rematch, abrupt peer loss, menus/Coach, campaign progression, saved records and help navigation. Rendered captures include real host/guest games and the How to play screen.
 
-## Remaining release work
+## Release review
 
-- Run a final smoke test on two physical computers, including the team's LAN/firewall setup.
-- Deploy/configure the LLM proxy with a server-side provider key and exercise a real provider request. Unit/fallback checks do not establish provider availability. Voice is still a bonus feature.
-- Download the Windows and macOS archives from the same Submission run. Confirm the UI, sound and a LAN round on the presentation machines.
-- Public internet rooms require an agreed hosting/NAT traversal or relay approach; the current mode is LAN host-client.
-- Tune level difficulty using a few human play sessions, including small-screen readability and slower players. Automated calibrated shots demonstrate solvability rather than difficulty satisfaction.
+The desktop workflow verifies the extension and Qwen weights, inspects each ZIP after extraction, and launches the game on its target OS. The live Linux check waits for both a greeting and a streamed answer in the actual chat drawer. A successful launch alone does not verify an OS speech voice, microphone or graphics driver.
+
+The campaign has 25 playable forts in five chapters. The physics acceptance runner completes each fort with real pulls, checks its bird budget and verifies that stars, points and replay survive scene transitions. A late-level retry uses the normal Replay control and a different set of shots.
+
+The network test starts two independent ENet processes. For a classroom LAN test use two copies from the same build, allow local network access and join the host's local IP. Check the actual speaker volume and available English voices on the presentation machine.
