@@ -10,17 +10,14 @@ runs:
       shell: bash
       run: |
         curl --fail --location --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' --output "$RUNNER_TEMP/godot-4.7.zip"
+        echo "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  $RUNNER_TEMP/godot-4.7.zip" | sha512sum --check
         unzip -q "$RUNNER_TEMP/godot-4.7.zip" -d "$RUNNER_TEMP/godot-4.7"
         chmod +x "$RUNNER_TEMP/godot-4.7/Godot_v4.7.2-stable_linux.x86_64"
         echo "GODOT_BIN=$RUNNER_TEMP/godot-4.7/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
     - name: Fetch NobodyWho v13.0.0 GDExtension binaries (excluded from Git due to 100 MB limit)
       shell: bash
       run: |
-        if [ ! -f addons/nobodywho/libnobodywho-godot-x86_64-unknown-linux-gnu-release.so ]; then
-          curl --fail --location --retry 3 'https://github.com/nobodywho-ooo/nobodywho/releases/download/nobodywho-godot-v13.0.0/nobodywho-godot-nobodywho-godot-v13.0.0.zip' --output "$RUNNER_TEMP/nobodywho.zip"
-          unzip -oq "$RUNNER_TEMP/nobodywho.zip" -d "$RUNNER_TEMP/nobodywho-unzip"
-          cp -rn "$RUNNER_TEMP/nobodywho-unzip/addons/nobodywho/"* addons/nobodywho/ 2>/dev/null || cp -r "$RUNNER_TEMP/nobodywho-unzip/addons/nobodywho/"* addons/nobodywho/
-        fi
+        python3 tools/prepare_ai.py
     - name: Verify project and engine versions
       shell: bash
       run: |
@@ -32,7 +29,7 @@ runs:
         assert 'config/features=PackedStringArray("4.7",' in Path('project.godot').read_text()
         print('Validated runtime:', version)
         PY
-    - name: Import a clean checkout with Godot 4.3
+    - name: Import a clean checkout with Godot 4.7.2
       shell: bash
       run: |
         python3 - <<'PY'

@@ -41,6 +41,7 @@ func _ready() -> void:
 	EventBus.ai_chat_toggled.connect(_on_chat_toggled)
 	EventBus.ai_response_updated.connect(_on_ai_response_updated)
 	EventBus.ai_response_received.connect(_on_ai_response)
+	EventBus.ai_reply_cancelled.connect(_cancel_stream)
 	EventBus.ai_status_changed.connect(_on_ai_status_changed)
 	EventBus.level_loaded.connect(_on_level_loaded)
 	EventBus.online_match_finished.connect(_on_match_closed)
@@ -83,7 +84,19 @@ func _on_chat_toggled(opened: bool) -> void:
 		%InputEdit.grab_focus()
 	else:
 		%Card.visible = false
+		if AIManager.is_busy():
+			AIManager.cancel_pending()
 		_voice.stop_speaking()
+
+
+func _cancel_stream() -> void:
+	if is_instance_valid(_streaming_msg_label):
+		_streaming_msg_label.get_parent().get_parent().queue_free()
+	_streaming_msg_label = null
+	_streaming_mode = ""
+	_voice.stop_speaking()
+	_toast_timer.stop()
+	%ToastCard.visible = false
 
 
 func _update_card_bounds() -> void:
@@ -137,6 +150,7 @@ func _submit_question(question: String) -> bool:
 	var parent := get_parent()
 	if is_instance_valid(parent) and parent.has_method("_reset_idle_timer"):
 		parent.call("_reset_idle_timer", false)
+	_voice.stop_speaking()
 	_append_player_message(clean)
 	AIManager.ask(clean, snapshot, local_id)
 	return true
@@ -168,6 +182,8 @@ func _on_ai_response_updated(player_id: int, partial_text: String, mode: String,
 	else:
 		_streaming_msg_label.text = partial_text
 		_scroll_to_bottom.call_deferred()
+	if is_open or mode != "chat":
+		_voice.narrate(partial_text, persona, false)
 	if not is_open and (mode == "greeting" or mode == "event"):
 		_show_toast(_speaker_name(persona), partial_text, false)
 
@@ -193,11 +209,12 @@ func _on_ai_response(player_id: int, data: Dictionary) -> void:
 	_streaming_msg_label = null
 	_streaming_mode = ""
 	if source == "error":
+		_voice.stop_speaking()
 		return
 	if not is_open and (mode == "greeting" or mode == "event") and not Preferences.assistant_muted and source != "muted":
 		_show_toast(_speaker_name(persona), reply, true)
-	if not Preferences.assistant_muted and source != "muted":
-		_voice.speak(reply, persona)
+	if not Preferences.assistant_muted and source != "muted" and (is_open or mode != "chat"):
+		_voice.narrate(reply, persona, true)
 
 
 func _on_mute_toggled(muted: bool) -> void:

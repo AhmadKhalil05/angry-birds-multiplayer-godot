@@ -66,6 +66,11 @@ func _wait_for_model(mode: String) -> bool:
 	if response.get("mode") != mode or response.get("source") != "llm" or str(response.get("reply", "")).strip_edges().is_empty():
 		_fail("Expected a live local " + mode + " reply, got " + str(response.get("source")))
 		return false
+	var transcript := OS.get_environment("COACH_TRANSCRIPT")
+	if not transcript.is_empty():
+		var file := FileAccess.open(transcript + "-" + mode + ".txt", FileAccess.WRITE)
+		file.store_string(str(response.reply))
+		file.close()
 	print("Local ", mode, " received (", str(response.reply).length(), " chars, TTFT=", response.get("ttft_ms", 0), "ms, total=", response.get("total_ms", 0), "ms)")
 	return true
 

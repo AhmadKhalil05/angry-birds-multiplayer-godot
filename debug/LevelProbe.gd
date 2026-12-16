@@ -21,17 +21,28 @@ func _run() -> void:
 	CampaignProgress.save_path = temp_dir.path_join("angry-birds-probe-%d.cfg" % Time.get_ticks_usec())
 	CampaignProgress.load_progress()
 	var first := 0
+	var last := Campaign.LEVELS.size()
+	var calibration := OS.get_environment("CALIBRATION")
+	var recipes: Dictionary = JSON.parse_string(calibration) if calibration != "" else {}
 	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--last="): last = mini(int(argument.trim_prefix("--last=")), last)
 		if argument.begins_with("--level="):
 			first = clampi(int(argument.trim_prefix("--level=")) - 1, 0, Campaign.LEVELS.size() - 1)
-	for index in range(first, Campaign.LEVELS.size()):
+	for index in range(first, last):
 		tree.paused = false
 		GameState.current_level_path = Campaign.LEVELS[index]
 		tree.change_scene_to_file("res://scenes/game/Game.tscn")
-		await _frames(240)
+		await _frames(252)
 		game = tree.current_scene
 		print("PROBE_INITIAL:", JSON.stringify(_snapshot(index + 1)))
-		for pull in Shots.PULLS[index]:
+		game.level.arm()
+		await _frames(240)
+		var pulls: Array = []
+		if recipes.has(str(index + 1)):
+			for xy in recipes[str(index + 1)]: pulls.append(Vector2(xy[0], xy[1]))
+		else:
+			pulls = Shots.PULLS[index]
+		for pull in pulls:
 			if GameState.current_phase == GameState.Phase.GAME_OVER:
 				break
 			var token: int = game.turns.turn_id

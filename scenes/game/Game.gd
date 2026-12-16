@@ -9,6 +9,8 @@ const DuelStage = preload("res://scenes/game/network/DuelStage.gd")
 const Series = preload("res://scenes/game/network/RoundSeries.gd")
 const Draft = preload("res://scenes/game/network/DuelDraft.gd")
 const Power = preload("res://scenes/game/network/DuelPower.gd")
+var _solo_power: Node2D
+var _solo_flock: Array = []
 var _hand: Array = []
 var _slot := -1
 const Feedback = preload("res://scenes/ui/RoundFeedback.gd")
@@ -107,6 +109,13 @@ func _ready() -> void:
 	GameState.begin_single_player(level_path)
 	_load_level(level_path)
 	var level_number: int = Campaign.LEVELS.find(GameState.current_level_path)
+	if level_number >= 0:
+		scenery.set_biome(Campaign.BIOMES[level_number])
+		_solo_flock = Campaign.flock(level_number, level.birds)
+		if not _solo_flock.is_empty():
+			_solo_power = Power.new()
+			world.add_child(_solo_power)
+			$HUD.flock = _solo_flock
 	EventBus.level_loaded.emit(level_number + 1, Campaign.LEVELS.size(), str(level.get("title")) if level_number >= 0 else "Practice")
 	_total_targets = remaining_targets()
 	EventBus.targets_updated.emit(_total_targets, _total_targets)
@@ -676,6 +685,9 @@ func _spawn_bird(token: int, player_id: int = 1) -> void:
 	active_bird.player_id = player_id
 	world.add_child(active_bird)
 	active_bird.stopped.connect(_on_bird_stopped.bind(token))
+	if _solo_power != null:
+		_solo_power.reset()
+		active_bird.equip(_solo_flock[_solo_flock.size() - turns.get_birds_left(1)])
 	if GameState.is_online:
 		for arena in _arenas.values(): arena.power.reset()
 		_equip(Draft.first(_hand.size(), GameState.players[player_id].spent))
@@ -718,6 +730,10 @@ func _execute_launch(shooter_id: int, velocity: Vector2) -> Error:
 		if _expired_turn != token:
 			_arenas[shooter_id].power.begin(active_bird, level, token)
 		EventBus.online_turn_changed.emit(shooter_id, token, "RESOLVING")
+	if _solo_power != null:
+		# A last-chance Nova has a wider blast in the campaign only.
+		_solo_power.nova_radius = 248.0 if turns.get_birds_left(1) == 0 else 172.0
+		_solo_power.begin(active_bird, level, token)
 	active_bird.player_id = shooter_id
 	sling.current_bird = null
 	sling.set_enabled(false)
@@ -778,6 +794,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _level_is_settled() -> bool:
+	if _solo_power != null and _solo_power.is_busy(): return false
 	if not _arenas.is_empty():
 		for arena in _arenas.values():
 			if arena.power.is_busy() or not arena.level.is_settled(): return false
@@ -805,7 +822,9 @@ func _on_turn_state(snapshot: Dictionary) -> void:
 		scenery.set_queue(0)
 	else:
 		var birds := int(birds_map.get(1, 0))
-		$Scenery.set_queue(birds - (1 if snapshot["phase"] == TurnManager.Phase.AIMING else 0))
+		var waiting := maxi(0, birds - (1 if snapshot["phase"] == TurnManager.Phase.AIMING else 0))
+		$Scenery.queue_kinds = _solo_flock.slice(_solo_flock.size() - waiting) if not _solo_flock.is_empty() else []
+		$Scenery.set_queue(waiting)
 
 
 func _on_structure_destroyed(_kind: String, points: int, player_id: int) -> void:

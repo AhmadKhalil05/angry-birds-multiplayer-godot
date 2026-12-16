@@ -249,7 +249,7 @@ func _play_round(misses: bool) -> void:
 				_check(game.active_bird.power_id == Draft.NOVA, "guest selects Nova before sending its shot")
 				if not await _until(_host_has_preview, "host confirms the selected card before launch", 450): return
 				_check(game.get_node("MultiplayerHUD")._portraits[1].kind == Draft.NOVA, "guest portrait matches the confirmed preview")
-			var recipe: Array = Shots.PULLS[level_index]
+			var recipe: Array = Shots.DUEL[level_index]
 			pull = recipe[mini(_shots_taken, recipe.size() - 1)]
 		_shots_taken += 1
 		game.sling.aim_at(pull)

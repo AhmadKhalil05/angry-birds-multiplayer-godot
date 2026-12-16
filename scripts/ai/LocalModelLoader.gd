@@ -215,7 +215,7 @@ static func copy_to_user_atomic(
 	if src == null:
 		return FileAccess.get_open_error()
 	var total := src.get_length()
-	var part_path := dest_path + ".part"
+	var part_path := dest_path + ".%d.part" % OS.get_process_id()
 	var dst := FileAccess.open(part_path, FileAccess.WRITE)
 	if dst == null:
 		src.close()
@@ -241,10 +241,13 @@ static func copy_to_user_atomic(
 		DirAccess.remove_absolute(part_path)
 		return ERR_FILE_CORRUPT
 
-	if FileAccess.file_exists(dest_path):
-		DirAccess.remove_absolute(dest_path)
+	# Two instances can warm up simultaneously on the same computer.
+	if is_valid_gguf(dest_path, min_bytes, require_chat_template):
+		DirAccess.remove_absolute(part_path)
+		return OK
 	var ren_err := DirAccess.rename_absolute(part_path, dest_path)
 	if ren_err != OK:
 		DirAccess.remove_absolute(part_path)
+		if is_valid_gguf(dest_path, min_bytes, require_chat_template): return OK
 		return ren_err
 	return OK

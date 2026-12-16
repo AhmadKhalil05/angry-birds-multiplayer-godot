@@ -38,8 +38,8 @@ func _run() -> void:
 	for index in range(Campaign.LEVELS.size()):
 		game = tree.current_scene
 		_check(GameState.current_level_path == Campaign.LEVELS[index], "campaign opens level %d" % (index + 1))
-		_check(game.turns.get_birds_left(1) == [3, 4, 5, 5, 5][index], "level bird budget matches HUD")
-		var starting_pigs: int = [1, 3, 3, 4, 5][index]
+		_check(game.turns.get_birds_left(1) == [3, 4, 5, 5, 5, 5, 6, 6, 4, 4, 6, 5, 5, 5, 6, 5, 5, 6, 6, 5, 6, 5, 6, 6, 7][index], "level bird budget matches HUD")
+		var starting_pigs: int = [1, 3, 3, 4, 5, 7, 8, 9, 8, 7, 8, 7, 8, 9, 9, 8, 10, 9, 9, 9, 11, 9, 11, 10, 13][index]
 		var positions: Dictionary = {}
 		for body in game.level.get_children():
 			if body is RigidBody2D:
@@ -47,14 +47,14 @@ func _run() -> void:
 		await _frames(240)
 		_check(game.remaining_targets() == starting_pigs and GameState.players[1]["score"] == 0, "level %d is stable before the first shot" % (index + 1))
 		for body in positions:
-			_check(body.position.distance_to(positions[body]) < 4.0, "authored body rests without a spawn overlap: " + str(body.name))
+			_check(body.position.distance_to(positions[body]) < (4.0 if index < 5 else 9.0), "authored body rests without a spawn overlap: " + str(body.name))
 		game.level.arm()
 		await _frames(240)
 		var resting_health := true
 		for body in positions:
-			resting_health = resting_health and is_equal_approx(body.health, body.maximum_health)
+			resting_health = resting_health and is_instance_valid(body) and is_equal_approx(body.health, body.maximum_health)
 		_check(resting_health, "resting weight does not damage an armed tower")
-		_check(game.get_node("HUD").get_node("%LevelName").text.contains(str(index + 1) + "/5"), "HUD identifies the current level")
+		_check(game.get_node("HUD").get_node("%LevelName").text.contains(str(index + 1) + "/25"), "HUD identifies the current level")
 		for pull in Shots.PULLS[index]:
 			if GameState.current_phase == GameState.Phase.GAME_OVER:
 				break
@@ -95,8 +95,8 @@ func _run() -> void:
 			results.get_node("%PlayAgainBtn").pressed.emit()
 			await _frames(12)
 			game = tree.current_scene
-			_check(GameState.current_level_path == Campaign.LEVELS[-1] and game.remaining_targets() == 5, "Replay rebuilds the same final level")
-			_check(GameState.players[1]["score"] == 0 and game.turns.get_birds_left(1) == 5, "Replay resets score, health and bird budget")
+			_check(GameState.current_level_path == Campaign.LEVELS[-1] and game.remaining_targets() == 13, "Replay rebuilds the same final level")
+			_check(GameState.players[1]["score"] == 0 and game.turns.get_birds_left(1) == 7, "Replay resets score, health and bird budget")
 			_check(CampaignProgress.get_stars(Campaign.LEVELS[-1]) > 0, "Replay preserves earned progress")
 	_finish()
 

@@ -2,61 +2,70 @@ name: Submission
 
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: Mac to build and test the Universal ZIP on
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
+          - macos-26-intel
   push:
-    branches: [integration/final-ai, feature/ai/nobodywho-local-llm, main]
+    branches: [integration/fortress-finale, main, release/desktop-builds]
 
 permissions:
   contents: read
 
 jobs:
-  verify:
-    name: ${{ matrix.check }}
-    runs-on: ubuntu-22.04
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
     strategy:
       fail-fast: false
       matrix:
-        check: [Windows, LiveLocalLLM]
+        include:
+          - name: Windows
+            runner: windows-2022
+            file: FortressCup-Windows-x64.zip
+          - name: macOS
+            runner: ${{ inputs.mac_runner || 'macos-26' }}
+            file: FortressCup-macOS-Universal.zip
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify and install Godot 4.7.2 and its native template
+        run: python tools/setup_desktop_ci.py
+      - name: Verify native libraries and local Qwen weights
+        run: python tools/prepare_ai.py --with-model
+      - name: Build the ZIP and start the extracted game
+        run: python tools/build_desktop.py
+      - name: Upload the tested ZIP directly
+        uses: actions/upload-artifact@v7
+        with:
+          path: builds/${{ matrix.file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+  coach:
+    name: LiveCoach
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      AB_AI_CPU: '1'
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/godot-43
-      - name: Download Qwen3 GGUF sidecar and verify embedded chat template
-        run: |
-          mkdir -p models
-          curl --fail --location --retry 3 'https://huggingface.co/NobodyWho/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen_Qwen3-1.7B-Q4_K_M.gguf' -o models/Qwen_Qwen3-1.7B-Q4_K_M.gguf
-          python3 tools/verify_gguf.py models/Qwen_Qwen3-1.7B-Q4_K_M.gguf --require-chat-template --require-arch qwen3 --expect-sha256 3ebcddd7418577d7c6e64d35aece35fd4a7b7ac16aa75b84aa4179f257e656f0
-      - name: Get Windows export template (4.7.2-stable)
-        if: matrix.check == 'Windows'
-        run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
-          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz' -o "$RUNNER_TEMP/templates.zip"
-          unzip -j "$RUNNER_TEMP/templates.zip" templates/windows_release_x86_64.exe -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
-      - name: Export Windows game with offline GGUF sidecar and boot check
-        if: matrix.check == 'Windows'
-        shell: bash
-        run: |
-          python3 tools/package_release.py --platform windows --godot "$GODOT_BIN" --out "$RUNNER_TEMP/out"
-          dest="$RUNNER_TEMP/out/FortressCup-Windows-x64"
-          test -s "$dest/FortressCup.exe"
-          test -s "$dest/FortressCup.pck"
-          test -s "$dest/models/Qwen_Qwen3-1.7B-Q4_K_M.gguf"
-          test ! -d "$dest/ai_proxy"
-          cd "$dest"
-          "$GODOT_BIN" --headless --main-pack FortressCup.pck --quit-after 15 2>&1 | tee "$RUNNER_TEMP/pack.log"
-          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|ERROR:' "$RUNNER_TEMP/pack.log"; then
-            echo "::error::Exported pack failed to boot"
-            exit 1
-          fi
-      - uses: actions/upload-artifact@v4
-        if: matrix.check == 'Windows'
-        with:
-          name: FortressCup-Windows-x64
-          path: ${{ runner.temp }}/out/FortressCup-Windows-x64/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 30
-      - name: Test on-device NobodyWho companion in the chat drawer
-        if: matrix.check == 'LiveLocalLLM'
-        run: python3 tools/run_demo.py --smoke-test --godot "$GODOT_BIN"
+      - run: python3 tools/prepare_ai.py --model-only
+      - name: Generate two real local replies in the game
+        run: python3 tools/run_demo.py --smoke-test

@@ -48,7 +48,7 @@ func _write_checks() -> void:
 	await _frames()
 	_check(tree.current_scene.scene_file_path == "res://scenes/ui/LevelSelect.tscn", "Play opens campaign selection")
 	var cards: Node = tree.current_scene.get_node("%Cards")
-	_check(cards.get_child_count() == 5, "all five authored levels have a card")
+	_check(cards.get_child_count() == 25, "all authored levels have a card")
 	for index in range(5):
 		var card := cards.get_child(index) as Button
 		_check(card.disabled == (index > 0), "card %d reflects the fresh unlock state" % (index + 1))
@@ -58,6 +58,14 @@ func _write_checks() -> void:
 			print("CARD_BOUNDS:", JSON.stringify({"card": str(card.get_global_rect()), "score": str(card.get_node("%BestScore").get_global_rect()), "content_minimum": str(card.get_node("Margin").get_combined_minimum_size())}))
 		_check(contents_fit, "card contents stay inside the button")
 	_check(_fits(tree.current_scene.get_node("%BackBtn")) and _fits(tree.current_scene.get_node("%TotalStars")), "selection header fits the viewport")
+	for chapter in range(1, 5):
+		tree.current_scene.get_node("%Next").pressed.emit()
+		await _frames()
+		for index in range(25):
+			var card := cards.get_child(index) as Button
+			_check(card.visible == (floori(index / 5.0) == chapter), "chapter only shows its five forts")
+			if card.visible: _check(card.disabled and _fits(card), "locked card fits its chapter")
+	tree.current_scene.show_page(0)
 	cards.get_child(4).pressed.emit()
 	await _frames()
 	_check(tree.current_scene.scene_file_path == "res://scenes/ui/LevelSelect.tscn", "even a manually emitted locked-card signal cannot launch it")
@@ -77,7 +85,7 @@ func _write_checks() -> void:
 	cards = tree.current_scene.get_node("%Cards")
 	_check(not cards.get_child(2).disabled and cards.get_child(3).disabled, "reopened selection shows the updated unlock boundary")
 	_check(cards.get_child(0).get_node("%BestScore").text == "Best 2600", "the card displays the saved score")
-	_check(tree.current_scene.get_node("%TotalStars").text == "4 / 15", "the header displays earned stars")
+	_check(tree.current_scene.get_node("%TotalStars").text == "4 / 75", "the header displays earned stars")
 	cards.get_child(1).pressed.emit()
 	await _frames()
 	var game := tree.current_scene

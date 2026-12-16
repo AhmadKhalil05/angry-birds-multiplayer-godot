@@ -1,0 +1,193 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/levels/Level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Block.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/game/objects/Pig.tscn" id="3"]
+[ext_resource type="Script" path="res://scenes/game/levels/RockShelf.gd" id="4"]
+
+[node name="Level11" type="Node2D"]
+script = ExtResource("1")
+title = "Needles"
+birds = 6
+
+[node name="Ledge0" type="StaticBody2D" parent="."]
+position = Vector2(655, 528)
+script = ExtResource("4")
+span = 115.0
+surface = 0
+
+[node name="Beam03" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(617.5, 489)
+material_type = 1
+dimensions = Vector2(24, 78)
+
+[node name="Beam04" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(692.5, 489)
+material_type = 0
+dimensions = Vector2(24, 78)
+
+[node name="Beam05" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(655, 440)
+material_type = 1
+dimensions = Vector2(115, 20)
+
+[node name="Guard06" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(655, 505)
+
+[node name="Guard07" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(655, 407)
+
+[node name="Beam08" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(758, 585)
+material_type = 0
+dimensions = Vector2(24, 78)
+
+[node name="Beam09" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(862, 585)
+material_type = 0
+dimensions = Vector2(24, 78)
+
+[node name="Beam10" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(810, 536)
+material_type = 0
+dimensions = Vector2(144, 20)
+
+[node name="Guard11" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(810, 601)
+
+[node name="Beam12" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(758, 495)
+material_type = 1
+dimensions = Vector2(24, 62)
+
+[node name="Beam13" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(862, 495)
+material_type = 2
+dimensions = Vector2(24, 62)
+
+[node name="Beam14" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(810, 454)
+material_type = 1
+dimensions = Vector2(144, 20)
+
+[node name="Guard15" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(810, 503)
+
+[node name="Beam16" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(759, 428)
+material_type = 0
+dimensions = Vector2(28, 32)
+
+[node name="Beam17" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(861, 428)
+material_type = 0
+dimensions = Vector2(28, 32)
+
+[node name="Ledge2" type="StaticBody2D" parent="."]
+position = Vector2(970, 459)
+script = ExtResource("4")
+span = 123.0
+surface = 0
+
+[node name="Beam19" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(928.5, 420)
+material_type = 1
+dimensions = Vector2(24, 78)
+
+[node name="Beam20" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1011.5, 420)
+material_type = 2
+dimensions = Vector2(24, 78)
+
+[node name="Beam21" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(970, 371)
+material_type = 1
+dimensions = Vector2(123, 20)
+
+[node name="Guard22" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(970, 436)
+
+[node name="Beam23" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(928.5, 330)
+material_type = 0
+dimensions = Vector2(24, 62)
+
+[node name="Beam24" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1011.5, 330)
+material_type = 2
+dimensions = Vector2(24, 62)
+
+[node name="Beam25" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(970, 289)
+material_type = 0
+dimensions = Vector2(123, 20)
+
+[node name="Guard26" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(970, 338)
+
+[node name="Beam27" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(929.5, 263)
+material_type = 0
+dimensions = Vector2(28, 32)
+
+[node name="Beam28" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1010.5, 263)
+material_type = 0
+dimensions = Vector2(28, 32)
+
+[node name="Ledge3" type="StaticBody2D" parent="."]
+position = Vector2(1130, 612)
+script = ExtResource("4")
+span = 119.0
+surface = 0
+
+[node name="Beam30" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1090.5, 573)
+material_type = 2
+dimensions = Vector2(24, 78)
+
+[node name="Beam31" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1169.5, 573)
+material_type = 1
+dimensions = Vector2(24, 78)
+
+[node name="Beam32" parent="." instance=ExtResource("2")]
+sleeping = true
+position = Vector2(1130, 524)
+material_type = 0
+dimensions = Vector2(119, 20)
+
+[node name="Guard33" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(1130, 589)
+
+[node name="Guard34" parent="." instance=ExtResource("3")]
+sleeping = true
+position = Vector2(1130, 491)

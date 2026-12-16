@@ -15,8 +15,16 @@ func _ready() -> void:
 	for body in get_children():
 		if body.has_signal("destroyed"):
 			body.destroyed.connect(_on_destroyed)
+			# Keep tall formations at rest until their own first launch.
+			if body is RigidBody2D and body.sleeping:
+				body.gravity_scale = 0.0
 	EventBus.bird_launched.connect(func(player_id: int, _velocity: Vector2):
-		if duel_player_id == 0 or duel_player_id == player_id: arm()
+		if duel_player_id == 0 or duel_player_id == player_id:
+			arm()
+			for body in get_children():
+				if body is RigidBody2D and body.gravity_scale == 0.0:
+					body.gravity_scale = 1.0
+					body.sleeping = true
 	)
 
 

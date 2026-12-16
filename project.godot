@@ -19,7 +19,7 @@ config/icon="res://assets/ui/icon.svg"
 
 [audio]
 
-driver/enable_input=true
+driver/enable_input=false
 general/text_to_speech=true
 
 [autoload]
@@ -115,3 +115,5 @@ ai_chat_toggle={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true

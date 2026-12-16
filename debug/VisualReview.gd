@@ -52,7 +52,7 @@ func _run() -> void:
 	var names := ["", "09-level-two", "10-citadel", "11-bridge", "12-stronghold"]
 	for index in range(1, Campaign.LEVELS.size()):
 		game.get_node("GameOverScreen").get_node("%NextBtn").pressed.emit()
-		await _capture(names[index])
+		await _capture(names[index] if index < names.size() else "fort-%02d" % (index + 1))
 		game = tree.current_scene
 		if not _require(GameState.current_level_path == Campaign.LEVELS[index], "capture loaded the expected level"):
 			return
@@ -61,8 +61,9 @@ func _run() -> void:
 	await _capture("13-campaign-cleared")
 	game.get_node("GameOverScreen").get_node("%MenuBtn").pressed.emit()
 	await _capture("14-level-select-cleared")
-	if not _require(CampaignProgress.unlocked_count() == 5, "all five levels are unlocked after campaign completion"):
+	if not _require(CampaignProgress.unlocked_count() == 25, "all levels are unlocked after campaign completion"):
 		return
+	tree.current_scene.show_page(0)
 	tree.current_scene.get_node("%Cards").get_child(0).pressed.emit()
 	await _frames(35)
 	game = tree.current_scene
@@ -76,6 +77,7 @@ func _run() -> void:
 
 
 func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
+	RenderingServer.render_loop_enabled = false
 	await _frames(240)
 	for pull in pulls:
 		if GameState.current_phase == GameState.Phase.GAME_OVER:
@@ -98,6 +100,7 @@ func _shoot(game: Node, pulls: Array, victory: bool = true) -> bool:
 			if body.is_in_group("level_target"):
 				survivors.append({"x": snappedf(body.position.x, 1), "y": snappedf(body.position.y, 1), "health": snappedf(body.health, 1)})
 		print("VISUAL_SHOT:", JSON.stringify({"level": GameState.current_level_path, "pull": str(pull), "result": GameState.round_result, "survivors": survivors}))
+	RenderingServer.render_loop_enabled = true
 	return _require(GameState.round_result == ("victory" if victory else "defeat"), "intended result for " + GameState.current_level_path)
 
 

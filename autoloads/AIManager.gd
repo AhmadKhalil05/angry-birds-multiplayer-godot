@@ -25,6 +25,7 @@ var last_ttft_ms := 0
 var last_total_ms := 0
 
 var _tools: GameTools
+var _use_gpu := DisplayServer.get_name() != "headless" and OS.get_environment("AB_AI_CPU") != "1"
 var _nw_model: Variant = null
 var _nw_chat: Variant = null
 var _nw_tools: Array = []
@@ -77,8 +78,7 @@ func set_transport_override(handler: Callable) -> void:
 func clear_history() -> void:
 	_history.clear()
 	clear_cache()
-	if is_instance_valid(_nw_chat) and _nw_chat.has_method("reset_history"):
-		_nw_chat.reset_history()
+	_active_chat_key = ""
 
 
 func reset_round_budget() -> void:
@@ -100,6 +100,8 @@ func cancel_pending() -> void:
 	_request_generation += 1
 	if _pending:
 		_pending = false
+		_active_chat_key = ""
+		EventBus.ai_reply_cancelled.emit()
 		if is_instance_valid(_nw_chat) and _nw_chat.has_method("stop_generation"):
 			_nw_chat.stop_generation()
 		EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
@@ -284,7 +286,12 @@ func _run_local_generation(gen: int) -> void:
 	var chat_key := "%s|%s|%s" % [_active_context, persona, mode]
 
 	if not is_instance_valid(_nw_chat):
-		var ok := await _create_nobodywho_chat(sys_prompt)
+		var ok := await _create_nobodywho_chat(sys_prompt, gen)
+		if not ok and _use_gpu and gen == _request_generation:
+			_use_gpu = false
+			_nw_model = null
+			if await _ensure_model_ready() and gen == _request_generation:
+				ok = await _create_nobodywho_chat(sys_prompt, gen)
 		if gen != _request_generation or not _pending:
 			return
 		if not ok:
@@ -293,12 +300,9 @@ func _run_local_generation(gen: int) -> void:
 			return
 		_active_chat_key = chat_key
 	elif _active_chat_key != chat_key:
+		await _nw_chat.reset_chat(sys_prompt, _nw_tools)
+		if gen != _request_generation or not _pending: return
 		_active_chat_key = chat_key
-		# Switch mode/persona instructions cleanly for this turn without leaking stale mode framing.
-		if _nw_chat.has_method("set_system_prompt"):
-			_nw_chat.set_system_prompt(sys_prompt)
-		if mode != "chat" and _nw_chat.has_method("reset_history"):
-			_nw_chat.reset_history()
 
 	_tools.set_snapshot_provider(func() -> Dictionary: return _pending_snapshot)
 	var user_prompt := CoachPrompts.build_user_prompt(_pending_question, _pending_snapshot, _pending_event_details)
@@ -316,17 +320,9 @@ func _run_local_generation(gen: int) -> void:
 	var last_emitted := ""
 	while true:
 		if gen != _request_generation or Preferences.assistant_muted:
-			if _nw_chat.has_method("stop_generation"):
-				_nw_chat.stop_generation()
-			_pending = false
-			EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
 			return
 		var tok = await stream.next_token()
 		if gen != _request_generation or Preferences.assistant_muted:
-			if _nw_chat.has_method("stop_generation"):
-				_nw_chat.stop_generation()
-			_pending = false
-			EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready")
 			return
 		if tok == null or (tok is String and tok.is_empty()):
 			break
@@ -334,7 +330,7 @@ func _run_local_generation(gen: int) -> void:
 			last_ttft_ms = Time.get_ticks_msec() - t_start
 		raw_acc += str(tok)
 		token_count += 1
-		var visible_partial := CoachPrompts.strip_think_tags(raw_acc, true)
+		var visible_partial := CoachPrompts.clean_reply(raw_acc)
 		if not visible_partial.is_empty() and visible_partial != last_emitted:
 			last_emitted = visible_partial
 			EventBus.ai_response_updated.emit(_pending_player_id, visible_partial, _pending_mode, _pending_persona)
@@ -396,12 +392,16 @@ func _ensure_model_ready() -> bool:
 		_copy_err = OK
 		_copy_dest = dst
 		_copy_thread = Thread.new()
-		_copy_thread.start(func():
+		var started := _copy_thread.start(func():
 			_copy_err = LocalModelLoader.copy_to_user_atomic(src, dst, func(pct: int, _copied: int, _total: int):
 				_copy_pct = pct
 			)
 			_copy_done = true
 		)
+		if started != OK:
+			_copy_thread = null
+			_model_loading = false
+			return false
 		var shown_pct := -1
 		while not _copy_done:
 			if _copy_pct != shown_pct:
@@ -421,18 +421,18 @@ func _ensure_model_ready() -> bool:
 	resolved_model_path = target_path
 	EventBus.ai_status_changed.emit(true, "Loading local AI...")
 	var t0 := Time.get_ticks_msec()
-	var task = ClassDB.class_call_static(&"NobodyWhoModel", &"create", target_path, {})
+	var task = ClassDB.class_call_static(&"NobodyWhoModel", &"create", target_path, {"use_gpu": _use_gpu})
 	var created = await task
 	last_load_ms = Time.get_ticks_msec() - t0
 	_nw_model = created
 	_model_loading = false
 	if is_instance_valid(_nw_model):
-		EventBus.ai_status_changed.emit(false, "Muted" if Preferences.assistant_muted else "Ready (Local)")
+		EventBus.ai_status_changed.emit(_pending, "Thinking..." if _pending else ("Muted" if Preferences.assistant_muted else "Ready (Local)"))
 		return true
 	return false
 
 
-func _create_nobodywho_chat(system_prompt: String) -> bool:
+func _create_nobodywho_chat(system_prompt: String, gen: int) -> bool:
 	if not is_instance_valid(_nw_model) or not ClassDB.class_exists(&"NobodyWhoChat"):
 		return false
 	_nw_tools = _tools.build_nobodywho_tools()
@@ -440,13 +440,14 @@ func _create_nobodywho_chat(system_prompt: String) -> bool:
 	var cfg := {
 		"system_prompt": system_prompt,
 		"n_ctx": CONTEXT_SIZE,
-		"use_gpu": true,
+		"use_gpu": _use_gpu,
 		"sampler": sampler,
 		"template_variables": {"enable_thinking": false},
 		"tools": _nw_tools,
 	}
 	var task = ClassDB.class_call_static(&"NobodyWhoChat", &"create", _nw_model, cfg)
 	var created = await task
+	if gen != _request_generation: return false
 	_nw_chat = created
 	return is_instance_valid(_nw_chat)
 
@@ -471,7 +472,6 @@ func _handle_mock_response(gen: int, response: Variant) -> void:
 					EventBus.ai_response_updated.emit(_pending_player_id, vis, _pending_mode, _pending_persona)
 				await get_tree().process_frame
 				if gen != _request_generation or Preferences.assistant_muted:
-					_pending = false
 					return
 			_pending = false
 			var clean := CoachPrompts.clean_reply(acc)
@@ -522,6 +522,7 @@ func _handle_mock_response(gen: int, response: Variant) -> void:
 func _emit_error(player_id: int, mode: String, message: String) -> void:
 	last_source = "error"
 	if mode != "chat":
+		EventBus.ai_reply_cancelled.emit()
 		EventBus.ai_status_changed.emit(false, "Offline")
 		return
 	EventBus.ai_status_changed.emit(false, "Model unavailable")

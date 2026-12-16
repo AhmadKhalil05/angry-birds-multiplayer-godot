@@ -1,8 +1,8 @@
-# Angry Birds Multiplayer
+# Fortress Cup
 
 Godot **4.7** (4.6+ required for NobodyWho GDExtension) · GDScript · Offline On-Device LLM (`NobodyWho` + `llama.cpp` Vulkan/Metal) · 1280 × 720
 
-A slingshot physics game featuring a five-level single-player campaign, destructible wood/glass/stone structures, saved records, a **100% offline on-device AI Bird Companion** powered by **NobodyWho** (`Qwen3-1.7B-Q4_K_M` default after Intel Iris Xe hardware benchmarking; `Qwen3-4B-Q4_K_M` and `Qwen3-0.6B-Q4_K_M` also supported), and two-player turn-based LAN duels with an eight-round **Fortress Cup**.
+A slingshot physics game featuring a 25-level single-player campaign, destructible wood/glass/stone structures, saved records, a **100% offline on-device AI Bird Companion** powered by **NobodyWho** (`Qwen3-1.7B-Q4_K_M` default after Intel Iris Xe hardware benchmarking; `Qwen3-4B-Q4_K_M` and `Qwen3-0.6B-Q4_K_M` also supported), and two-player turn-based LAN duels with an eight-round **Fortress Cup**.
 
 **No internet connection, external backend proxy, or API key is required at runtime.**
 
@@ -18,15 +18,18 @@ A slingshot physics game featuring a five-level single-player campaign, destruct
 ### macOS Export (`FortressCup.app`)
 1. Keep the sidecar `.gguf` inside `FortressCup.app/Contents/Resources/models/` and the `.dylib` plugins inside `FortressCup.app/Contents/Frameworks/`.
 2. On first run on macOS, the game caches the model from `Contents/Resources/models/` into `~/Library/Application Support/Godot/app_userdata/AngryBirdsMultiplayer/models/` and runs inference with **Metal** acceleration.
-3. For unsigned local test builds, clear quarantine before opening:
-   ```bash
-   xattr -dr com.apple.quarantine FortressCup.app
-   ```
+3. The class build uses an ad-hoc signature. macOS may ask for confirmation under Privacy & Security.
 
-### Source (Godot 4.7+)
-1. Open `project.godot` in **Godot 4.7** (4.6+ minimum for `addons/nobodywho/nobodywho.gdextension`).
-2. Ensure the NobodyWho binaries exist under `addons/nobodywho/` and place your verified `.gguf` file in `models/` (gitignored; excluded from `.pck` because Godot `.pck` packs have a ~2 GB limit).
-3. Press **F5** to launch `MainMenu.tscn`.
+### Source
+
+Use Godot 4.7.2, Python 3.11 or newer and curl. macOS also needs the command line developer tools.
+
+```sh
+python3 tools/prepare_ai.py --with-model
+python3 tools/run_demo.py
+```
+
+The preparation step verifies the checksums of the native extension and offline model. Open `project.godot` in the editor and press F5 for development.
 
 ---
 
@@ -50,12 +53,7 @@ You can override the active model file at launch via `AB_AI_MODEL_PATH=/path/to/
    ```bash
    python3 tools/verify_gguf.py models/Qwen_Qwen3-1.7B-Q4_K_M.gguf --require-chat-template --require-arch qwen3
    ```
-2. Export & bundle platform release (never packs `.gguf` into `.pck`; copies Apache 2.0 + EUPL v1.2 licenses automatically):
-   ```bash
-   python3 tools/package_release.py --platform windows
-   python3 tools/package_release.py --platform macos
-   ```
-   On macOS, run `codesign --deep --force --options runtime ...` **after** `package_release.py` places `Contents/Resources/models/*.gguf`.
+2. Install the Godot 4.7.2 export templates and run `python3 tools/build_desktop.py` on Windows or macOS. The Submission workflow runs both native builds, verifies each ZIP and starts its extracted executable.
 
 ---
 
