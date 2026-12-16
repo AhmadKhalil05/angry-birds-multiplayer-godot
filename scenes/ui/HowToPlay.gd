@@ -15,7 +15,7 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.theme = UIStyle.get_theme()
 	root.color = Color(0.1, 0.16, 0.13, 0.7)
-	var center := CenterContainer.new()
+	var center := Control.new()
 	root.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
@@ -29,6 +29,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 32)
 	content.add_child(title)
+	content.add_theme_constant_override("separation", 10)
 	var columns := HBoxContainer.new()
 	content.add_child(columns)
 	_add_rules(columns, Draft.NOVA, "Aim & score", Color("ffe7ce"), [
@@ -39,7 +40,7 @@ func _ready() -> void:
 	_add_rules(columns, Draft.TRIO, "Duel", Color("d9f2ee"), [
 		"Click a card or press 1-7.\nPowers trigger automatically.",
 		"Wall materials are hidden.\nWatch for cracks.",
-		"%d cup rounds. 60 seconds per turn.\nWin the most rounds. Points break ties." % Series.ROUNDS,
+		"%d cup rounds. 60 seconds per turn.\nMost wins first, then total points." % Series.ROUNDS,
 	])
 	var controls := Label.new()
 	controls.text = "A/D   Angle       W/S   Power       Space   Launch       Esc   Menu"
@@ -56,7 +57,22 @@ func _ready() -> void:
 	content.add_child(close)
 	UIStyle.bind_buttons(self)
 	close.grab_focus.call_deferred()
-	UIStyle.appear(panel)
+	var fit := _fit_rules.bind(center, panel)
+	center.resized.connect(fit)
+	panel.minimum_size_changed.connect(fit)
+	fit.call()
+	UIStyle.appear(center)
+
+
+func _fit_rules(frame: Control, panel: Control) -> void:
+	# Font metrics vary between platforms. Fit the complete panel with equal margins.
+	var available := frame.size - Vector2(64, 64)
+	if available.x <= 0 or available.y <= 0: return
+	panel.reset_size()
+	if panel.size.y <= 0: return
+	var ratio := available / panel.size
+	panel.scale = Vector2.ONE * minf(1.0, minf(ratio.x, ratio.y))
+	panel.position = ((frame.size - panel.size * panel.scale) * 0.5).round()
 
 
 func _add_rules(columns: HBoxContainer, kind: int, heading: String, tint: Color, rules: Array) -> void:
@@ -66,15 +82,19 @@ func _add_rules(columns: HBoxContainer, kind: int, heading: String, tint: Color,
 	columns.add_child(card)
 	var stack := VBoxContainer.new()
 	card.add_child(stack)
+	stack.add_theme_constant_override("separation", 10)
+	var header := HBoxContainer.new()
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_child(header)
 	var bird := Portrait.new()
 	bird.kind = kind
 	bird.mirrored = kind == Draft.TRIO
-	bird.custom_minimum_size = Vector2(82, 80)
-	stack.add_child(bird)
+	bird.custom_minimum_size = Vector2(60, 58)
+	header.add_child(bird)
 	var title := Label.new()
 	title.text = heading
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(title)
+	header.add_child(title)
 	for rule in rules:
 		var label := Label.new()
 		label.text = rule

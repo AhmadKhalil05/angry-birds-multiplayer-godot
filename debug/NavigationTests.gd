@@ -39,6 +39,8 @@ func _run() -> void:
 	if not await _scene("res://scenes/ui/Lobby.tscn"):
 		return
 	_check(current_scene.get_node("%PlayerName").editable, "fresh lobby accepts a player name")
+	var series = preload("res://scenes/game/network/RoundSeries.gd")
+	_check(current_scene.get_node("%LevelSelect").tooltip_text.ends_with(series.TITLES[-1]), "lobby previews the complete cup route")
 	current_scene.get_node("%BackBtn").pressed.emit()
 	if not await _scene("res://scenes/ui/MainMenu.tscn"):
 		return

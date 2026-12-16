@@ -133,7 +133,7 @@ func _refresh() -> void:
 	%FormatSelect.select(0 if MatchSession.cup_mode else 1)
 	%LevelSelect.disabled = MatchSession.cup_mode or NetworkManager.state == NetworkManager.ConnectionState.CONNECTING or NetworkManager.state == NetworkManager.ConnectionState.CONNECTED or NetworkManager.match_running
 	%LevelSelect.select(0 if MatchSession.cup_mode else Series.LEVELS.find(MatchSession.selected_level))
-	%LevelSelect.tooltip_text = "Cup route: Outpost > Twin towers > Citadel > The bridge > Stronghold" if MatchSession.cup_mode else "Choose a fort for a single round"
+	%LevelSelect.tooltip_text = "Fortress Cup\n" + "\n".join(Series.TITLES) if MatchSession.cup_mode else "Choose a fort for a single round"
 	var connected := NetworkManager.has_session()
 	var connecting := NetworkManager.state == NetworkManager.ConnectionState.CONNECTING
 	var idle := not connected and not connecting
