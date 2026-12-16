@@ -4,6 +4,7 @@ A Godot 4.3 physics game with five solo forts and eight two-player LAN arenas. I
 
 ## Play
 
+- **macOS build** — Extract the Universal ZIP and open the FortressCup app. It supports Intel and Apple Silicon. This is an ad-hoc signed classroom build without Apple notarization.
 - **Windows build** — Extract the entire Windows archive. Keep `FortressCup.exe` beside `FortressCup.pck` and launch the executable. The included [proxy guide](ai_proxy/README.md) covers live chat.
 - **Source** — Import `project.godot` into standard **Godot 4.3**, let the assets finish importing and press **F5**. Keep the project pinned to 4.3.
 - **Solo** — Select **Play** and choose Outpost. Clear each fort to unlock the next. Best scores and stars persist across launches.
@@ -93,7 +94,15 @@ python3 tools/test_turn_manager.py
 python3 tools/test_online_match.py
 ```
 
-The **Godot 4.3** workflow runs the regression suite and captures gameplay screens. **Submission** exports the Windows executable, boots its resource pack and checks a real model through the chat drawer.
+The **Godot 4.3** workflow runs the regression suite and captures gameplay screens. **Submission** makes two standalone game archives and checks the current Coach separately. The game itself needs no Python, Godot editor or AI key.
+
+### Desktop submission builds
+
+Run **Actions → Submission → Run workflow** on the revision you want to submit. Pushes to the desktop release branch and main also start it. Each native runner verifies Godot 4.3 and its template, builds a ZIP, extracts it and runs the exported game headlessly. Download **FortressCup-macOS-Universal.zip** and **FortressCup-Windows-x64.zip** from the same successful run. Upload the ZIPs themselves to the course portal. The GitHub artifacts are temporary.
+
+To build on your own Mac or Windows PC, install Godot 4.3 and its official 4.3 export templates. Run `python3 tools/build_desktop.py` on macOS or `py -3 tools/build_desktop.py` on Windows. Use `--godot` to specify the editor executable (the console editor on Windows). The native ZIP goes into `builds/`. Mac builds require the command line tools for signing and architecture checks.
+
+The included Coach runs separately. After any change to the model or its packaging, rebuild both archives from the integrated revision and test the Coach on a clean machine.
 
 For a local visual capture, run `debug/VisualReview.tscn` with a rendering device. Images are written to `.godot/previews/`.
 

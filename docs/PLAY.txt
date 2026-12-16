@@ -1,0 +1,31 @@
+FORTRESS CUP
+Group 3  /  Desktop edition
+
+GET STARTED
+Extract the entire ZIP. Open the FortressCup folder.
+
+Windows 64-bit     Double-click FortressCup.exe. Keep FortressCup.pck beside it.
+macOS              Open FortressCup.app on an Apple Silicon or Intel Mac.
+
+Play and Multiplayer Lobby work without Godot, Python or an AI key.
+On macOS this classroom build is ad-hoc signed. It is not notarized by Apple.
+Only open a copy you trust. If macOS asks for approval after you try to open it,
+review System Settings > Privacy & Security > Open Anyway for this app.
+
+SOLO
+Choose Play and start with Outpost. Clear the fort to unlock the next one.
+Pull back on the bird and release. You can also aim with A / D, change power
+with W / S and launch with Space. Press Esc to pause.
+
+TWO PLAYERS
+Use the same build on two computers connected to the same local network.
+Open Multiplayer Lobby on both. One player creates a room and shares the
+address and port. The second joins. Both choose I'm ready, then the host
+chooses Start match. Pick a card or press 1 to 7 before aiming.
+To play on one computer, start two instances and join 127.0.0.1.
+
+COACH
+This build connects to a separate optional AI service. Setup is in
+ai_proxy/README.md. No provider keys or model weights are included.
+
+Credits and licenses are in the Credits folder.
