@@ -12,7 +12,7 @@ A slingshot physics game featuring a 25-level single-player campaign, destructib
 
 ### Windows Export (`FortressCup-Windows-x64`)
 1. Extract the entire archive (never launch from inside a `.zip`).
-2. Keep `FortressCup.exe`, `FortressCup.pck`, `libnobodywho-godot-x86_64-pc-windows-msvc-release.dll`, and the `models/` folder side by side in the same directory.
+2. Keep the whole folder together, including `FortressCup.pck`, all three DLLs and `models/`. The native plugin also uses the Microsoft Visual C++ x64 runtime.
 3. Launch `FortressCup.exe`. On first run, the game copies the verified GGUF sidecar atomically from `models/` into `%APPDATA%\Godot\app_userdata\AngryBirdsMultiplayer\models\` and warms up Vulkan inference asynchronously (falling back to CPU automatically if needed).
 
 ### macOS Export (`FortressCup.app`)
@@ -29,7 +29,7 @@ python3 tools/prepare_ai.py --with-model
 python3 tools/run_demo.py
 ```
 
-The preparation step verifies the checksums of the native extension and offline model. Open `project.godot` in the editor and press F5 for development.
+From the extracted source directory, the preparation step verifies the checksums of the native extension and offline model. Open `project.godot` in the editor and press F5 for development.
 
 ---
 
@@ -75,7 +75,7 @@ You can override the active model file at launch via `AB_AI_MODEL_PATH=/path/to/
 - **Solo** has five chapters and 25 forts, including the previous duel-only arenas. Each fort stores its best score and up to three stars. Power birds join from fort six. A last-shot Nova has a wider blast in solo play.
 - **Fortress Cup** covers the first eight forts in turn-based duels. Both players receive identical hands drawn from Nova, Trio, Comet, Titan, Arc and Gale.
 - **Main menu** cycles through eight skies. Pick a landscape with the arrows or Page Up and Page Down. Each fort retains its own weather.
-- **Coach audio** queues complete sentences while text streams. Closing Coach or muting clears playback. See the [offline setup and audio notes](docs/AI_CHATBOT.md).
+- **Coach audio** queues complete sentences while text streams. An English system voice is recommended. Closing Coach or muting clears playback. See the [offline setup and audio notes](docs/AI_CHATBOT.md).
 
 ---
 

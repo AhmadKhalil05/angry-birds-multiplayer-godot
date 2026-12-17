@@ -1,5 +1,7 @@
 # Godot 4.3 compatibility
 
+> Historical milestone. For the desktop release use [the current setup](../README.md) with Godot 4.7.2. See [the 25 forts](LEVELS.md) and [LAN instructions](ONLINE_MULTIPLAYER.md).
+
 The team project targets **Godot 4.3**. Earlier local validation used 4.7.2, and a project configuration saved by that editor was included in the Lobby delivery. A fresh clone on a teammate's 4.3 editor exposed an incompatible Signal method in the UI navigation helper.
 
 ## Fix

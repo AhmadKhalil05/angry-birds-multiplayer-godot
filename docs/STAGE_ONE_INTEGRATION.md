@@ -1,5 +1,7 @@
 # Stage-one single-player integration
 
+> Historical milestone. For the desktop release use [the current setup](../README.md) with Godot 4.7.2. See [the 25 forts](LEVELS.md) and [LAN instructions](ONLINE_MULTIPLAYER.md).
+
 ## Scope
 
 The merged UI and gameplay components run as one game. Block, Pig and five authored physics levels are included. The AI teammate now owns only the chatbot/hints. The former bullseye range remains a debug regression fixture; Play opens campaign selection.

@@ -31,5 +31,9 @@ The chat drawer displays each partial update. It queues completed sentences for 
 
 The movie writer captures Godot's music and effects buses. The recording tool renders the exact local chat answer on a separate speech track because OS speech bypasses the movie bus.
 
+## Desktop speech check
+
+Run `debug/DesktopSpeechCheck.tscn` with F6 on a computer with a system voice. It plays two short sentences from a streamed reply, checks their start and end events in order, then interrupts a third sentence. The check prints `SPEECH PASS` after the interruption. A `SPEECH SKIP` means the machine could not exercise the native service. The headless tests check the text chunks and cancellation separately.
+
 ## Legacy Note
 The older `ai_proxy/` HTTP service is no longer used by the game runtime, exports (`export_presets.cfg`), or CI (`submission.yml`).

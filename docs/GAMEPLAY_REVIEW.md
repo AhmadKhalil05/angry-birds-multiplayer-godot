@@ -1,5 +1,7 @@
 # Gameplay review and polish
 
+> Historical milestone. For the desktop release use [the current setup](../README.md) with Godot 4.7.2. See [the 25 forts](LEVELS.md) and [LAN instructions](ONLINE_MULTIPLAYER.md).
+
 Focus: readable aiming, meaningful turns and predictable round completion.
 
 | Finding | Implemented behavior |
