@@ -49,6 +49,10 @@ signal match_started()
 signal ai_hint_requested(player_id: int, game_state_snapshot: Dictionary)
 signal ai_hint_ready(player_id: int, hint_text: String)
 
+## Emitted progressively as local LLM tokens stream in.
+signal ai_reply_cancelled
+signal ai_response_updated(player_id: int, partial_text: String, mode: String, persona: String)
+
 ## Emitted with structured AI coach JSON response.
 signal ai_response_received(player_id: int, data: Dictionary)
 

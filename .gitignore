@@ -48,5 +48,13 @@ __pycache__/
 ai_proxy/.env
 .env
 
+# --- Local LLM models & large GDExtension binaries (never commit into standard Git) ---
+models/*.gguf
+models/*.part
+addons/nobodywho/*.dll
+addons/nobodywho/*.dylib
+addons/nobodywho/*.so
+addons/nobodywho/*.pdb
+
 # --- Logs ---
 *.log

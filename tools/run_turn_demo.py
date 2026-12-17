@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
+    parser.add_argument("--godot", help="Godot 4.7.2 executable (or set GODOT_BIN)")
     args = parser.parse_args()
     try:
         args.godot = resolve_godot(args.godot)

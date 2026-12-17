@@ -98,7 +98,7 @@ func _launch(kind: int, index: int) -> void:
 	_check(game._slot == slot and game.active_bird.power_id == kind, "pick " + Draft.NAMES[kind])
 	var portraits: Array = game.get_node("MultiplayerHUD")._portraits
 	_check(portraits[0].kind == kind and portraits[1].kind == game._hand[0], "selecting a bird changes only its owner's portrait")
-	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Shots.PULLS[index][0], "slot":slot}
+	var request := {"match_id": config.match_id, "turn_id": game.turns.turn_id, "pull": Shots.DUEL[index][0], "slot":slot}
 	_check(game.accept_online_shot(1, request) == OK, "launch " + Draft.NAMES[kind])
 	_check(GameState.players[1].spent == (1 << slot) and GameState.players[77].spent == 0, "only the chosen slot is spent")
 	var power: Node = game._arenas[1].power

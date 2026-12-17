@@ -68,7 +68,7 @@ stretch_mode = 5
 [node name="TotalStars" type="Label" parent="Margin/Stack/Header/StarPanel/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "0 / 15"
+text = "0 / 75"
 vertical_alignment = 1
 
 [node name="Cards" type="HBoxContainer" parent="Margin/Stack"]
@@ -76,8 +76,26 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Hint" type="Label" parent="Margin/Stack"]
+[node name="Pages" type="HBoxContainer" parent="Margin/Stack"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-text = "Clear a level to unlock the next."
+alignment = 1
+
+[node name="Previous" type="Button" parent="Margin/Stack/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(98,48)
+layout_mode = 2
+text = "Prev"
+
+[node name="Chapter" type="Label" parent="Margin/Stack/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440,48)
+layout_mode = 2
 horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 20
+
+[node name="Next" type="Button" parent="Margin/Stack/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(98,48)
+layout_mode = 2
+text = "Next"

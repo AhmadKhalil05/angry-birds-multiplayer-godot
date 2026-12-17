@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run headless Godot 4.3 AI chatbot/snapshot/voice tests without live API calls."""
+"""Run headless Godot 4.7.2 AI chatbot/snapshot/voice tests without live API calls."""
 import argparse
 import json
 from pathlib import Path
@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
+    parser.add_argument("--godot", help="Godot 4.7.2 executable (or set GODOT_BIN)")
     args = parser.parse_args()
     try:
         engine = resolve_godot(args.godot)

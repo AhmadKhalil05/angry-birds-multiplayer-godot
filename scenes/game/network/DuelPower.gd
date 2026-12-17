@@ -8,6 +8,7 @@ var _bird: RigidBody2D
 var _layout: Node
 var _turn := -1
 var _kind := -1
+var nova_radius := 172.0
 var _owner := -1
 var _elapsed := 0.0
 var _triggered := false
@@ -107,7 +108,7 @@ func _impact(point: Vector2, token: int) -> void:
 	else:
 		for body in bodies:
 			var offset: Vector2 = body.position - point
-			var range_px := 172.0 if _kind == Draft.NOVA else 155.0
+			var range_px := nova_radius if _kind == Draft.NOVA else 155.0
 			if _kind == Draft.TITAN: range_px = 86.0
 			var weight := 1.0 - offset.length() / range_px
 			if weight <= 0: continue
@@ -167,7 +168,7 @@ func _draw() -> void:
 	var p: Vector2 = _event.at
 	var color := Color(Draft.COLORS[_event.kind], 1.0 - t)
 	var light := Color("fffae4", 1.0 - t)
-	var radius := 12.0 + (1.0 - pow(1.0 - t, 3)) * (165 if _event.kind == Draft.NOVA else 78)
+	var radius := 12.0 + (1.0 - pow(1.0 - t, 3)) * (nova_radius - 7.0 if _event.kind == Draft.NOVA else 78.0)
 	match _event.kind:
 		Draft.ARC:
 			var start := p

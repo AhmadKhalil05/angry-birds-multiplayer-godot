@@ -22,6 +22,11 @@ func _run() -> void:
 		return
 	var flock: Control = current_scene.get_node("Flock")
 	_check(flock.ORDER.size() == flock.Draft.NAMES.size() and flock.get_global_rect().end.x < current_scene.get_node("VBox").get_global_rect().position.x, "the complete flock fits beside the menu controls")
+	var initial: int = current_scene.season
+	for i in range(8):
+		current_scene.get_node("Weather/Next").pressed.emit()
+		_check(current_scene._sky.biome == (initial + 1 + i) % 8, "landscape follows the selected weather")
+	_check(current_scene.season == initial, "the landscape selector wraps")
 	current_scene.get_node("VBox/HelpBtn").pressed.emit()
 	await _tree.process_frame
 	_check(is_instance_valid(current_scene.help_panel), "main menu opens the in-game rules")

@@ -36,3 +36,8 @@ License: http://creativecommons.org/licenses/by/4.0/
 
 Some of this files are not in the repo, but still I want to give credit to
 the authors. I tested their audios locally for testing.
+
+# Local On-Device AI Companion
+
+- **Qwen3 (4B / 1.7B / 0.6B GGUF)** by Alibaba Qwen / quantized by NobodyWho (`https://huggingface.co/NobodyWho/Qwen_Qwen3-4B-GGUF`, `Qwen_Qwen3-1.7B-GGUF`, `Qwen_Qwen3-0.6B-GGUF`) — Licensed under **Apache License 2.0** (see `qwen3_apache2.txt`).
+- **NobodyWho Godot GDExtension** (`https://github.com/nobodywho-ooo/nobodywho`) — Licensed under **EUPL v1.2** (see `nobodywho_eupl_1.2.txt`). Used unmodified for local GGUF inference (Vulkan on Windows, Metal on macOS).

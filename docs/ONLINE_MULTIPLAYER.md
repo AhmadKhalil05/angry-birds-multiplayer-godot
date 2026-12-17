@@ -1,14 +1,18 @@
 # Two-player LAN multiplayer
 
-Use Godot **4.3** on both computers. Import `project.godot`, press F5, then choose **Multiplayer lobby**.
+Extract the desktop ZIP on each computer and open **FortressCup**. Choose **Multiplayer lobby**. Both players should run the same game version.
+
+For a source checkout, follow [the setup instructions](../README.md#source) with Godot **4.7.2**. Import `project.godot` and press F5.
 
 ## One computer, two windows
 
+Open the extracted game twice and use `127.0.0.1` as the host address. From source, you can launch a connected pair with this command.
+
 ```bash
-python3 tools/run_lobby.py --godot /path/to/Godot4.3
+python3 tools/run_lobby.py --godot /path/to/Godot4.7.2
 ```
 
-The launcher first imports assets with the selected Godot 4.3 runtime, then opens Host and Guest windows connected through localhost. An import failure stops launch and leaves an actionable log rather than opening screens with missing textures/fonts. On Host, keep **Fortress Cup / 8 rounds** or choose **Single round** and a level. Click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
+The launcher first imports assets with the selected Godot 4.7.2 runtime, then opens Host and Guest windows connected through localhost. An import failure stops launch and leaves an actionable log rather than opening screens with missing textures/fonts. On Host, keep **Fortress Cup / 8 rounds** or choose **Single round** and a level. Click **I’m ready** in both windows, then **Start match** on Host. The game waits for both worlds to load before accepting a shot.
 
 Each window opens at the same 1280×720 design size as solo play. Enlarge either window for a sharper view of both arenas. The HUD stays in design coordinates while each arena renders at the window’s pixel density.
 
@@ -17,7 +21,7 @@ Each window opens at the same 1280×720 design size as solo play. Enlarge either
 1. Connect both computers to the same LAN and open the same build.
 2. On Host, enter a name, choose a port, and select **Create room**.
 3. Copy the address displayed by Host into Guest's address field and use the same port.
-4. Guest joins. Host chooses Fortress Cup or Single round (with a level); both players get ready; Host starts.
+4. Guest joins. Host chooses Fortress Cup or Single round and a level. Once both players are ready, Host starts.
 5. Allow the game through local firewall prompts if the operating system asks.
 
 This delivery targets LAN ENet play. The default game port is 7777/UDP. Internet matchmaking, NAT traversal and a public dedicated host are separate deployment work.
@@ -43,17 +47,17 @@ An interrupted connection freezes the current round and shows which peer disconn
 ## Acceptance checks
 
 ```bash
-python3 tools/test_online_match.py --godot /path/to/Godot4.3
+python3 tools/test_online_match.py --godot /path/to/Godot4.7.2
 ```
 
 The suite checks the protocol at 960×540, 1280×720, 1920×1080 and 2560×1440, then runs real host/guest processes through the actual Lobby and Game scenes. Scenarios cover all eight arenas, a full draw, guest-attributed physical damage, matched scores, settled object poses and health, invalid/duplicate/stale requests, rematch voting, old-match packet rejection, menu/chat behavior, return during flight, abruptly killed host/guest processes, and reconnecting to play a fresh round.
 
 ```bash
-python3 tools/test_online_match.py --godot /path/to/Godot4.3 --case draw_rematch
-python3 tools/test_online_match.py --godot /path/to/Godot4.3 --case match --level 3
+python3 tools/test_online_match.py --godot /path/to/Godot4.7.2 --case draw_rematch
+python3 tools/test_online_match.py --godot /path/to/Godot4.7.2 --case match --level 3
 ```
 
-A rendering device can capture actual peer screens with `--capture`. Screens are saved under `.godot/previews-online/`; `--output-dir` retains per-peer logs. CI runs the official Godot 4.3 engine on a clean checkout and uploads `online-match-logs` and `online-match-screens`.
+A rendering device can capture actual peer screens with `--capture`. Screens are saved under `.godot/previews-online/`; `--output-dir` retains per-peer logs. CI runs the official Godot 4.7.2 engine on a clean checkout and uploads `online-match-logs` and `online-match-screens`.
 
 The automated two-process tests do not replace checking two physical computers and their LAN/firewall configuration.
 
@@ -63,7 +67,7 @@ See [the gameplay/transport contract](ONLINE_MATCH_CONTRACT.md) for ownership, l
 
 The network model is a host-client listen server over ENet/UDP. The host is both a player and the authoritative server; there is no separate dedicated match server or matchmaking service. One persistent MatchSession endpoint validates requests and replicates both arena registries. Each fort has its own World2D and SubViewport, so contacts cannot cross between forts even though both use canonical level coordinates. Bodies carry arena-prefixed IDs. Only presentation is mirrored.
 
-The LLM HTTP proxy is a separate service and is not the multiplayer match server.
+Each player's Coach runs locally. The host handles match state, and each computer generates its own hints.
 
 ## Fortress Cup
 

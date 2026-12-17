@@ -30,7 +30,7 @@ func _ready() -> void:
 func apply_bird_appearance() -> void:
 	if not is_instance_valid($Sprite2D):
 		return
-	if GameState.is_online: return
+	if GameState.is_online or power_id >= 0: return
 	$Sprite2D.visible = Preferences.apply_bird_to_slingshot
 	if $Sprite2D.visible:
 		$Sprite2D.texture = load(Preferences.get_bird_texture_path()) as Texture2D

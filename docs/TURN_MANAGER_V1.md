@@ -1,5 +1,7 @@
 # TurnManager v1 — independent stage-one component
 
+> Historical milestone. For the desktop release use [the current setup](../README.md) with Godot 4.7.2. See [the 25 forts](LEVELS.md) and [LAN instructions](ONLINE_MULTIPLAYER.md).
+
 `scenes/game/network/TurnManager.tscn` is an instantiable Node that owns turn order, remaining birds and the transition from aiming to resolving a shot. It works with one player or an ordered list of player IDs. The default is three birds per player.
 
 This is the second networking-role deliverable for the first, single-player milestone. It is provided separately from `Game.gd`: the gameplay owner can instantiate the scene and call its API when their bird/physics scene is ready. No changes to `project.godot`, the Lobby, NetworkManager, EventBus, GameState or Game.gd are required for this component.

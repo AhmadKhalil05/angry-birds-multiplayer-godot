@@ -8,6 +8,7 @@ const GROUND_TILES = preload("res://assets/tiles/EnvironmentTileSet.tres")
 const DuelSky = preload("res://scenes/game/levels/DuelSky.gd")
 var _sky: Node2D
 var queued_birds := 2
+var queue_kinds: Array = []
 
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func _ready() -> void:
 func set_biome(index: int) -> void:
 	_sky = DuelSky.new()
 	_sky.biome = index
+	_sky.show_behind_parent = true
 	add_child(_sky)
 	move_child(_sky, 0)
 	var tiles := $TileMapLayer as TileMapLayer
@@ -45,11 +47,11 @@ func set_queue(count: int) -> void:
 
 
 func _draw() -> void:
-	if is_instance_valid(_sky): return
-	draw_rect(Rect2(0, -1600, 1280, 1600), Color("cef3f7"))
-	draw_texture_rect(BACKGROUND, Rect2(0, 0, 1280, 720), false)
+	if not is_instance_valid(_sky):
+		draw_rect(Rect2(0, -1600, 1280, 1600), Color("cef3f7"))
+		draw_texture_rect(BACKGROUND, Rect2(0, 0, 1280, 720), false)
 	var custom: Texture2D
-	if Preferences.apply_bird_to_slingshot:
+	if queue_kinds.is_empty() and Preferences.apply_bird_to_slingshot:
 		custom = load(Preferences.get_bird_texture_path()) as Texture2D
 	var spacing := minf(42.0, 198.0 / maxi(queued_birds, 1))
 	for index in range(queued_birds):
@@ -57,4 +59,4 @@ func _draw() -> void:
 		if custom != null:
 			draw_texture_rect(custom, Rect2(center - Vector2(18,18), Vector2(36,35)), false)
 		else:
-			Art.paint(self, center, 15.0, Draft.NOVA)
+			Art.paint(self, center, 15.0, queue_kinds[queued_birds - 1 - index] if queue_kinds.size() == queued_birds else Draft.NOVA)

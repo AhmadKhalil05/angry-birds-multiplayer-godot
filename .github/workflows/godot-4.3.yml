@@ -1,17 +1,21 @@
-name: Godot 4.3
+name: Godot 4.7 CI
 
 on:
   pull_request:
   push:
-    branches: [main, 'fix/**', 'integration/**', 'feature/campaign-*', 'feature/network/**']
+    branches: [main, 'fix/**', 'integration/**', 'feature/campaign-*', 'feature/network/**', 'feature/ai/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  AB_AI_DISABLED: '1'
+  AB_NO_SYSTEM_VOICE: '1'
+
 jobs:
   compatibility:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -26,15 +30,13 @@ jobs:
         run: python3 tools/test_stage_one.py
       - name: Campaign selection and saves across process restarts
         run: python3 tools/test_campaign_progress.py
-      - name: Five real levels, debris impacts and campaign progression
+      - name: 25 real levels, debris impacts and campaign progression
         run: python3 tools/test_levels.py
-      - name: AI coach unit tests (proxy + Godot headless)
-        run: |
-          python3 -m unittest ai_proxy/test_server.py
-          python3 tools/test_ai.py
+      - name: AI Companion unit tests (Godot headless)
+        run: python3 tools/test_ai.py
       - name: Real online matches, replication, rematches and disconnect recovery
         run: python3 tools/test_online_match.py --output-dir .godot/test-results
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: online-match-logs
@@ -44,7 +46,7 @@ jobs:
           retention-days: 7
 
   screens:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -54,22 +56,25 @@ jobs:
       - name: Install the headless display
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1-mesa-glx libxinerama1 libxcursor1 libxi6 libxrandr2
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxinerama1 libxcursor1 libxi6 libxrandr2
       - name: Render the game and every UI screen
         run: |
           python3 - <<'PY'
           import os, subprocess
           from pathlib import Path
-          command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24', os.environ['GODOT_BIN'], '--path', '.', '--resolution', '1280x720', '--rendering-method', 'gl_compatibility', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--fixed-fps', '120', '--max-fps', '120', 'res://debug/VisualReview.tscn']
+          command = ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24', os.environ['GODOT_BIN'], '--path', '.', '--resolution', '1280x720', '--rendering-method', 'gl_compatibility', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy', '--fixed-fps', '60', 'res://debug/VisualReview.tscn']
           environment = dict(os.environ, LIBGL_ALWAYS_SOFTWARE='1')
-          result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=150)
+          result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=720)
           output = result.stdout + result.stderr
           print(output)
+          if result.returncode or 'SCRIPT ERROR' in output:
+              failed = [line for line in output.splitlines() if "ERROR" in line or "FAIL [" in line]
+              print("::error title=Screen test::" + " | ".join(failed[:3]))
           assert result.returncode == 0, result.returncode
           assert 'SCRIPT ERROR' not in output
-          assert len(list(Path('.godot/previews').glob('*.png'))) == 16
+          assert len(list(Path('.godot/previews').glob('*.png'))) == 36
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: stage-one-screens
@@ -79,7 +84,7 @@ jobs:
           retention-days: 7
 
   online-screens:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -89,7 +94,7 @@ jobs:
       - name: Install the headless display
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1-mesa-glx libxinerama1 libxcursor1 libxi6 libxrandr2
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxinerama1 libxcursor1 libxi6 libxrandr2
       - name: Render real host/guest matches and network recovery screens
         run: |
           python3 - <<'PY'
@@ -111,7 +116,7 @@ jobs:
           required += ['match-3-host-round1-game.png', 'match-3-client-round1-aim.png']
           assert all((Path('.godot/previews-online') / name).is_file() for name in required)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: online-match-screens
@@ -119,7 +124,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: online-render-logs

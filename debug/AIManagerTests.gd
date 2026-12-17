@@ -3,6 +3,9 @@ extends Node
 
 const GameSnapshot = preload("res://scripts/ai/GameSnapshot.gd")
 const VoiceBridge = preload("res://scripts/ai/VoiceBridge.gd")
+const CoachPrompts = preload("res://scripts/ai/CoachPrompts.gd")
+const LocalModelLoader = preload("res://scripts/ai/LocalModelLoader.gd")
+const GameTools = preload("res://scripts/ai/GameTools.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -12,6 +15,7 @@ var _transport_calls := 0
 var _last_response: Dictionary = {}
 var _last_hint := ""
 var _response_count := 0
+var _stream_updates: Array[String] = []
 var _captured_requests: Array = []
 var _saved_cfg_path := ""
 var _temp_cfg_path := ""
@@ -35,6 +39,7 @@ func _run() -> void:
 	_temp_cfg_path = tmp_dir.path_join("ab_ai_prefs_%d.cfg" % Time.get_ticks_usec())
 	Preferences.save_path = _temp_cfg_path
 	Preferences.assistant_bird = "red"
+	Preferences.assistant_voice = "match_bird"
 	Preferences.apply_bird_to_slingshot = false
 	Preferences.assistant_muted = false
 	Preferences.assistant_tts = true
@@ -63,6 +68,7 @@ func _run() -> void:
 			}),
 		}
 	)
+	EventBus.ai_response_updated.connect(_on_test_stream_update)
 	EventBus.ai_response_received.connect(_on_test_response)
 	EventBus.ai_hint_ready.connect(_on_test_hint)
 
@@ -111,7 +117,7 @@ func _run() -> void:
 	_bounds(chat.get_node("%Card"), "AIChat card")
 	_bounds(game.get_node("HUD").get_node("Root/Top"), "HUD top row with CoachBtn")
 
-	# 3. Mocked HTTP structured JSON response + board-state cache hit & invalidation
+	# 3. Mocked local NobodyWho streaming response + board-state cache hit & invalidation
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
 	_transport_calls = 0
@@ -122,33 +128,31 @@ func _run() -> void:
 		if req is Dictionary:
 			_captured_requests.append(req)
 		return {
-			"result": HTTPRequest.RESULT_SUCCESS,
+			"result": 0,
 			"code": 200,
-			"body": JSON.stringify({
-				"reply": "Hit the front wooden pillar to drop the roof onto the pig!",
-				"suggested_angle_deg": 28,
-				"suggested_power_pct": 88,
-				"target_hint": "front wooden pillar",
-				"mood": "confident",
-			}),
+			"chunks": [
+				"<think>checking tower</think>",
+				"Hit the front wooden pillar ",
+				"to drop the roof onto the pig!",
+			],
 		}
 	)
 
 	_last_response = {}
 	_last_hint = ""
 	_response_count = 0
+	_stream_updates.clear()
 
 	var before_msgs := chat.get_node("%Messages").get_child_count()
 	chat.get_node("%InputEdit").text = "Where should I aim?"
 	chat.get_node("%SendBtn").pressed.emit()
-	await _frames(4)
+	await _frames(8)
 
-	_check(_transport_calls == 1, "First question triggers mocked HTTP transport")
-	_check(_last_response.get("source") == "llm", "Structured LLM response received")
-	_check(int(_last_response.get("suggested_angle_deg", 0)) == 28, "Parsed suggested_angle_deg")
-	_check(int(_last_response.get("suggested_power_pct", 0)) == 88, "Parsed suggested_power_pct")
-	_check("front wooden pillar" in _last_hint, "EventBus.ai_hint_ready emits reply text")
-	_check(chat.get_node("%Messages").get_child_count() == before_msgs + 2, "Chat UI appends user + Red bubbles")
+	_check(_transport_calls == 1, "First question triggers mocked NobodyWho backend")
+	_check(_stream_updates.size() >= 2, "Streaming emits progressive token updates via ai_response_updated")
+	_check(_last_response.get("source") == "llm", "Local LLM response completes cleanly")
+	_check(not ("<think>" in _last_hint) and "front wooden pillar" in _last_hint, "Think tags stripped and natural tactical reply emitted")
+	_check(chat.get_node("%Messages").get_child_count() == before_msgs + 2, "Chat UI streams into one Red bubble (no duplicates)")
 
 	chat.get_node("%InputEdit").text = "Can I try a higher angle?"
 	var count_after_reply: int = chat.get_node("%Messages").get_child_count()
@@ -201,75 +205,115 @@ func _run() -> void:
 	_check(captured_histories.size() == 1 and int(captured_histories[0]) == 0, "Context switch clears old conversation history")
 	_check(AIManager.get_remaining_budget(1) == p1_budget_before and AIManager.get_remaining_budget(2) == AIManager.MAX_REQUESTS_PER_ROUND - 1, "Players have independent equal assistance budgets")
 
-	# 5. Pure LLM error handling: malformed JSON, HTTP 500, timeout, unavailable proxy, and cancellation
+	# 5. Pure local error handling: invalid output, missing model, and cancellation
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
 	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
-		return {"result": HTTPRequest.RESULT_SUCCESS, "code": 200, "body": "{not valid json"}
+		return {"result": 0, "code": 200, "body": "{not valid json"}
 	)
 	AIManager.ask("Malformed test", snap, 1)
 	await _frames(4)
-	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Malformed JSON emits non-blocking error notice")
+	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Malformed payload emits non-blocking error notice")
 
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
 	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
-		return {"result": HTTPRequest.RESULT_SUCCESS, "code": 500, "body": "bad gateway"}
-	)
-	AIManager.ask("HTTP 500 test", snap, 1)
-	await _frames(4)
-	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "HTTP 500 emits non-blocking error notice")
-
-	AIManager.clear_cache()
-	AIManager.reset_round_budget()
-	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
-		return {"result": HTTPRequest.RESULT_TIMEOUT, "code": 0, "body": ""}
-	)
-	AIManager.ask("Timeout test", snap, 1)
-	await _frames(4)
-	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Timeout emits non-blocking error notice")
-
-	AIManager.clear_cache()
-	AIManager.reset_round_budget()
-	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
-		return {"result": HTTPRequest.RESULT_CANT_CONNECT, "code": 0, "body": ""}
+		return {"result": 1, "code": 503, "error": "Local AI model is missing or unreadable."}
 	)
 	var before_offline := _response_count
 	AIManager.request_greeting(snap, 1)
 	await _frames(4)
-	_check(_response_count == before_offline and not chat.get_node("%ToastCard").visible, "An unavailable provider never interrupts play")
-	AIManager.ask("Unavailable proxy test", snap, 1)
+	_check(_response_count == before_offline and not chat.get_node("%ToastCard").visible, "Missing local model never interrupts gameplay")
+	AIManager.ask("Unavailable model test", snap, 1)
 	await _frames(4)
-	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Unavailable proxy emits non-blocking error notice")
+	_check(_last_response.get("source") == "error" and _is_natural_reply(str(_last_response.get("reply", ""))), "Unavailable local model emits non-blocking error notice")
 
-	# Mid-flight cancellation must drop deferred response
+	# Mid-flight cancellation must drop deferred/streaming response
 	AIManager.clear_cache()
 	AIManager.reset_round_budget()
 	var count_before_cancel := _response_count
 	AIManager.set_transport_override(func(_url: String, _body: String) -> Dictionary:
-		return {"result": HTTPRequest.RESULT_SUCCESS, "code": 200, "body": JSON.stringify({"reply": "Stale"})}
+		return {"result": 0, "code": 200, "body": JSON.stringify({"reply": "Stale"})}
 	)
 	AIManager.ask("Will cancel", snap, 1)
 	AIManager.cancel_pending()
 	await _frames(4)
 	_check(_response_count == count_before_cancel and not AIManager.is_busy(), "Cancellation drops pending reply cleanly")
 
-	# 6. Proxy config file loading for LAN setup
-	var cfg := ConfigFile.new()
-	var temp_cfg := OS.get_environment("TEMP").path_join("ai_cfg_%d.cfg" % Time.get_ticks_usec())
-	if OS.get_environment("TEMP").is_empty():
-		temp_cfg = "/tmp/ai_cfg_%d.cfg" % Time.get_ticks_usec()
-	cfg.set_value("ai", "proxy_url", "http://192.168.1.50:8787/")
-	cfg.set_value("ai", "auth_token", "lan-secret")
-	cfg.save(temp_cfg)
-	AIManager.load_proxy_config(temp_cfg)
-	_check(AIManager.proxy_url == "http://192.168.1.50:8787" and AIManager.auth_token == "lan-secret", "Proxy URL and token load from config file")
-	AIManager.set_proxy_config(AIManager.DEFAULT_PROXY_URL, "")
-	DirAccess.remove_absolute(temp_cfg)
+	AIManager.reset_round_budget()
+	AIManager.ask("Taking too long", snap, 1)
+	AIManager._reply_deadline = Time.get_ticks_msec() - 1
+	AIManager._process(0.0)
+	await _frames(3)
+	_check(not AIManager.is_busy() and _last_response.source == "error", "timeout releases input and rejects the late stream")
+	_check(_response_count == count_before_cancel + 1, "one timeout yields one notice")
+
+	# 6. CoachPrompts, GameTools & LocalModelLoader sidecar-to-user:// + chat_template validation
+	var sys_prompt := CoachPrompts.build_system_prompt("black", "chat", true)
+	_check("STRICT SCOPE RULE" in sys_prompt and "Bomb" in sys_prompt and "HIDDEN" in sys_prompt, "Context-locked system prompt includes persona, guardrail, and HIDDEN rule")
+	var tools := GameTools.new()
+	tools.set_snapshot_provider(func() -> Dictionary: return snap)
+	var live_json := tools.get_live_game_state()
+	var shot_json := tools.analyze_best_shot()
+	_check("Outpost" in live_json and "angle_band" in shot_json and not ("x=" in shot_json), "GameTools returns live state and tactical shot bands")
+	var outpost := snap.duplicate(true)
+	outpost["blocks"] = [
+		{"mat":"WOOD", "x":828, "y":568, "w":24, "h":112},
+		{"mat":"WOOD", "x":932, "y":568, "w":24, "h":112}]
+	tools.set_snapshot_provider(func() -> Dictionary: return outpost)
+	_check(tools.analyze_best_shot().contains("front wood pillar"), "Outpost points to the nearer of two pillars")
+	for syntax in ['<too', '<tool> {"name":"get_live_game_state","arguments":{}}</tool>', '{"name":"get_available_cards"}', '{"reply":']:
+		_check(CoachPrompts.clean_reply(syntax).is_empty(), "tool syntax is never displayed or spoken")
+	_check(CoachPrompts.clean_reply('{"reply":"Aim low!"}') == "Aim low!", "a well-formed reply is readable")
+	var hidden_snap := snap.duplicate(true)
+	hidden_snap["blocks"] = [{"mat": "HIDDEN", "x": 828, "y": 568, "w": 22, "h": 80, "hp_pct": 50}]
+	tools.set_snapshot_provider(func() -> Dictionary: return hidden_snap)
+	var hidden_shot := tools.analyze_best_shot()
+	_check("cracked hidden" in hidden_shot and not ("wood" in hidden_shot.to_lower()), "GameTools honors online HIDDEN block masking")
+
+	var tmp_root := OS.get_environment("TEMP")
+	if tmp_root.is_empty():
+		tmp_root = "/tmp"
+	var fake_bad := tmp_root.path_join("bad_%d.gguf" % Time.get_ticks_usec())
+	var fb := FileAccess.open(fake_bad, FileAccess.WRITE)
+	fb.store_string("NOTGGUF")
+	fb.close()
+	_check(not LocalModelLoader.is_valid_gguf(fake_bad, 4, false), "LocalModelLoader rejects invalid GGUF magic header")
+	DirAccess.remove_absolute(fake_bad)
+
+	var fake_src := tmp_root.path_join("src_%d.gguf" % Time.get_ticks_usec())
+	var fake_dst := tmp_root.path_join("dst_%d.gguf" % Time.get_ticks_usec())
+	var fw := FileAccess.open(fake_src, FileAccess.WRITE)
+	fw.store_buffer("GGUF".to_ascii_buffer())
+	fw.store_32(3)  # GGUF v3
+	fw.store_64(0)  # tensor_count
+	fw.store_64(1)  # kv_count
+	var k_bytes := "tokenizer.chat_template".to_ascii_buffer()
+	fw.store_64(k_bytes.size())
+	fw.store_buffer(k_bytes)
+	fw.store_32(8)  # STRING type
+	var v_bytes := "{% if tools %}{{ messages }}{% endif %}".to_ascii_buffer()
+	fw.store_64(v_bytes.size())
+	fw.store_buffer(v_bytes)
+	fw.store_buffer(PackedByteArray(range(128)))
+	fw.close()
+	_check(not LocalModelLoader.is_valid_gguf(fake_src, 512, true), "LocalModelLoader enforces minimum GGUF size threshold")
+	var copy_err := LocalModelLoader.copy_to_user_atomic(fake_src, fake_dst, Callable(), 64, true)
+	_check(copy_err == OK and LocalModelLoader.is_valid_gguf(fake_dst, 64, true), "LocalModelLoader copies GGUF sidecar atomically and verifies tokenizer.chat_template")
+	DirAccess.remove_absolute(fake_src)
+	DirAccess.remove_absolute(fake_dst)
 
 	# 7. VoiceBonus checks (graceful headless/missing mic & WAV header)
 	var vb := VoiceBridge.new()
 	add_child(vb)
+	_check(vb.next_chunk("Pull 2.", false) == "", "a decimal may still arrive")
+	_check(vb.next_chunk("Pull 2.5 units. Now", false) == "Pull 2.5 units.", "voice starts before the last word")
+	_check(vb.next_chunk("Pull 2.5 units. Now aim!", false) == "", "incomplete sentence waits")
+	_check(vb.next_chunk("Pull 2.5 units. Now aim!", true) == "Now aim!", "final audio excludes replayed text")
+	_check(vb.next_chunk("Pull 2.5 units. Now aim!", true).is_empty(), "repeated completion is silent")
+	vb.stop_speaking()
+	_check(vb.next_chunk("Next tip.", true) == "Next tip.", "cancellation clears the previous voice queue")
+	vb.stop_speaking()
 	_check(not vb.speak("Hello Red"), "VoiceBridge.speak handles headless/missing voices gracefully")
 	_check(not vb.start_recording(), "VoiceBridge.start_recording returns false cleanly when unavailable")
 	vb.cancel_recording()
@@ -279,9 +323,9 @@ func _run() -> void:
 	_check(wav.size() == 44 + frames.size() * 2, "WAV encoder outputs exact 44-byte header + PCM samples")
 	_check(wav.slice(0, 4).get_string_from_ascii() == "RIFF", "WAV starts with RIFF header")
 	_check(wav.slice(8, 12).get_string_from_ascii() == "WAVE", "WAV has WAVE marker")
-	var red_prof: Dictionary = vb.get_voice_profile("red")
-	var black_prof: Dictionary = vb.get_voice_profile("black")
-	var blue_prof: Dictionary = vb.get_voice_profile("blue")
+	var red_prof: Dictionary = vb.get_voice_profile("red", "match_bird")
+	var black_prof: Dictionary = vb.get_voice_profile("black", "match_bird")
+	var blue_prof: Dictionary = vb.get_voice_profile("blue", "match_bird")
 	_check(float(black_prof.get("pitch", 1.0)) < float(red_prof.get("pitch", 1.0)) and float(blue_prof.get("pitch", 1.0)) > float(red_prof.get("pitch", 1.0)), "VoiceBridge exposes distinct per-bird pitch profiles")
 	vb.queue_free()
 
@@ -344,6 +388,7 @@ func _run() -> void:
 	var bird_tex: Texture2D = game.active_bird.get_node("Sprite2D").texture
 	_check(bird_tex != null and "yellow" in bird_tex.resource_path, "Single-player slingshot bird swaps when apply_bird_to_slingshot is enabled")
 
+	EventBus.ai_response_updated.disconnect(_on_test_stream_update)
 	EventBus.ai_response_received.disconnect(_on_test_response)
 	EventBus.ai_hint_ready.disconnect(_on_test_hint)
 
@@ -391,6 +436,10 @@ func _run() -> void:
 
 func _is_natural_reply(text: String) -> bool:
 	return not text.is_empty() and not ("x=" in text) and not ("y=" in text) and not ("{" in text)
+
+
+func _on_test_stream_update(_pid: int, partial: String, _mode: String, _persona: String) -> void:
+	_stream_updates.append(partial)
 
 
 func _on_test_response(_pid: int, data: Dictionary) -> void:

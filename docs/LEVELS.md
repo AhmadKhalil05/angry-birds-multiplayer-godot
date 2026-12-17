@@ -2,15 +2,37 @@
 
 ## Campaign
 
-| Level | Layout | Pigs | Birds |
-|---|---|---:|---:|
-| 1 · Outpost | A wooden arch around a sheltered pig | 1 | 3 |
-| 2 · Twin towers | Glass supports, a wooden tower, and a pig on its roof | 3 | 4 |
-| 3 · Citadel | Stone protection, a wooden platform, an upper glass roof and an armored pig | 3 | 5 |
-| 4 · The bridge | A wide deck on glass/stone piers, an upper shelter and pigs underneath | 4 | 5 |
-| 5 · Stronghold | Two upper shelters, a stone gate, a glass central support and five sheltered pigs | 5 | 5 |
+Choose **Play Solo** and start with Outpost. Clear a fort to unlock the next one. The arrows below the cards move between chapters, even before their levels unlock. The main menu landscape selector previews the scenery. Each level uses its own weather.
 
-F5 → Play opens level selection. Outpost starts unlocked; each clear unlocks the following level. A win exposes Next level. Replay rebuilds the same level with fresh health, score and birds. The fifth level displays Campaign cleared and has no next destination. Pigs are worth 1000 points, blocks 100, and unused birds add 500 each.
+The first five forts teach aim and collapse. Starting with Sun steps, each level supplies an ordered flock with automatic powers. Keep an eye on the last Nova, which gets a larger blast in solo play. High crown ends the campaign. Each pig earns 1,000 points, each block earns 100 and each unspent bird earns 500 when you clear a fort.
+
+| No. | Chapter | Fort | Landscape | Pigs | Birds |
+|---:|---|---|---|---:|---:|
+| 1 | First flight | Outpost | Meadow | 1 | 3 |
+| 2 | First flight | Twin towers | Glow grove | 3 | 4 |
+| 3 | First flight | Citadel | Dunes | 3 | 5 |
+| 4 | First flight | The bridge | Rainfall | 4 | 5 |
+| 5 | First flight | Stronghold | Ember hills | 5 | 5 |
+| 6 | High passes | Sun steps | Mesa | 7 | 5 |
+| 7 | High passes | Frost ravine | Frost | 8 | 6 |
+| 8 | High passes | Sky keep | Aurora | 9 | 6 |
+| 9 | High passes | Lagoon | Meadow | 8 | 4 |
+| 10 | High passes | Bell tower | Glow grove | 7 | 4 |
+| 11 | Shifting sands | Needles | Dunes | 8 | 6 |
+| 12 | Shifting sands | Aqueduct | Rainfall | 7 | 5 |
+| 13 | Shifting sands | Crucible | Ember hills | 8 | 5 |
+| 14 | Shifting sands | Sand sail | Mesa | 9 | 5 |
+| 15 | Shifting sands | Ice vault | Frost | 9 | 6 |
+| 16 | Twilight | Moon gate | Aurora | 8 | 5 |
+| 17 | Twilight | Orchard | Meadow | 10 | 5 |
+| 18 | Twilight | Nightfall | Glow grove | 9 | 6 |
+| 19 | Twilight | Spiral | Dunes | 9 | 6 |
+| 20 | Twilight | Breakwater | Rainfall | 9 | 5 |
+| 21 | The summit | Foundry | Ember hills | 11 | 6 |
+| 22 | The summit | Dusk pass | Mesa | 9 | 5 |
+| 23 | The summit | Whiteout | Frost | 11 | 6 |
+| 24 | The summit | Starfall | Aurora | 10 | 6 |
+| 25 | The summit | High crown | Aurora | 13 | 7 |
 
 `CampaignProgress` saves each cleared scene's best score and best star count independently in `user://campaign.cfg`. A replay can improve either record without lowering the other. Defeat, restart and leaving the game do not erase records. A complete replacement is written to a temporary file before replacing the previous save. Unknown paths and malformed record fields are ignored on load. Settings remain in their own file.
 
@@ -36,14 +58,12 @@ The mover reports a strong contact to both participants, including a pig that wa
 
 Bird hits, falling blocks, pig falls and leaving the play area can defeat a pig. Cosmetic splinters have no collisions; the surviving full blocks carry the physical chain reaction. Cracked block visuals, impact sounds, splinters and score popups provide feedback without health-bar labels.
 
-Game waits for the bird and moving level bodies before declaring exhausted-birds defeat. Clearing the last pig wins even on the last bird. The shared event names remain compatible with the existing UI and future network integration.
+Game waits for the bird and moving level bodies before declaring exhausted-birds defeat. Clearing the last pig wins even on the last bird. The shared event names remain compatible with the existing UI and network integration.
 
 ## Validation
 
-`python3 tools/test_levels.py --godot /path/to/Godot4.3` runs the campaign regression at two window sizes. It verifies material resistance, one destruction event per object, a stable armed tower, a pig at rest, an actual falling-stone hit, wins inside each level's bird budget, saved victory records, next-level unlocks, final completion and replay.
+`python3 tools/test_levels.py --godot /path/to/Godot4.7.2` runs the campaign regression at two window sizes. It verifies material resistance, one destruction event per object, a stable armed tower, a pig at rest, an actual falling-stone hit, wins inside each level's bird budget, saved victory records, next-level unlocks, final completion and replay.
 
-`python3 tools/test_campaign_progress.py --godot /path/to/Godot4.3` checks selection bounds, locked-card guards, worse replays, independent score/star improvements, defeat, malformed saved fields and persistence across separate engine processes. Tests and developer probes use temporary campaign files, leaving player records untouched.
+`python3 tools/test_campaign_progress.py --godot /path/to/Godot4.7.2` checks selection bounds, locked-card guards, worse replays, independent score/star improvements, defeat, malformed saved fields and persistence across separate engine processes. Tests and developer probes use temporary campaign files, leaving player records untouched.
 
-`debug/LevelProbe.tscn` is a developer-only calibration runner. It records real shot outcomes and surviving body health/positions; it does not teleport birds or remove obstacles to win. `debug/VisualReview.tscn` renders fifteen screenshots, including every level, locked/completed selection and victory/defeat. Calibration pulls live in `debug/CampaignShots.gd` and are never used by the playable game.
-
-Only the chatbot/AI-hint delivery remains deferred. These are authored physics levels, with no AI service dependency. Multiplayer physics replication belongs to the next stage.
+`debug/LevelProbe.tscn` is a developer-only calibration runner. It records real shot outcomes and surviving body health/positions; it does not teleport birds or remove obstacles to win. `debug/VisualReview.tscn` renders 36 screenshots, including every level, locked/completed selection and victory/defeat. Calibration pulls live in `debug/CampaignShots.gd` and are never used by the playable game.

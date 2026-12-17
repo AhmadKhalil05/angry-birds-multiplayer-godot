@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", help="Godot 4.3 executable (or set GODOT_BIN)")
+    parser.add_argument("--godot", help="Godot 4.7.2 executable (or set GODOT_BIN)")
     parser.add_argument("--port", type=int, default=7777)
     parser.add_argument("--prepare-only", action="store_true", help="Import assets and validate scripts without opening game windows")
     args = parser.parse_args()
@@ -28,7 +28,7 @@ def main():
 def prepare(engine, env=None):
     log_dir = ROOT / ".godot/lobby-demo"
     log_dir.mkdir(parents=True, exist_ok=True)
-    print("Importing project assets with Godot 4.3...", flush=True)
+    print("Importing project assets with Godot 4.7.2...", flush=True)
     imported = subprocess.run([
         engine, "--headless", "--editor", "--path", str(ROOT), "--import", "--quit",
     ], env=env, capture_output=True, text=True, timeout=180)

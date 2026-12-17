@@ -3,6 +3,7 @@ extends CanvasLayer
 const UIStyle = preload("res://scenes/ui/GameUI.gd")
 var _score_tween: Tween
 var _bird_icons: Array[TextureRect] = []
+var flock: Array = []
 var _campaign := false
 var _chat_open := false
 
@@ -32,7 +33,7 @@ func _ready() -> void:
 
 func _refresh_solo_portraits() -> void:
 	var custom: Texture2D
-	if not GameState.is_online and Preferences.apply_bird_to_slingshot:
+	if flock.is_empty() and not GameState.is_online and Preferences.apply_bird_to_slingshot:
 		custom = load(Preferences.get_bird_texture_path()) as Texture2D
 	for icon in _bird_icons:
 		icon.texture = custom
@@ -65,6 +66,11 @@ func set_birds_left(count: int) -> void:
 		_bird_icons.append(icon)
 	for index in range(_bird_icons.size()):
 		var icon := _bird_icons[index]
+		if index < flock.size():
+			icon.texture = null
+			icon.display(flock[index], index == flock.size() - count)
+			icon.modulate = Color.WHITE if index >= flock.size() - count else Color(0.3, 0.35, 0.2, 0.25)
+			continue
 		icon.modulate = Color.WHITE if index < count else Color(0.3, 0.35, 0.2, 0.25)
 
 

@@ -7,6 +7,8 @@ const RECORD_BUS := "Record"
 const MAX_RECORD_SECONDS := 8.0
 
 var tts_enabled := true
+var _spoken := ""
+var _chimed := false
 var is_recording := false
 var _capture: AudioEffectCapture
 var _mic_player: AudioStreamPlayer
@@ -23,8 +25,12 @@ func _ready() -> void:
 	add_child(_record_timer)
 
 
+static func _system_speech() -> bool:
+	return DisplayServer.get_name() != "headless" and OS.get_environment("AB_NO_SYSTEM_VOICE") != "1" and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH)
+
+
 func has_tts_voice() -> bool:
-	if DisplayServer.get_name() == "headless":
+	if not _system_speech():
 		return false
 	return not DisplayServer.tts_get_voices().is_empty()
 
@@ -36,7 +42,7 @@ static func get_available_voice_options() -> Array:
 			"id": preset_id,
 			"label": str(Preferences.VOICE_LABELS.get(preset_id, preset_id)),
 		})
-	if DisplayServer.get_name() != "headless":
+	if _system_speech():
 		var voices := DisplayServer.tts_get_voices()
 		var seen: Dictionary = {}
 		for entry in voices:
@@ -170,24 +176,51 @@ func _resolve_tts_voice_id(profile: Dictionary) -> String:
 	return str(voices[0])
 
 
+# The UI receives cumulative text. Wait for a complete sentence and avoid
+# splitting decimals or repeating a prefix when the terminal reply arrives.
+func next_chunk(text: String, final: bool) -> String:
+	var clean := " ".join(text.replace("\n", " ").split(" ", false)).strip_edges()
+	if not clean.begins_with(_spoken) or clean.begins_with("{") or clean.contains("<think"):
+		return ""
+	var end := clean.length() if final else _spoken.length()
+	if not final:
+		for i in range(_spoken.length(), clean.length() - 1):
+			if clean[i] in [".", "!", "?", "؟"] and clean[i + 1] == " ":
+				end = i + 1
+	var chunk := clean.substr(_spoken.length(), end - _spoken.length()).strip_edges()
+	_spoken = clean.left(end)
+	return chunk
+
+
+func narrate(text: String, bird_id: String, final: bool) -> void:
+	var chunk := next_chunk(text, final)
+	if not chunk.is_empty():
+		speak(chunk, bird_id)
+	if final:
+		_spoken = ""
+		_chimed = false
+
+
 func speak(text: String, bird_id: String = "") -> bool:
-	if Preferences.assistant_muted or DisplayServer.get_name() == "headless":
+	if Preferences.assistant_muted or not _system_speech():
 		return false
 	var cleaned := text.strip_edges()
 	if cleaned.is_empty():
 		return false
 	var profile := get_voice_profile(bird_id)
 	var chime := str(profile.get("chime", "ai_chime_match_bird"))
-	if not bool(profile.get("tts", true)):
-		AudioManager.play_sound(chime)
-		return true
-	if not tts_enabled:
+	var chime_only := not bool(profile.get("tts", true))
+	if not tts_enabled and not chime_only:
 		return false
-	AudioManager.play_sound(chime)
+	if not _chimed:
+		DisplayServer.tts_stop()
+		AudioManager.play_sound(chime)
+		_chimed = true
+	if chime_only:
+		return true
 	var voice_id := _resolve_tts_voice_id(profile)
 	if voice_id.is_empty():
 		return false
-	DisplayServer.tts_stop()
 	DisplayServer.tts_speak(cleaned, voice_id, 60, float(profile.get("pitch", 1.0)), float(profile.get("rate", 1.05)))
 	return true
 
@@ -196,7 +229,7 @@ static func preview_sound_set(bird_id: String = "", voice_preset: String = "") -
 	var bridge := new()
 	var profile := bridge.get_voice_profile(bird_id, voice_preset)
 	AudioManager.play_sound(str(profile.get("chime", "ai_chime_match_bird")))
-	if DisplayServer.get_name() != "headless" and bool(profile.get("tts", true)):
+	if _system_speech() and bool(profile.get("tts", true)):
 		var voice_id := bridge._resolve_tts_voice_id(profile)
 		if not voice_id.is_empty():
 			DisplayServer.tts_stop()
@@ -210,8 +243,14 @@ static func preview_sound_set(bird_id: String = "", voice_preset: String = "") -
 	bridge.free()
 
 
+func _exit_tree() -> void:
+	stop_speaking()
+
+
 func stop_speaking() -> void:
-	if DisplayServer.get_name() != "headless":
+	_spoken = ""
+	_chimed = false
+	if _system_speech():
 		DisplayServer.tts_stop()
 
 

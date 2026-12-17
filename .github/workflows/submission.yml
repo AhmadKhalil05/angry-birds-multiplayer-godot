@@ -2,76 +2,73 @@ name: Submission
 
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        description: Mac to build and test the Universal ZIP on
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
+          - macos-26-intel
   push:
-    branches: [integration/final-ai, main]
+    branches: [integration/fortress-finale, main, release/desktop-builds]
 
 permissions:
   contents: read
 
 jobs:
-  verify:
-    name: ${{ matrix.check }}
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
     strategy:
       fail-fast: false
       matrix:
-        check: [Windows, LiveCoach]
-    env:
-      GODOT_BIN: ${{ github.workspace }}/../Godot_v4.3-stable_linux.x86_64
-      AI_PROVIDER: ollama
-      AI_MODEL: qwen2.5:1.5b
+        include:
+          - name: Windows
+            runner: windows-2022
+            file: FortressCup-Windows-x64.zip
+          - name: macOS
+            runner: ${{ inputs.mac_runner || 'macos-26' }}
+            file: FortressCup-macOS-Universal.zip
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Import with Godot 4.3
-        run: |
-          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip' -o "$RUNNER_TEMP/godot.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d ..
-          chmod +x "$GODOT_BIN"
-          python3 tools/run_lobby.py --prepare-only
-      - name: Get Windows template
-        if: matrix.check == 'Windows'
-        run: |
-          curl -fsSL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz' -o "$RUNNER_TEMP/templates.zip"
-          unzip -j "$RUNNER_TEMP/templates.zip" templates/windows_release_x86_64.exe -d "$HOME/.local/share/godot/export_templates/4.3.stable"
-      - name: Export Windows game and launch the resulting resource pack
-        if: matrix.check == 'Windows'
-        shell: bash
-        run: |
-          dest="$RUNNER_TEMP/Windows"
-          mkdir -p "$dest/ai_proxy"
-          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "$dest/FortressCup.exe"
-          test -s "$dest/FortressCup.exe"
-          test -s "$dest/FortressCup.pck"
-          cp ai_proxy/server.py ai_proxy/.env.example ai_proxy/README.md "$dest/ai_proxy/"
-          cp README.md "$dest/"
-          mkdir -p "$dest/assets"
-          cp -R assets/licenses assets/README.md "$dest/assets/"
-          cp -R docs "$dest/"
-          cd "$dest"
-          "$GODOT_BIN" --headless --main-pack FortressCup.pck --quit-after 15 2>&1 | tee "$RUNNER_TEMP/pack.log"
-          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|ERROR:' "$RUNNER_TEMP/pack.log"; then
-            echo "::error::Exported pack failed to boot"
-            exit 1
-          fi
-      - uses: actions/upload-artifact@v4
-        if: matrix.check == 'Windows'
+      - uses: actions/setup-python@v7
         with:
-          name: FortressCup-Windows-x64
-          path: ${{ runner.temp }}/Windows/
-          include-hidden-files: true
+          python-version: '3.12'
+      - name: Verify and install Godot 4.7.2 and its native template
+        run: python tools/setup_desktop_ci.py
+      - name: Verify native libraries and local Qwen weights
+        run: python tools/prepare_ai.py --with-model
+      - name: Build the ZIP and start the extracted game
+        run: python tools/build_desktop.py
+      - name: Upload the tested ZIP directly
+        uses: actions/upload-artifact@v7
+        with:
+          path: builds/${{ matrix.file }}
+          archive: false
           if-no-files-found: error
           retention-days: 30
-      - name: Load the test model on this runner
-        if: matrix.check == 'LiveCoach'
-        run: |
-          docker run -d --name ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.11.10
-          curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:11434/api/version
-      - name: Download the local test model
-        if: matrix.check == 'LiveCoach'
-        run: docker exec ollama ollama pull "$AI_MODEL"
-      - name: Test the live coach from the in-game chat drawer
-        if: matrix.check == 'LiveCoach'
-        run: python3 tools/run_demo.py --ollama "$AI_MODEL" --smoke-test
+
+      - name: Check native Coach speech order and cancellation
+        run: python tools/test_desktop_speech.py
+
+  coach:
+    name: LiveCoach
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      AB_AI_CPU: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/godot-43
+      - run: python3 tools/prepare_ai.py --model-only
+      - name: Generate two real local replies in the game
+        run: python3 tools/run_demo.py --smoke-test

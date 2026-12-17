@@ -17,6 +17,7 @@ const FLOOR := [Color.WHITE,Color("b4a3ec"),Color("ffdfac"),Color("acccce"),Colo
 const TILE := [0, 0, 5, 0, 2, 5, 6, 6]
 const PROPS := [preload("res://assets/props/bush.png"),preload("res://assets/props/cactus.png"),preload("res://assets/props/frozenBush.png"),preload("res://assets/props/rock.png")]
 var biome := 0
+var menu_landscape := false
 var _clock := 0.0
 var _frame := 0.0
 
@@ -62,11 +63,39 @@ func _draw() -> void:
 	_clouds(night)
 	var mountain := biome in [FROST, AURORA, CINDER]
 	if mountain or biome == MESA: _ridge(mountain,sky.lerp(haze,0.38))
+	if menu_landscape:
+		_foothills()
+		_weather()
+		return
 	draw_rect(Rect2(-920,624,3150,132),FLOOR[biome].darkened(0.61))
 	var prop: int = [0,0,1,3,3,1,2,2][biome]
 	for x in [162,538,1194]:
 		draw_texture_rect(PROPS[prop],Rect2(x,561,66,66),false,Color(FLOOR[biome],0.75))
 	_weather()
+
+
+func _foothills() -> void:
+	var grass: Color = [Color("8ecf41"), Color("7657ae"), Color("dc8644"), Color("387a78"),
+		Color("a64242"), Color("d56640"), Color("a0dcec"), Color("33769b")][biome]
+	for layer in range(3):
+		var edge := PackedVector2Array()
+		var fill := PackedColorArray()
+		var dark := grass.darkened(layer * 0.18)
+		for i in range(69):
+			var x := i * 20.0 - 36
+			var height := 567.0 + layer * 57 + sin(x*0.006 + layer * 2 + biome) * 28.0
+			edge.append(Vector2(x, height))
+			fill.append(dark)
+		draw_polyline(edge,grass.lightened(0.25),7.0,true)
+		edge.append_array(PackedVector2Array([Vector2(1324,730),Vector2(-36,730)]))
+		fill.append_array(PackedColorArray([dark.darkened(0.25),dark.darkened(0.25)]))
+		draw_polygon(edge,fill)
+	for i in range(15):
+		var anchor := Vector2(5+(i*337)%1280,693+(i*239)%40)
+		var sway := sin(_clock*1.2+i*3)*3
+		for j in range(3):
+			var tip := anchor + Vector2((j-1)*14+sway,-15 if j!=1 else -26)
+			draw_colored_polygon([anchor-Vector2(4,0), tip, anchor+Vector2(5,0)],grass.darkened(0.48))
 
 
 func _fade(top: float, bottom: float, a: Color, b: Color) -> void:
