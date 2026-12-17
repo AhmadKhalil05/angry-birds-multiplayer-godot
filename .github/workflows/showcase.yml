@@ -1,4 +1,4 @@
-name: Game footage
+name: Detailed game capture
 on:
   workflow_dispatch:
   push:
@@ -6,42 +6,72 @@ on:
 permissions:
   contents: read
 jobs:
-  movie:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [solo, duel]
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 32
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
-      AB_NO_SYSTEM_VOICE: "1"
-      NARRATOR: ${{ github.workspace }}/.godot/en_US-lessac-medium.onnx
+      LP_NUM_THREADS: "2"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/godot-43
-      - name: Prepare the recording display and speech track
+      - name: Prepare graphics
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxinerama1 libxcursor1 libxi6 libxrandr2 ffmpeg espeak-ng
-          python3 tools/prepare_ai.py --model-only
-          voice=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx
-          if python3 -m pip install -q piper-tts==1.3.0 && curl --retry 2 -fsSL "$voice.json" -o "$NARRATOR.json" && curl --retry 2 -fsSL "$voice" -o "$NARRATOR.part"; then
-            mv "$NARRATOR.part" "$NARRATOR"
-          fi
-      - name: Record solo gameplay, a live Coach answer and two ENet processes
-        run: xvfb-run -a -s '-screen 0 1280x720x24' python3 -u tools/record_showcase.py
-      - uses: actions/upload-artifact@v7
-        with:
-          path: builds/FortressCup-Demo.mp4
-          name: FortressCup-Demo
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxinerama1 libxcursor1 libxi6 libxrandr2 ffmpeg
+      - if: matrix.role == 'solo'
+        run: python3 tools/prepare_ai.py --model-only
+      - name: Record the live game
+        run: xvfb-run -a -s '-screen 0 2560x1440x24' python3 -u tools/record_tour.py ${{ matrix.role }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: recording-log
-          include-hidden-files: true
+          name: marks-${{ matrix.role }}
           path: |
-            .godot/movie/*.log
-            .godot/movie/answer.txt
+            builds/tour/*.log
+            builds/tour/answer*.txt
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: footage-${{ matrix.role }}
+          path: builds/tour/*.mp4
+          compression-level: 0
+          retention-days: 7
+  voice:
+    needs: capture
+    if: always()
+    runs-on: windows-2022
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: marks-solo
+          path: replies
+      - shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $sp = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $names = $sp.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name }
+          foreach ($voice in $names) {
+            $sp.SelectVoice($voice)
+            $sp.Rate = 1
+            foreach ($item in (Get-ChildItem replies/answer*.txt)) {
+              $dest = Join-Path $item.DirectoryName ($item.BaseName + '-' + $voice + '.wav')
+              $sp.SetOutputToWaveFile($dest)
+              $sp.Speak((Get-Content $item -Raw -Encoding UTF8))
+              $sp.SetOutputToNull()
+            }
+          }
+          $sp.Dispose()
+      - uses: actions/upload-artifact@v7
+        with:
+          name: system-speech
+          path: replies/*.wav
+          if-no-files-found: error
           retention-days: 7
