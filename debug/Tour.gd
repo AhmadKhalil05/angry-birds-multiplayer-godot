@@ -57,7 +57,8 @@ func _coach() -> void:
 			if data.get("mode") == "chat":
 				answer = str(data.reply)
 	)
-	GameState.begin_single_player(Campaign.LEVELS[0])
+	var late := OS.get_environment("LATE_GAME") == "1"
+	GameState.begin_single_player(Campaign.LEVELS[24 if late else 0])
 	tree.change_scene_to_file("res://scenes/game/Game.tscn")
 	await _frames(30)
 	game = tree.current_scene
@@ -65,7 +66,21 @@ func _coach() -> void:
 	chat.open_chat()
 	while AIManager.is_busy(): await tree.process_frame
 	await _frames(40)
-	for question in ["How many birds do I have and how do I win? Keep it short.", "Where should I aim first? Give one short tip."]:
+	var questions := ["How many birds do I have and how do I win? Keep it short.", "Where should I aim first? Give one short tip."]
+	if late:
+		questions = ["How many pigs and birds are here? Keep it short.", "What is my score and how many pigs are left?"]
+	for question in questions:
+		if late and reply_num == 1:
+			chat.close_chat()
+			_mark("first")
+			await _frames(45)
+			await _aim(Vector2(-90,24),45)
+			_mark("strike")
+			await _frames(220)
+			while AIManager.is_busy(): await tree.process_frame
+			chat.open_chat()
+			await _frames(32)
+			_mark("updated", {"info":game.get_ai_snapshot()})
 		reply_num += 1
 		answer = ""
 		_mark("question",{"n":reply_num})
@@ -85,7 +100,7 @@ func _coach() -> void:
 	_mark("close")
 	chat.close_chat()
 	await _frames(46)
-	await _aim(Vector2(-90,34),54)
+	await _aim(Vector2(-94,44) if late else Vector2(-90,34),54)
 	_mark("launch")
 	await _frames(175)
 

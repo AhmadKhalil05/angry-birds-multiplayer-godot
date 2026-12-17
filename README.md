@@ -1,6 +1,6 @@
 # Fortress Cup
 
-Godot **4.7** (4.6+ required for NobodyWho GDExtension) · GDScript · Offline On-Device LLM (`NobodyWho` + `llama.cpp` Vulkan/Metal) · 1280 × 720
+Godot **4.7.2 stable** · GDScript · Offline On-Device LLM (`NobodyWho` + `llama.cpp` Vulkan/Metal) · 1280 × 720
 
 A slingshot physics game featuring a 25-level single-player campaign, destructible wood/glass/stone structures, saved records, a **100% offline on-device AI Bird Companion** powered by **NobodyWho** (`Qwen3-1.7B-Q4_K_M` default after Intel Iris Xe hardware benchmarking; `Qwen3-4B-Q4_K_M` and `Qwen3-0.6B-Q4_K_M` also supported), and two-player turn-based LAN duels with an eight-round **Fortress Cup**.
 
@@ -81,9 +81,10 @@ You can override the active model file at launch via `AB_AI_MODEL_PATH=/path/to/
 
 ## Verify (Automated Tests)
 
-Set `GODOT_BIN` or pass `--godot /path/to/Godot4.7` (requires Godot 4.6+):
+The launchers, tests and export templates use the exact release in [`.godot-version`](.godot-version). Godot stores the major and minor feature tag `4.7` in `project.godot`. Set `GODOT_BIN` or pass `--godot /path/to/Godot4.7.2` to select that editor.
 
 ```bash
+python3 tools/test_runtime_pin.py
 python3 tools/test_ai.py
 python3 tools/run_demo.py --smoke-test
 python3 tools/benchmark_local_llm.py

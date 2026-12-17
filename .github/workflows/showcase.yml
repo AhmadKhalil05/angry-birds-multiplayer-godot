@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        role: [solo, duel]
+        role: ${{ fromJSON(contains(github.event.head_commit.message, '[interview]') && '["interview"]' || '["solo","duel","interview"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 32
     env:
@@ -20,12 +20,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/godot-43
+      - uses: ./.github/actions/setup-godot
       - name: Prepare graphics
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libxinerama1 libxcursor1 libxi6 libxrandr2 ffmpeg
-      - if: matrix.role == 'solo'
+      - if: matrix.role != 'duel'
         run: python3 tools/prepare_ai.py --model-only
       - name: Record the live game
         run: xvfb-run -a -s '-screen 0 2560x1440x24' python3 -u tools/record_tour.py ${{ matrix.role }}
@@ -51,8 +51,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: marks-solo
+          pattern: marks-*
           path: replies
+          merge-multiple: true
       - shell: powershell
         run: |
           Add-Type -AssemblyName System.Speech

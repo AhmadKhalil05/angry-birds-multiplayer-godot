@@ -10,13 +10,15 @@ root = Path(__file__).resolve().parents[1]
 out = root / "builds/tour"
 out.mkdir(exist_ok=True, parents=True)
 room = out / "room"
-roles = ["host", "guest"] if sys.argv[1] == "duel" else ["coach", "intro"]
+interview = sys.argv[1]=="interview"
+roles = ["host", "guest"] if sys.argv[1] == "duel" else (["coach"] if interview else ["coach", "intro"])
+prefix = "answer-late" if interview else "answer"
 processes = {}
 
 def capture(role):
     env = dict(os.environ, AB_AI_DISABLED="0" if role=="coach" else "1", AB_AI_CPU="1",
                AB_NO_SYSTEM_VOICE="1", SHOWCASE_ROLE=role, SHOWCASE_ROOM=str(room),
-               SHOWCASE_REPLY=str(out / "answer"))
+               LATE_GAME="1" if interview else "0", SHOWCASE_REPLY=str(out / prefix))
     with (out / (role+".log")).open("w") as f:
         processes[role] = subprocess.Popen([os.environ["GODOT_BIN"], "--path", root,
             "--resolution", "1280x720", "--disable-vsync", "--rendering-method", "gl_compatibility",
@@ -29,7 +31,7 @@ def transcode(role):
         return
     subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",movie,"-c:v","libx264",
                     "-pix_fmt","yuv420p","-crf","16","-preset","veryfast","-threads","4",
-                    "-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",out/(role+".mp4")],check=True)
+                    "-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",out/(("late" if interview else role)+".mp4")],check=True)
 
 def inspect(role):
     log = (out / (role + ".log")).read_text(errors="replace")
@@ -52,7 +54,7 @@ try:
         if not room.exists(): raise RuntimeError("room did not open")
     else:
         processes["coach"].wait(timeout=350)
-    capture(roles[1])
+    if len(roles)>1: capture(roles[1])
     for proc in processes.values():
         proc.wait(timeout=1450)
 finally:
@@ -69,6 +71,6 @@ if roles[0]=="host":
     print("::notice title=Eight rounds::"+str(scores[0]))
 else:
     for n in [1,2]:
-        msg=(out/f"answer{n}.txt").read_text().strip()
+        msg=(out/f"{prefix}{n}.txt").read_text().strip()
         if not msg or "<tool" in msg or "<think" in msg: raise RuntimeError("Check AI output")
         print("::notice title=Live reply::"+msg[:350])

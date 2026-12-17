@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate real tower destruction and the 25-level campaign on Godot 4.7."""
+"""Validate real tower destruction and the 25-level campaign on Godot 4.7.2."""
 import argparse
 import json
 import os
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--godot", help="Godot 4.7 executable (or set GODOT_BIN)")
+    parser.add_argument("--godot", help="Godot 4.7.2 executable (or set GODOT_BIN)")
     args = parser.parse_args()
     try:
         engine = resolve_godot(args.godot)
