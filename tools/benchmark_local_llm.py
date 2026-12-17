@@ -44,7 +44,7 @@ def run_benchmark(godot: str, model_path: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--godot", help="Path to Godot 4.6+/4.7 executable")
+    parser.add_argument("--godot", help="Path to Godot 4.7.2 executable")
     parser.add_argument("--models", nargs="+", type=Path, default=DEFAULT_MODELS)
     args = parser.parse_args()
 

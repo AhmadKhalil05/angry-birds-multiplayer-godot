@@ -1,11 +1,12 @@
-"""Find a compatible Godot runtime (4.6+ / 4.7 required for NobodyWho GDExtension)."""
+"""Resolve the stable engine pinned by the project."""
 from pathlib import Path
 import os
 import re
 import shutil
 import subprocess
 
-MIN_SUPPORTED = (4, 6)
+VERSION = (Path(__file__).resolve().parents[1] / ".godot-version").read_text().strip()
+ENGINE_VERSION = tuple(map(int, VERSION.split(".")))
 
 
 def report_ci_error(output):
@@ -21,18 +22,16 @@ def report_ci_error(output):
     print("::error title=Godot test failure::" + escaped, flush=True)
 
 
-def _parse_version(text):
-    match = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", text.strip())
-    if not match:
-        return None
-    return (int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
+def matches_version(text):
+    # Godot reports e.g. 4.7.2.stable.official.ed1daf0bf or a bare release number.
+    return bool(re.fullmatch(re.escape(VERSION) + r"(?:\.stable(?:\.[\w-]+)*)?", text.strip()))
 
 
 def resolve_godot(explicit=None):
     requested = explicit or os.environ.get("GODOT_BIN")
     candidates = [requested] if requested else [
-        shutil.which("godot4.7"), shutil.which("godot47"),
-        shutil.which("godot4.6"), shutil.which("godot46"),
+        shutil.which(f"godot{VERSION}"), shutil.which("godot4.7"), shutil.which("godot47"),
+        f"/Applications/Godot-{VERSION}.app/Contents/MacOS/Godot",
         str(Path(__file__).resolve().parents[2] / "godot-runtimes/Godot-4.7.app/Contents/MacOS/Godot"),
         "/Applications/Godot-4.7.app/Contents/MacOS/Godot",
         "/Applications/Godot.app/Contents/MacOS/Godot",
@@ -54,13 +53,12 @@ def resolve_godot(explicit=None):
             found.append(f"{path}: could not read version")
             continue
         version = result.stdout.strip()
-        parsed = _parse_version(version)
-        if result.returncode == 0 and parsed and parsed[:2] >= MIN_SUPPORTED:
+        if result.returncode == 0 and matches_version(version):
             return str(path.resolve())
         found.append(f"{path}: {version or 'could not start runtime'}")
     detail = "; ".join(found)
     raise RuntimeError(
-        "This project requires Godot 4.6+ (4.7 recommended) for the NobodyWho GDExtension. "
-        "Supply --godot /path/to/Godot4.7 or set GODOT_BIN. "
+        f"This project uses Godot {VERSION} stable. "
+        f"Supply --godot /path/to/Godot{VERSION} or set GODOT_BIN. "
         + ("Detected: " + detail if detail else "No matching runtime was found.")
     )

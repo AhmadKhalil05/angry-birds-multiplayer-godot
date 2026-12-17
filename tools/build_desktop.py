@@ -12,7 +12,7 @@ import sys
 import tempfile
 import zipfile
 
-from godot_runtime import resolve_godot
+from godot_runtime import ENGINE_VERSION, VERSION, resolve_godot
 from run_lobby import ROOT, prepare
 
 TARGETS = {
@@ -65,9 +65,9 @@ def copy_extras(folder):
 
 def check_pack(pack):
     with pack.open("rb") as f:
-        magic, _, major, minor = struct.unpack("<4sIII", f.read(16))
-    if magic != b"GDPC" or (major, minor) != (4, 7):
-        raise RuntimeError(f"Invalid Godot 4.7.2 pack at {pack.name}")
+        magic, _, major, minor, patch = struct.unpack("<4sIIII", f.read(20))
+    if magic != b"GDPC" or (major, minor, patch) != ENGINE_VERSION:
+        raise RuntimeError(f"Invalid Godot {VERSION} pack at {pack.name}")
 
 
 def executable(folder, app, mac):

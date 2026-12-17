@@ -18,7 +18,7 @@ from verify_gguf import inspect_gguf
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--godot", help="Godot 4.6+/4.7 executable or .app")
+    parser.add_argument("--godot", help="Godot 4.7.2 executable or .app")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--lobby", action="store_true", help="Open connected Host and Guest windows")
     mode.add_argument("--smoke-test", action="store_true", help="Verify local NobodyWho replies headlessly")
