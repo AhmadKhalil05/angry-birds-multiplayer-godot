@@ -28,13 +28,17 @@ func _ready() -> void:
 	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_STARTED, _record.bind("start"))
 	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_ENDED, _record.bind("end"))
 	DisplayServer.tts_set_utterance_callback(DisplayServer.TTS_UTTERANCE_CANCELED, _record.bind("cancel"))
+	# Exercise the native player without any Coach, queue, or cancellation logic.
+	var voice_id := voice._resolve_tts_voice_id(voice.get_voice_profile("red"))
+	DisplayServer.tts_speak("Ready.", voice_id, 60, 1.0, 1.0, 12)
+	await _wait_for(2)
+	if events != ["start", "end"]:
+		print("SPEECH NO_OUTPUT native control ", events)
+		get_tree().quit(2)
+		return
+	events.clear()
 	voice.narrate("Three birds left. Aim", "red", false)
 	await _wait_for(1)
-	if events.is_empty():
-		voice.stop_speaking()
-		print("SPEECH SKIP no speech start callback from ", DisplayServer.get_name())
-		get_tree().quit()
-		return
 	voice.narrate("Three birds left. Aim low!", "red", true)
 	await _wait_for(4)
 	if events != ["start", "end", "start", "end"]:

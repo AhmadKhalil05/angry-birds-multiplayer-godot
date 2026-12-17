@@ -33,7 +33,7 @@ The movie writer captures Godot's music and effects buses. The recording tool re
 
 ## Desktop speech check
 
-Run `debug/DesktopSpeechCheck.tscn` with F6 on a computer with a system voice. It plays two short sentences from a streamed reply, checks their start and end events in order, then interrupts a third sentence. The check prints `SPEECH PASS` after the interruption. A `SPEECH SKIP` means the machine could not exercise the native service. The headless tests check the text chunks and cancellation separately.
+Run `debug/DesktopSpeechCheck.tscn` with F6 on a computer with a system voice. It first asks the native player to speak “Ready.” directly. After that control succeeds, it plays two short sentences from a streamed reply, checks their start and end events in order and interrupts a third sentence. The check prints `SPEECH PASS` after the interruption. A `SPEECH SKIP` or `SPEECH NO_OUTPUT` means the native service could not play the control. On a Windows runner with zero output devices, `python tools/test_desktop_speech.py` verifies synthesis by checking the length and amplitude of a WAV and reports live playback as untested. The headless tests check the text chunks and cancellation separately.
 
 ## Legacy Note
 The older `ai_proxy/` HTTP service is no longer used by the game runtime, exports (`export_presets.cfg`), or CI (`submission.yml`).
